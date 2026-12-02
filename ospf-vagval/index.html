@@ -1,20 +1,13 @@
 <!DOCTYPE html>
-<html lang="sv" class="dark"><head>
-  
-
+<html lang="sv" class="dark">
+<head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OSPF Vägval</title>
-  <meta name="description" content="Interaktiv OSPF-simulator för universitetslaboration i datakommunikation med SVG-topologi, Cisco IOS CLI, ECMP och IP-referenstabell.">
-  <meta property="og:title" content="OSPF Vägval">
-  <meta property="og:description" content="Interaktiv OSPF-simulator för universitetslaboration i datakommunikation med SVG-topologi, Cisco IOS CLI, ECMP och IP-referenstabell.">
-  <meta property="og:type" content="website">
-  <meta name="twitter:card" content="summary_large_image">
-
+  <meta name="description" content="Interaktiv OSPF-simulator med SVG-topologi, valbar CLI-router (A-H), Dijkstra/ECMP-vy, OSPF-kommandon och IP-referenstabell.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
-
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -29,7 +22,6 @@
       },
     };
   </script>
-
   <style id="app-styles">
     .topology-grid {
       background-image: radial-gradient(circle, rgba(148, 163, 184, 0.28) 1px, transparent 1px);
@@ -38,47 +30,21 @@
     .dark .topology-grid {
       background-image: radial-gradient(circle, rgba(71, 85, 105, 0.35) 1px, transparent 1px);
     }
-
     @keyframes ospf-flow {
-      from {
-        stroke-dashoffset: 32;
-      }
-      to {
-        stroke-dashoffset: 0;
-      }
+      from { stroke-dashoffset: 32; }
+      to   { stroke-dashoffset: 0; }
     }
-
     .ospf-path-animated {
       stroke-dasharray: 10 6;
       animation: ospf-flow 0.65s linear infinite;
     }
-
-    @media (prefers-reduced-motion: reduce) {
-      .ospf-path-animated {
-        animation: none;
-        stroke-dasharray: none;
-      }
-    }
-
-    .cli-scroll::-webkit-scrollbar {
-      width: 8px;
-    }
-    .cli-scroll::-webkit-scrollbar-track {
-      background: #0d1321;
-    }
-    .cli-scroll::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 4px;
-    }
-    .cli-scroll::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
-
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
+    .cli-scroll::-webkit-scrollbar { width: 8px; }
+    .cli-scroll::-webkit-scrollbar-track { background: #0d1321; }
+    .cli-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+    .cli-scroll::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
   </style>
-<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script></head>
+</head>
 <body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 font-sans antialiased min-h-screen transition-colors duration-200">
 
   <!-- Header -->
@@ -88,91 +54,80 @@
         <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"></circle>
-            <path d="M8 12h8"></path>
-            <path d="M12 8v8"></path>
-            <path d="M15 9l-3-3-3 3"></path>
-            <path d="M9 15l3 3 3-3"></path>
+            <path d="M8 12h8"></path><path d="M12 8v8"></path>
+            <path d="M15 9l-3-3-3 3"></path><path d="M9 15l3 3 3-3"></path>
           </svg>
         </span>
-        <h1 data-i18n="appTitle" class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">Laboration 2 — OSPF Vägval</h1>
+        <h1 data-i18n="appTitle" class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 truncate">OSPF Vägval</h1>
       </div>
 
       <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-        <!-- Language Switcher (SV / EN) -->
-        <div class="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0" role="group" data-i18n-aria-label="langGroupAria" aria-label="Välj språk">
-          <button id="lang-sv-btn" type="button" aria-pressed="true" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
-            SV
-          </button>
-          <button id="lang-en-btn" type="button" aria-pressed="false" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
-            EN
-          </button>
+        <div class="inline-flex items-center p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 shrink-0" role="group">
+          <button id="lang-sv-btn" type="button" aria-pressed="true" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">SV</button>
+          <button id="lang-en-btn" type="button" aria-pressed="false" class="px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">EN</button>
         </div>
 
-        <!-- Theme Toggle -->
-        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" data-i18n-aria-label="themeToggleAria" aria-label="Växla mellan ljust och mörkt läge">
-          <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-          <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="5"></circle>
-            <line x1="12" y1="1" x2="12" y2="3"></line>
-            <line x1="12" y1="21" x2="12" y2="23"></line>
-            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
-            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
-            <line x1="1" y1="12" x2="3" y2="12"></line>
-            <line x1="21" y1="12" x2="23" y2="12"></line>
-            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
-            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+          <svg id="theme-icon-moon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <svg id="theme-icon-sun" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
           </svg>
           <span id="theme-toggle-label">Ljust läge</span>
         </button>
-
-        <!-- Teacher Self-Download Button (removed automatically on download) -->
-        
       </div>
     </div>
   </header>
 
-  <!-- Main Workspace -->
   <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
-
-    <!-- Top Two-Zone Interactive Sandbox -->
-    <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch" data-i18n-aria-label="sandboxAria" aria-label="Simulator och konsol">
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
 
       <!-- Left Zone: Interactive Topology -->
       <div class="xl:col-span-7 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
-        <!-- Topology Toolbar -->
         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 data-i18n="topologyTitle" class="text-base font-semibold text-slate-900 dark:text-slate-50">Nätverkstopologi (OSPF Area 0)</h2>
-            <p data-i18n="topologySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Välj kostnad (1–9) på varje länk eller klicka på saxen/linjen för att simulera länkavbrott.</p>
+            <p data-i18n="topologySubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Klicka på en router (A–H) för att öppna dess CLI. Ändra kostnad (1–9) eller klipp länkar med saxen.</p>
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
-            <button id="toggle-interfaces-btn" type="button" aria-pressed="false" data-i18n="showInterfaces" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">Visa interface</button>
-
-            <button id="reset-topology-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
-                <path d="M3 3v5h5"></path>
-              </svg>
-              <span data-i18n="resetTopology">Återställ alla kostnader till 1 &amp; återställ länkar</span>
+            <button id="toggle-dijkstra-btn" type="button" aria-pressed="false" data-i18n="showDijkstra" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">Dijkstra &amp; ECMP-vy</button>
+            <button id="toggle-bw-panel-btn" type="button" aria-pressed="false" data-i18n="showBwFormula" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">Kostnadsformel (BW)</button>
+            <button id="toggle-interfaces-btn" type="button" aria-pressed="false" data-i18n="showInterfaces" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">Visa interface</button>
+            <button id="reset-topology-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+              <span data-i18n="resetTopology">↺ Återställ</span>
             </button>
           </div>
         </div>
 
-        <!-- SVG Canvas Wrapper -->
+        <!-- Punkt 5: Fällbar Utbildningspanel för Bandbredd vs ip ospf cost -->
+        <div id="bw-formula-panel" class="hidden px-5 py-3.5 border-b border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/30 text-xs space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span data-i18n="bwPanelTitle" class="font-bold text-blue-900 dark:text-blue-200">📐 Hur OSPF beräknar länk-kostnad: Bandbredd vs Manuell (ip ospf cost)</span>
+            <span class="font-mono text-[11px] px-2 py-0.5 rounded bg-blue-100 dark:bg-blue-900/70 text-blue-800 dark:text-blue-200">Cost = Reference-BW (10^8) / Interface-BW</span>
+          </div>
+          <p data-i18n-html="bwPanelDesc" class="text-slate-700 dark:text-slate-300 leading-relaxed">
+            I Cisco IOS är standard <strong>Reference Bandwidth = 100 Mbps (10<sup>8</sup> bps)</strong>. Allt som är 100 Mbps eller snabbare (FastEthernet, Gigabit) får därför standardkostnad <strong>1</strong> om man inte ändrar <code class="font-mono">auto-cost reference-bandwidth</code> eller sätter kostnaden manuellt på interfacet med <code class="font-mono">ip ospf cost &lt;1-9&gt;</code>.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span data-i18n="bwPresetLabel" class="font-semibold text-slate-700 dark:text-slate-300">Sätt på alla länkar:</span>
+            <button type="button" data-preset-cost="1" class="bw-preset-btn px-2.5 py-1 rounded border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 font-mono text-[11px]">100+ Mbps (Cost 1)</button>
+            <button type="button" data-preset-cost="2" class="bw-preset-btn px-2.5 py-1 rounded border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 font-mono text-[11px]">50 Mbps (100/50 → Cost 2)</button>
+            <button type="button" data-preset-cost="5" class="bw-preset-btn px-2.5 py-1 rounded border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 font-mono text-[11px]">20 Mbps (100/20 → Cost 5)</button>
+            <button type="button" data-preset-cost="9" class="bw-preset-btn px-2.5 py-1 rounded border border-blue-300 dark:border-blue-700 bg-white dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 font-mono text-[11px]">Manuell (ip ospf cost 9)</button>
+          </div>
+        </div>
+
+        <!-- SVG Canvas -->
         <div class="p-3 sm:p-4 flex-1 flex flex-col justify-center topology-grid">
           <div id="topology-stage" class="relative w-full aspect-[9/5] select-none">
-            <svg id="topology-svg" viewBox="0 0 900 500" class="w-full h-full block overflow-visible" role="img" data-i18n-aria-label="topologySvgAria" aria-label="OSPF-nätverkstopologi med routrar A till H">
+            <svg id="topology-svg" viewBox="0 0 900 500" class="w-full h-full block overflow-visible">
               <defs>
-                <!-- filterUnits="userSpaceOnUse" prevents horizontal lines (height=0) from collapsing/clipping -->
                 <filter id="route-glow" filterUnits="userSpaceOnUse" x="-50" y="-50" width="1000" height="600">
                   <feGaussianBlur stdDeviation="3.5" result="blur"></feGaussianBlur>
-                  <feMerge>
-                    <feMergeNode in="blur"></feMergeNode>
-                    <feMergeNode in="SourceGraphic"></feMergeNode>
-                  </feMerge>
+                  <feMerge><feMergeNode in="blur"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
                 </filter>
               </defs>
               <g id="svg-links-layer"></g>
@@ -180,91 +135,77 @@
               <g id="svg-pulse-layer"></g>
               <g id="svg-routers-layer"></g>
             </svg>
-
-            <!-- Precision-aligned HTML link controls overlay -->
             <div id="link-controls-overlay" class="absolute inset-0 pointer-events-none"></div>
           </div>
         </div>
 
-        <!-- Active Route Readout & Legend Footer -->
+        <!-- Legend Footer -->
         <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div id="route-status-bar" class="text-slate-700 dark:text-slate-300 font-medium">Kör <span class="font-mono text-slate-900 dark:text-slate-100">traceroute 192.168.1.1</span> i Router A:s konsol för att se valt OSPF-vägval.</div>
-
+          <div id="route-status-bar" class="text-slate-700 dark:text-slate-300 font-medium"></div>
           <div class="flex flex-wrap items-center gap-4 text-slate-600 dark:text-slate-400 shrink-0">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-4 h-0.5 bg-slate-400 dark:bg-slate-500 inline-block"></span>
-              <span data-i18n="legendActive">Aktiv länk</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-4 h-1.5 bg-orange-600 rounded-full inline-block"></span>
-              <span data-i18n="legendSelected">Vald väg</span>
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="w-4 h-0.5 border-t-2 border-dashed border-red-500 inline-block"></span>
-              <span data-i18n="legendCut">Avklippt länk</span>
-            </span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span><span data-i18n="legendCliRouter">Aktiv CLI-router</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1.5 bg-orange-600 rounded-full inline-block"></span><span data-i18n="legendSelected">Vald väg</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-1 bg-purple-500 rounded-full inline-block"></span><span data-i18n="legendEcmp">ECMP-vägar</span></span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-4 h-0.5 border-t-2 border-dashed border-red-500 inline-block"></span><span data-i18n="legendCut">Avklippt</span></span>
           </div>
         </div>
       </div>
 
-      <!-- Right Zone: Router A Cisco IOS CLI -->
+      <!-- Right Zone: Cisco IOS CLI -->
       <div class="xl:col-span-5 flex flex-col bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 data-i18n="cliTitle" class="text-base font-semibold text-slate-900 dark:text-slate-50">Router A — Cisco IOS CLI</h2>
-            <p data-i18n="cliSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Använd Pil upp (↑) för föregående kommando · Tab för komplettering</p>
+            <div class="flex items-center gap-2">
+              <label for="cli-router-select" data-i18n="cliRouterLabel" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Aktiv CLI:</label>
+              <select id="cli-router-select" class="px-2.5 py-1 text-xs font-bold rounded-md border border-emerald-500/60 bg-emerald-50/80 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                <option value="A">Router A (172.16.1.1)</option>
+                <option value="B">Router B (10.0.0.13)</option>
+                <option value="C">Router C (10.0.0.37)</option>
+                <option value="D">Router D (192.168.1.1)</option>
+                <option value="E">Router E (10.0.0.25)</option>
+                <option value="F">Router F (10.0.0.33)</option>
+                <option value="G">Router G (10.0.0.21)</option>
+                <option value="H">Router H (10.0.0.41)</option>
+              </select>
+            </div>
+            <p data-i18n="cliSubtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Pil upp (↑) för historik · Tab för komplettering · Klicka på router i kartan</p>
           </div>
 
-          <button id="fast-mode-toggle-btn" type="button" aria-pressed="false" data-i18n-title="fastModeTitle" title="Av: 2 sekunder per hopp (standard) · På: 150 ms per hopp" class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            <span id="fast-mode-label">Snabbläge: Av</span>
+          <button id="fast-mode-toggle-btn" type="button" aria-pressed="false" class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors">
+            <span>⚡</span><span id="fast-mode-label">Snabbläge: Av</span>
           </button>
         </div>
 
-        <!-- Terminal Window (Fixed height to prevent layout shifts on clear/output) -->
         <div id="cli-container" class="h-[460px] xl:h-[500px] bg-[#0B111E] text-slate-100 font-mono text-[13px] leading-relaxed p-4 overflow-y-auto cli-scroll cursor-text flex flex-col">
           <div id="cli-output" class="space-y-1.5 break-words whitespace-pre-wrap"></div>
-
           <form id="cli-form" class="flex items-center gap-1.5 mt-2 shrink-0" autocomplete="off">
             <label for="cli-input" id="cli-prompt-label" class="text-emerald-400 font-semibold select-none shrink-0">A#</label>
-            <input id="cli-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" class="flex-1 bg-transparent border-none outline-none text-slate-100 placeholder-slate-500 font-mono text-[13px] caret-emerald-400 disabled:opacity-50 disabled:cursor-wait" placeholder="Skriv t.ex. traceroute 192.168.1.1" data-i18n-aria-label="cliInputAria" aria-label="Kommandorad för Router A" value="">
+            <input id="cli-input" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" class="flex-1 bg-transparent border-none outline-none text-slate-100 placeholder-slate-500 font-mono text-[13px] caret-emerald-400 disabled:opacity-50" placeholder="Skriv t.ex. traceroute 192.168.1.1">
           </form>
         </div>
 
-        <!-- Quick Commands Bar -->
         <div class="px-4 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60">
           <div class="flex items-center justify-between gap-2 mb-2 min-h-[1rem]">
-            <span data-i18n="quickCommands" class="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">Snabbkommandon</span>
-            <span id="cli-busy-hint" data-i18n="cliBusyHint" class="hidden text-xs font-medium text-orange-600 dark:text-orange-400 whitespace-nowrap truncate">Spårar väg... vänta tills traceroute är klar</span>
+            <span data-i18n="quickCommands" class="text-xs font-medium text-slate-500 dark:text-slate-400">Snabbkommandon</span>
+            <span id="cli-busy-hint" data-i18n="cliBusyHint" class="hidden text-xs font-medium text-orange-600 dark:text-orange-400">Spårar väg... vänta tills traceroute är klar</span>
           </div>
           <div class="flex flex-wrap gap-1.5">
-            <button type="button" data-cmd="ping 192.168.1.1" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              ping 192.168.1.1
-            </button>
-            <button type="button" data-cmd="traceroute 10.0.0.38" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              traceroute 10.0.0.38
-            </button>
-            <button type="button" data-cmd="traceroute 10.0.0.42" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              traceroute 10.0.0.42
-            </button>
-            <button type="button" data-cmd="traceroute 192.168.1.1" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              traceroute 192.168.1.1
-            </button>
-            <button type="button" data-cmd="show ip route" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400 dark:hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              show ip route
-            </button>
-            <button type="button" data-cmd="clear" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
-              clear
-            </button>
+            <button type="button" data-cmd="ping 192.168.1.1" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400">ping 192.168.1.1</button>
+            <button type="button" data-cmd="traceroute 10.0.0.38" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400">traceroute 10.0.0.38</button>
+            <button type="button" data-cmd="traceroute 10.0.0.42" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400">traceroute 10.0.0.42</button>
+            <button type="button" data-cmd="traceroute 192.168.1.1" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">traceroute 192.168.1.1</button>
+            <button type="button" data-cmd="show ip route" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:border-blue-400">show ip route</button>
+            <button type="button" data-cmd="show ip ospf neighbor" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300">show ip ospf neighbor</button>
+            <button type="button" data-cmd="show ip ospf interface brief" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300">show ip ospf interface brief</button>
+            <button type="button" data-cmd="show ip protocols" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-emerald-200 dark:border-emerald-800 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300">show ip protocols</button>
+            <button type="button" data-cmd="clear" class="quick-cmd-btn px-2.5 py-1.5 text-xs font-mono rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300">clear</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- Bottom Section: IP Addressing Reference Table -->
-    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden" data-i18n-aria-label="ipTableAria" aria-label="Referenstabell för IP-adressering">
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
       <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 data-i18n="ipTableTitle" class="text-base font-semibold text-slate-900 dark:text-slate-50">Referenstabell för IP-adressering</h2>
@@ -274,7 +215,6 @@
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 dark:divide-slate-800">
-        <!-- Physical Links Table -->
         <div class="lg:col-span-9 overflow-x-auto">
           <table class="w-full text-left border-collapse text-sm">
             <thead>
@@ -292,7 +232,6 @@
           </table>
         </div>
 
-        <!-- Loopback Interfaces Companion Column -->
         <div class="lg:col-span-3 p-5 flex flex-col justify-between gap-6 bg-slate-50/40 dark:bg-slate-950/30">
           <div>
             <h3 data-i18n="loopbacksTitle" class="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">Virtuella interface (Loopbacks)</h3>
@@ -306,16 +245,8 @@
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono text-xs tabular-nums">
-                  <tr id="lo-row-A" class="transition-colors">
-                    <td class="py-2.5 px-3 font-sans font-semibold text-slate-900 dark:text-slate-100">Router A</td>
-                    <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400">Lo1</td>
-                    <td class="py-2.5 px-3 font-medium text-blue-700 dark:text-blue-400">172.16.1.1</td>
-                  </tr>
-                  <tr id="lo-row-D" class="transition-colors">
-                    <td class="py-2.5 px-3 font-sans font-semibold text-slate-900 dark:text-slate-100">Router D</td>
-                    <td class="py-2.5 px-3 text-slate-600 dark:text-slate-400">Lo1</td>
-                    <td class="py-2.5 px-3 font-medium text-blue-700 dark:text-blue-400">192.168.1.1</td>
-                  </tr>
+                  <tr id="lo-row-A"><td class="py-2.5 px-3 font-sans font-semibold">Router A</td><td class="py-2.5 px-3 text-slate-500">Lo1</td><td class="py-2.5 px-3 font-medium text-blue-600 dark:text-blue-400">172.16.1.1</td></tr>
+                  <tr id="lo-row-D"><td class="py-2.5 px-3 font-sans font-semibold">Router D</td><td class="py-2.5 px-3 text-slate-500">Lo1</td><td class="py-2.5 px-3 font-medium text-blue-600 dark:text-blue-400">192.168.1.1</td></tr>
                 </tbody>
               </table>
             </div>
@@ -324,7 +255,7 @@
           <div class="text-xs text-slate-600 dark:text-slate-400 space-y-2 leading-relaxed">
             <p data-i18n="tipsHeading" class="font-semibold text-slate-800 dark:text-slate-200">Tips vid tolkning av traceroute</p>
             <p data-i18n-html="tipsBody1">Varje rad i en traceroute visar IP-adressen på det <strong class="font-medium text-slate-800 dark:text-slate-200">inkommande interfacet</strong> på den router som paketet anländer till.</p>
-            <p data-i18n-html="tipsBody2">Vid flera vägar med identisk lägsta OSPF-kostnad (ECMP) växlar <span class="font-mono text-slate-800 dark:text-slate-200">traceroute 192.168.1.1</span> mellan de likvärdiga vägarna varje gång kommandot körs.</p>
+            <p data-i18n-html="tipsBody2">Vid flera vägar med identisk lägsta OSPF-kostnad (ECMP) växlar <span class="font-mono text-slate-800 dark:text-slate-200">traceroute</span> mellan de likvärdiga vägarna varje gång kommandot körs.</p>
           </div>
         </div>
       </div>
@@ -335,176 +266,112 @@
     (function () {
       'use strict';
 
-      // =========================================================================
-      // 1. TRANSLATIONS (SVENSKA DEFAULT & ENGLISH)
-      // =========================================================================
       const TRANSLATIONS = {
         sv: {
-          pageTitle: 'Laboration 2 - OSPF Vägval',
-          appTitle: 'Laboration 2 — OSPF Vägval',
-          langGroupAria: 'Välj språk',
-          themeToggleAria: 'Växla mellan ljust och mörkt läge',
-          lightMode: 'Ljust läge',
-          darkMode: 'Mörkt läge',
-          downloadBtn: 'Ladda ned index.html (För lärare)',
-          downloadedBtn: 'Nedladdad ✓',
-          sandboxAria: 'Simulator och konsol',
+          pageTitle: 'OSPF Vägval', appTitle: 'OSPF Vägval',
+          lightMode: 'Ljust läge', darkMode: 'Mörkt läge',
           topologyTitle: 'Nätverkstopologi (OSPF Area 0)',
-          topologySubtitle: 'Välj kostnad (1–9) på varje länk eller klicka på saxen/linjen för att simulera länkavbrott.',
-          showInterfaces: 'Visa interface',
-          resetTopology: 'Återställ alla kostnader till 1 & återställ länkar',
-          topologySvgAria: 'OSPF-nätverkstopologi med routrar A till H',
-          legendActive: 'Aktiv länk',
-          legendSelected: 'Vald väg',
-          legendCut: 'Avklippt länk',
-          cliTitle: 'Router A — Cisco IOS CLI',
-          cliSubtitle: 'Använd Pil upp (↑) för föregående kommando · Tab för komplettering',
-          fastModeOff: 'Snabbläge: Av',
-          fastModeOn: 'Snabbläge: På',
-          fastModeTitle: 'Av: 2 sekunder per hopp (standard) · På: 150 ms per hopp',
-          cliPlaceholder: 'Skriv t.ex. traceroute 192.168.1.1',
+          topologySubtitle: 'Klicka på en router (A–H) för att öppna dess CLI. Ändra kostnad (1–9) eller klipp länkar med saxen.',
+          showDijkstra: 'Dijkstra & ECMP-vy', showBwFormula: 'Kostnadsformel (BW)',
+          showInterfaces: 'Visa interface', resetTopology: '↺ Återställ',
+          bwPanelTitle: '📐 Hur OSPF beräknar länk-kostnad: Bandbredd vs Manuell (ip ospf cost)',
+          bwPanelDesc: 'I Cisco IOS är standard <strong>Reference Bandwidth = 100 Mbps (10<sup>8</sup> bps)</strong>. Allt som är 100 Mbps eller snabbare (FastEthernet, Gigabit) får därför standardkostnad <strong>1</strong> om man inte ändrar <code class="font-mono">auto-cost reference-bandwidth</code> eller sätter kostnaden manuellt på interfacet med <code class="font-mono">ip ospf cost &lt;1-9&gt;</code>.',
+          bwPresetLabel: 'Sätt på alla länkar:',
+          legendCliRouter: 'Aktiv CLI-router', legendSelected: 'Vald väg', legendEcmp: 'ECMP-vägar', legendCut: 'Avklippt',
+          cliRouterLabel: 'Aktiv CLI:',
+          cliSubtitle: 'Pil upp (↑) för historik · Tab för komplettering · Klicka på router i kartan',
+          fastModeOff: 'Snabbläge: Av', fastModeOn: 'Snabbläge: På',
+          cliPlaceholder: 'Skriv t.ex. traceroute 192.168.1.1 eller show ip ospf neighbor',
           cliPlaceholderBusy: 'Traceroute pågår...',
-          cliInputAria: 'Kommandorad för Router A',
-          quickCommands: 'Snabbkommandon',
-          cliBusyHint: 'Spårar väg... vänta tills traceroute är klar',
-          ipTableAria: 'Referenstabell för IP-adressering',
+          quickCommands: 'Snabbkommandon', cliBusyHint: 'Spårar väg... vänta tills traceroute är klar',
           ipTableTitle: 'Referenstabell för IP-adressering',
           ipTableSubtitle: 'Jämför IP-adresserna från din traceroute med tabellen nedan. Adresser från senaste traceroute markeras automatiskt.',
           ipTableMeta: '11 fysiska /30-länkar · 2 virtuella Loopback-interface',
-          colLink: 'Länk',
-          colNetwork: 'Nät (/30)',
-          colRouterIface: 'Router & Interface',
-          colIp: 'IP-adress',
-          colCostStatus: 'Kostnad & Status',
-          loopbacksTitle: 'Virtuella interface (Loopbacks)',
-          colRouter: 'Router',
-          colInterface: 'Interface',
+          colLink: 'Länk', colNetwork: 'Nät (/30)', colRouterIface: 'Router & Interface', colIp: 'IP-adress', colCostStatus: 'Kostnad & Status',
+          loopbacksTitle: 'Virtuella interface (Loopbacks)', colRouter: 'Router', colInterface: 'Interface',
           tipsHeading: 'Tips vid tolkning av traceroute',
           tipsBody1: 'Varje rad i en traceroute visar IP-adressen på det <strong class="font-medium text-slate-800 dark:text-slate-200">inkommande interfacet</strong> på den router som paketet anländer till.',
-          tipsBody2: 'Vid flera vägar med identisk lägsta OSPF-kostnad (ECMP) växlar <span class="font-mono text-slate-800 dark:text-slate-200">traceroute 192.168.1.1</span> mellan de likvärdiga vägarna varje gång kommandot körs.',
-          tableCost: (c) => `Kostnad ${c}`,
-          tableCut: 'Avklippt (nere)',
-          linkTitleActive: (id, cost) => `Klicka för att klippa länk ${id} (kostnad ${cost})`,
-          linkTitleCut: (id) => `Klicka för att återställa länk ${id}`,
-          costSelectAria: (id) => `OSPF-kostnad för länk ${id}`,
-          costSelectTitle: (id) => `OSPF-kostnad länk ${id} (båda riktningar)`,
-          cutBtnAriaActive: (id) => `Klipp av länk ${id}`,
-          cutBtnAriaCut: (id) => `Återställ länk ${id}`,
-          cutBtnTitleActive: (id) => `Simulera länkavbrott (${id})`,
-          cutBtnTitleCut: (id) => `Återställ länk (${id})`,
-          routeStatusIdle: 'Kör <span class="font-mono text-slate-900 dark:text-slate-100">traceroute 192.168.1.1</span> i Router A:s konsol för att se valt OSPF-vägval.',
+          tipsBody2: 'Vid flera vägar med identisk lägsta OSPF-kostnad (ECMP) växlar <span class="font-mono text-slate-800 dark:text-slate-200">traceroute</span> mellan de likvärdiga vägarna varje gång kommandot körs.',
+          tableCost: (c) => `Kostnad ${c}`, tableCut: 'Avklippt (nere)',
+          routeStatusIdle: (r) => `Aktiv konsol: <strong class="text-emerald-600 dark:text-emerald-400">Router ${r}</strong>. Kör <span class="font-mono">traceroute 192.168.1.1</span> eller klicka på en annan router i kartan.`,
+          routeStatusDijkstra: (src, dst, cost, count) => count > 0
+            ? `Dijkstra från <strong>Router ${src}</strong> till <strong>Router ${dst}</strong>: Lägsta kostnad = <strong class="font-mono">${cost}</strong> (${count} ${count > 1 ? 'likvärdiga ECMP-vägar i lila' : 'unik kortaste väg i lila'}).`
+            : `Dijkstra från <strong>Router ${src}</strong>: Ingen giltig väg till Router ${dst}!`,
           routeStatusTracingPrefix: (ip) => `Spårar ${ip}:`,
-          routeStatusSendingFromA: 'Skickar paket från Router A...',
+          routeStatusSendingFrom: (r) => `Skickar paket från Router ${r}...`,
           routeStatusHop: (n, total, from, to) => `Hopp ${n} av ${total}: ${from} → ${to}...`,
           routeStatusTotalCost: 'Total kostnad:',
           routeStatusEcmp: (idx, count) => ` · ECMP aktiv: väg ${idx} av ${count} (kör igen för att växla)`,
           routeStatusUnique: ' · Unik billigaste väg',
-          cliWelcomeLine2: 'Tillgängliga kommandon: ping <ip>, traceroute <ip>, show ip route, clear, help',
-          cliWelcomeLine3: 'Exempel: traceroute 192.168.1.1  (tryck Pil upp + Enter för att testa ECMP)',
+          cliWelcomeLine1: (r, rid) => `Cisco IOS Software — Router ${r} (OSPF Process 1, Area 0, Router-ID ${rid})`,
+          cliWelcomeLine2: 'Kommandon: ping <ip>, traceroute <ip>, show ip route, show ip ospf neighbor, show ip ospf interface brief, show ip protocols, clear, help',
+          cliWelcomeLine3: 'Tips: Klicka på valfri router (A–H) i topologin för att byta aktiv CLI-konsol!',
           cliIncompletePing: '% Incomplete command. Använd: ping <ip-adress>',
           cliIncompleteTrace: '% Incomplete command. Använd: traceroute <ip-adress>',
           cliUnreachableDown: (ip) => `% Destination ${ip} ej nåbar (länken är avklippt/nere).`,
           cliUnreachableNoRoute: (ip) => `% Destination ${ip} ej nåbar (ingen giltig OSPF-väg).`,
           cliUnknownCmd: (cmd) => `% Unknown command "${cmd}". Skriv "help" för lista över kommandon.`,
-          cliHelpHeader: 'Tillgängliga kommandon på Router A:',
-          cliHelpPing: '  ping <ip>           Skicka 5 ICMP Echo-paket till angiven IP-adress',
-          cliHelpTrace: '  traceroute <ip>     Spåra OSPF-vägen hopp för hopp (växlar vid ECMP)',
-          cliHelpRoute: '  show ip route       Visa Router A:s aktuella OSPF-routingtabell',
-          cliHelpClear: '  clear               Rensa terminalfönstret',
-          cliHelpHelp: '  help                Visa denna hjälptext',
+          cliHelpHeader: (r) => `Tillgängliga kommandon på Router ${r}:`,
         },
         en: {
-          pageTitle: 'Lab 2 - OSPF Routing',
-          appTitle: 'Lab 2 — OSPF Routing',
-          langGroupAria: 'Select language',
-          themeToggleAria: 'Toggle between light and dark mode',
-          lightMode: 'Light mode',
-          darkMode: 'Dark mode',
-          downloadBtn: 'Download index.html (For teachers)',
-          downloadedBtn: 'Downloaded ✓',
-          sandboxAria: 'Simulator and console',
+          pageTitle: 'OSPF Routing', appTitle: 'OSPF Routing',
+          lightMode: 'Light mode', darkMode: 'Dark mode',
           topologyTitle: 'Network Topology (OSPF Area 0)',
-          topologySubtitle: 'Choose cost (1–9) on each link or click the scissors/line to simulate a link failure.',
-          showInterfaces: 'Show interfaces',
-          resetTopology: 'Reset all costs to 1 & restore links',
-          topologySvgAria: 'OSPF network topology with routers A to H',
-          legendActive: 'Active link',
-          legendSelected: 'Selected path',
-          legendCut: 'Cut link',
-          cliTitle: 'Router A — Cisco IOS CLI',
-          cliSubtitle: 'Use Up Arrow (↑) for previous command · Tab to autocomplete',
-          fastModeOff: 'Fast mode: Off',
-          fastModeOn: 'Fast mode: On',
-          fastModeTitle: 'Off: 2 seconds per hop (default) · On: 150 ms per hop',
-          cliPlaceholder: 'Type e.g. traceroute 192.168.1.1',
+          topologySubtitle: 'Click any router (A–H) to open its CLI. Change cost (1–9) or cut links with the scissors.',
+          showDijkstra: 'Dijkstra & ECMP View', showBwFormula: 'Cost Formula (BW)',
+          showInterfaces: 'Show interfaces', resetTopology: '↺ Reset',
+          bwPanelTitle: '📐 How OSPF calculates link cost: Bandwidth vs Manual (ip ospf cost)',
+          bwPanelDesc: 'In Cisco IOS, default <strong>Reference Bandwidth = 100 Mbps (10<sup>8</sup> bps)</strong>. Links 100 Mbps or faster get a default cost of <strong>1</strong> unless you change <code class="font-mono">auto-cost reference-bandwidth</code> or set <code class="font-mono">ip ospf cost &lt;1-9&gt;</code> manually.',
+          bwPresetLabel: 'Set on all links:',
+          legendCliRouter: 'Active CLI router', legendSelected: 'Selected path', legendEcmp: 'ECMP paths', legendCut: 'Cut link',
+          cliRouterLabel: 'Active CLI:',
+          cliSubtitle: 'Up Arrow (↑) for history · Tab to autocomplete · Click router on map',
+          fastModeOff: 'Fast mode: Off', fastModeOn: 'Fast mode: On',
+          cliPlaceholder: 'Type e.g. traceroute 192.168.1.1 or show ip ospf neighbor',
           cliPlaceholderBusy: 'Traceroute in progress...',
-          cliInputAria: 'Command line for Router A',
-          quickCommands: 'Quick commands',
-          cliBusyHint: 'Tracing route... wait until traceroute completes',
-          ipTableAria: 'IP Addressing Reference Table',
+          quickCommands: 'Quick commands', cliBusyHint: 'Tracing route... wait until traceroute completes',
           ipTableTitle: 'IP Addressing Reference Table',
-          ipTableSubtitle: 'Compare the IP addresses from your traceroute with the table below. Addresses from the latest traceroute are highlighted automatically.',
+          ipTableSubtitle: 'Compare the IP addresses from your traceroute with the table below. Traced addresses are highlighted.',
           ipTableMeta: '11 physical /30 links · 2 virtual Loopback interfaces',
-          colLink: 'Link',
-          colNetwork: 'Network (/30)',
-          colRouterIface: 'Router & Interface',
-          colIp: 'IP Address',
-          colCostStatus: 'Cost & Status',
-          loopbacksTitle: 'Virtual Interfaces (Loopbacks)',
-          colRouter: 'Router',
-          colInterface: 'Interface',
+          colLink: 'Link', colNetwork: 'Network (/30)', colRouterIface: 'Router & Interface', colIp: 'IP Address', colCostStatus: 'Cost & Status',
+          loopbacksTitle: 'Virtual Interfaces (Loopbacks)', colRouter: 'Router', colInterface: 'Interface',
           tipsHeading: 'Tips for reading traceroute',
           tipsBody1: 'Each line in a traceroute displays the IP address of the <strong class="font-medium text-slate-800 dark:text-slate-200">incoming interface</strong> on the router where the packet arrives.',
-          tipsBody2: 'When multiple paths share the same lowest OSPF cost (ECMP), <span class="font-mono text-slate-800 dark:text-slate-200">traceroute 192.168.1.1</span> alternates between the equal-cost paths each time the command is run.',
-          tableCost: (c) => `Cost ${c}`,
-          tableCut: 'Cut (down)',
-          linkTitleActive: (id, cost) => `Click to cut link ${id} (cost ${cost})`,
-          linkTitleCut: (id) => `Click to restore link ${id}`,
-          costSelectAria: (id) => `OSPF cost for link ${id}`,
-          costSelectTitle: (id) => `OSPF cost link ${id} (both directions)`,
-          cutBtnAriaActive: (id) => `Cut link ${id}`,
-          cutBtnAriaCut: (id) => `Restore link ${id}`,
-          cutBtnTitleActive: (id) => `Simulate link failure (${id})`,
-          cutBtnTitleCut: (id) => `Restore link (${id})`,
-          routeStatusIdle: 'Run <span class="font-mono text-slate-900 dark:text-slate-100">traceroute 192.168.1.1</span> in Router A\'s console to see the selected OSPF path.',
+          tipsBody2: 'When multiple paths share the same lowest OSPF cost (ECMP), <span class="font-mono text-slate-800 dark:text-slate-200">traceroute</span> alternates between equal-cost paths.',
+          tableCost: (c) => `Cost ${c}`, tableCut: 'Cut (down)',
+          routeStatusIdle: (r) => `Active console: <strong class="text-emerald-600 dark:text-emerald-400">Router ${r}</strong>. Run <span class="font-mono">traceroute 192.168.1.1</span> or click another router on the map.`,
+          routeStatusDijkstra: (src, dst, cost, count) => count > 0
+            ? `Dijkstra from <strong>Router ${src}</strong> to <strong>Router ${dst}</strong>: Lowest cost = <strong class="font-mono">${cost}</strong> (${count} ${count > 1 ? 'equal-cost ECMP paths in purple' : 'unique shortest path in purple'}).`
+            : `Dijkstra from <strong>Router ${src}</strong>: No valid path to Router ${dst}!`,
           routeStatusTracingPrefix: (ip) => `Tracing ${ip}:`,
-          routeStatusSendingFromA: 'Sending packet from Router A...',
+          routeStatusSendingFrom: (r) => `Sending packet from Router ${r}...`,
           routeStatusHop: (n, total, from, to) => `Hop ${n} of ${total}: ${from} → ${to}...`,
           routeStatusTotalCost: 'Total cost:',
           routeStatusEcmp: (idx, count) => ` · ECMP active: path ${idx} of ${count} (run again to alternate)`,
           routeStatusUnique: ' · Unique lowest-cost path',
-          cliWelcomeLine2: 'Available commands: ping <ip>, traceroute <ip>, show ip route, clear, help',
-          cliWelcomeLine3: 'Example: traceroute 192.168.1.1  (press Up Arrow + Enter to test ECMP)',
+          cliWelcomeLine1: (r, rid) => `Cisco IOS Software — Router ${r} (OSPF Process 1, Area 0, Router-ID ${rid})`,
+          cliWelcomeLine2: 'Commands: ping <ip>, traceroute <ip>, show ip route, show ip ospf neighbor, show ip ospf interface brief, show ip protocols, clear, help',
+          cliWelcomeLine3: 'Tip: Click any router (A–H) in the topology to switch the active CLI console!',
           cliIncompletePing: '% Incomplete command. Usage: ping <ip-address>',
           cliIncompleteTrace: '% Incomplete command. Usage: traceroute <ip-address>',
           cliUnreachableDown: (ip) => `% Destination ${ip} unreachable (link is cut/down).`,
           cliUnreachableNoRoute: (ip) => `% Destination ${ip} unreachable (no valid OSPF route).`,
           cliUnknownCmd: (cmd) => `% Unknown command "${cmd}". Type "help" for a list of commands.`,
-          cliHelpHeader: 'Available commands on Router A:',
-          cliHelpPing: '  ping <ip>           Send 5 ICMP Echo packets to the specified IP address',
-          cliHelpTrace: '  traceroute <ip>     Trace the OSPF path hop by hop (alternates on ECMP)',
-          cliHelpRoute: '  show ip route       Display Router A\'s current OSPF routing table',
-          cliHelpClear: '  clear               Clear the terminal window',
-          cliHelpHelp: '  help                Display this help text',
+          cliHelpHeader: (r) => `Available commands on Router ${r}:`,
         },
       };
 
-      function t(key) {
-        return TRANSLATIONS[state.lang][key];
-      }
+      function t(key) { return TRANSLATIONS[state.lang][key]; }
 
-      // =========================================================================
-      // 2. TOPOLOGY DATA (EXACT COORDINATES, INTERFACES & /30 IP ADDRESSING)
-      // =========================================================================
       const ROUTERS = {
-        A: { id: 'A', x: 100, y: 250, loopback: { iface: 'Lo1', ip: '172.16.1.1' } },
-        B: { id: 'B', x: 280, y: 100, loopback: null },
-        C: { id: 'C', x: 620, y: 100, loopback: null },
-        E: { id: 'E', x: 360, y: 250, loopback: null },
-        F: { id: 'F', x: 540, y: 250, loopback: null },
-        G: { id: 'G', x: 280, y: 400, loopback: null },
-        H: { id: 'H', x: 620, y: 400, loopback: null },
-        D: { id: 'D', x: 800, y: 250, loopback: { iface: 'Lo1', ip: '192.168.1.1' } },
+        A: { id: 'A', x: 100, y: 250, routerId: '172.16.1.1',  loopback: { iface: 'Lo1', ip: '172.16.1.1' } },
+        B: { id: 'B', x: 280, y: 100, routerId: '10.0.0.13',   loopback: null },
+        C: { id: 'C', x: 620, y: 100, routerId: '10.0.0.37',   loopback: null },
+        E: { id: 'E', x: 360, y: 250, routerId: '10.0.0.25',   loopback: null },
+        F: { id: 'F', x: 540, y: 250, routerId: '10.0.0.33',   loopback: null },
+        G: { id: 'G', x: 280, y: 400, routerId: '10.0.0.21',   loopback: null },
+        H: { id: 'H', x: 620, y: 400, routerId: '10.0.0.41',   loopback: null },
+        D: { id: 'D', x: 800, y: 250, routerId: '192.168.1.1', loopback: { iface: 'Lo1', ip: '192.168.1.1' } },
       };
 
       const INITIAL_LINKS = [
@@ -521,114 +388,57 @@
         { id: 'H-D', subnet: '10.0.0.40/30', u: 'H', uIface: 'gig0/0/2', uIp: '10.0.0.41', v: 'D', vIface: 'gig0/0/1', vIp: '10.0.0.42' },
       ];
 
-      // =========================================================================
-      // 3. APPLICATION STATE (DEFAULT: SWEDISH + DARK MODE + SLOW TRACE)
-      // =========================================================================
       const state = {
-        lang: 'sv',
-        darkMode: true,
+        lang: 'sv', darkMode: true, activeCliRouter: 'A',
         links: INITIAL_LINKS.map((l) => ({ ...l, cost: 1, active: true })),
-        showInterfaces: false,
-        fastMode: false,
-        isTracing: false,
-        traceSessionId: 0,
-        activeTrace: null,
-        ecmpCounters: {},
-        cmdHistory: [],
-        historyCursor: -1,
-        draftInput: '',
-        cliHasUserOutput: false,
-        activeAnimFrame: null,
+        showInterfaces: false, showDijkstraOverlay: false, showBwPanel: false,
+        fastMode: false, isTracing: false, traceSessionId: 0,
+        activeTrace: null, ecmpCounters: {}, cmdHistory: [],
+        historyCursor: -1, draftInput: '', cliHasUserOutput: false, activeAnimFrame: null,
       };
 
       function buildIpIndex() {
         const index = {};
         Object.values(ROUTERS).forEach((r) => {
-          if (r.loopback) {
-            index[r.loopback.ip] = {
-              type: 'loopback',
-              router: r.id,
-              iface: r.loopback.iface,
-              ip: r.loopback.ip,
-            };
-          }
+          if (r.loopback) index[r.loopback.ip] = { type: 'loopback', router: r.id, iface: r.loopback.iface, ip: r.loopback.ip };
         });
         state.links.forEach((l) => {
-          index[l.uIp] = {
-            type: 'link',
-            router: l.u,
-            peer: l.v,
-            iface: l.uIface,
-            linkId: l.id,
-            ip: l.uIp,
-          };
-          index[l.vIp] = {
-            type: 'link',
-            router: l.v,
-            peer: l.u,
-            iface: l.vIface,
-            linkId: l.id,
-            ip: l.vIp,
-          };
+          index[l.uIp] = { type: 'link', router: l.u, peer: l.v, iface: l.uIface, linkId: l.id, ip: l.uIp };
+          index[l.vIp] = { type: 'link', router: l.v, peer: l.u, iface: l.vIface, linkId: l.id, ip: l.vIp };
         });
         return index;
       }
 
-      function getLinkById(id) {
-        return state.links.find((l) => l.id === id);
-      }
-
-      function getLinkBetween(r1, r2) {
-        return state.links.find(
-          (l) => (l.u === r1 && l.v === r2) || (l.u === r2 && l.v === r1)
-        );
-      }
-
+      function getLinkById(id) { return state.links.find((l) => l.id === id); }
+      function getLinkBetween(r1, r2) { return state.links.find((l) => (l.u === r1 && l.v === r2) || (l.u === r2 && l.v === r1)); }
       function getIncomingIp(fromRouter, toRouter) {
         const link = getLinkBetween(fromRouter, toRouter);
-        if (!link) return null;
-        return link.u === toRouter ? link.uIp : link.vIp;
+        return link ? (link.u === toRouter ? link.uIp : link.vIp) : null;
       }
-
       function getOutgoingIface(fromRouter, toRouter) {
         const link = getLinkBetween(fromRouter, toRouter);
-        if (!link) return null;
-        return link.u === fromRouter ? link.uIface : link.vIface;
+        return link ? (link.u === fromRouter ? link.uIface : link.vIface) : null;
       }
 
-      // =========================================================================
-      // 4. OSPF DIJKSTRA & ECMP ROUTING ENGINE (RFC 2328 / CISCO IOS FAITHFUL)
-      // =========================================================================
-      function runDijkstraFromA() {
+      // Dijkstra from any router A-H
+      function runDijkstraFrom(sourceRouterId) {
+        const src = sourceRouterId || state.activeCliRouter || 'A';
         const adj = {};
-        Object.keys(ROUTERS).forEach((id) => {
-          adj[id] = [];
-        });
-
+        Object.keys(ROUTERS).forEach((id) => { adj[id] = []; });
         state.links.forEach((l) => {
           if (!l.active) return;
           adj[l.u].push({ to: l.v, cost: l.cost, linkId: l.id });
           adj[l.v].push({ to: l.u, cost: l.cost, linkId: l.id });
         });
 
-        const dist = {};
-        const parents = {};
-        const visited = new Set();
-
-        Object.keys(ROUTERS).forEach((id) => {
-          dist[id] = Infinity;
-          parents[id] = [];
-        });
-        dist.A = 0;
+        const dist = {}, parents = {}, visited = new Set();
+        Object.keys(ROUTERS).forEach((id) => { dist[id] = Infinity; parents[id] = []; });
+        dist[src] = 0;
 
         while (visited.size < Object.keys(ROUTERS).length) {
-          let current = null;
-          let bestDist = Infinity;
+          let current = null, bestDist = Infinity;
           Object.keys(ROUTERS).forEach((id) => {
-            if (!visited.has(id) && dist[id] < bestDist) {
-              bestDist = dist[id];
-              current = id;
-            }
+            if (!visited.has(id) && dist[id] < bestDist) { bestDist = dist[id]; current = id; }
           });
           if (current === null || bestDist === Infinity) break;
           visited.add(current);
@@ -638,130 +448,26 @@
             if (candidate < dist[edge.to]) {
               dist[edge.to] = candidate;
               parents[edge.to] = [current];
-            } else if (candidate === dist[edge.to]) {
-              if (!parents[edge.to].includes(current)) {
-                parents[edge.to].push(current);
-              }
+            } else if (candidate === dist[edge.to] && !parents[edge.to].includes(current)) {
+              parents[edge.to].push(current);
             }
           });
         }
 
         function buildPaths(node) {
-          if (node === 'A') return [['A']];
+          if (node === src) return [[src]];
           if (dist[node] === Infinity) return [];
           const result = [];
           parents[node].forEach((p) => {
-            buildPaths(p).forEach((prefix) => {
-              result.push([...prefix, node]);
-            });
+            buildPaths(p).forEach((prefix) => { result.push([...prefix, node]); });
           });
           result.sort((a, b) => a.join('-').localeCompare(b.join('-')));
           return result;
         }
 
         const paths = {};
-        Object.keys(ROUTERS).forEach((id) => {
-          paths[id] = buildPaths(id);
-        });
-
+        Object.keys(ROUTERS).forEach((id) => { paths[id] = buildPaths(id); });
         return { dist, paths };
-      }
-
-      function resolveOspfRoutes(targetIp) {
-        const ipIndex = buildIpIndex();
-        const entry = ipIndex[targetIp];
-        if (!entry) {
-          return { valid: false, reachable: false, paths: [], totalCost: Infinity, entry: null };
-        }
-
-        if (entry.router === 'A') {
-          if (entry.type === 'link') {
-            const link = getLinkById(entry.linkId);
-            if (!link || !link.active) {
-              return { valid: true, reachable: false, reason: 'interface_down', paths: [], totalCost: Infinity, entry };
-            }
-          }
-          return {
-            valid: true,
-            reachable: true,
-            isLocal: true,
-            paths: [['A']],
-            totalCost: 0,
-            entry,
-          };
-        }
-
-        const { dist, paths } = runDijkstraFromA();
-
-        if (entry.type === 'loopback') {
-          const targetPaths = paths[entry.router] || [];
-          if (targetPaths.length === 0) {
-            return { valid: true, reachable: false, reason: 'no_route', paths: [], totalCost: Infinity, entry };
-          }
-          return {
-            valid: true,
-            reachable: true,
-            isLocal: false,
-            paths: targetPaths,
-            totalCost: dist[entry.router],
-            entry,
-          };
-        }
-
-        const link = getLinkById(entry.linkId);
-        if (!link || !link.active) {
-          return { valid: true, reachable: false, reason: 'interface_down', paths: [], totalCost: Infinity, entry };
-        }
-
-        const targetRouter = entry.router;
-        const peerRouter = entry.peer;
-
-        const costViaPeer = dist[peerRouter] < Infinity ? dist[peerRouter] + link.cost : Infinity;
-        const costViaTarget = dist[targetRouter] < Infinity ? dist[targetRouter] + link.cost : Infinity;
-        const minMetric = Math.min(costViaPeer, costViaTarget);
-
-        if (minMetric === Infinity) {
-          return { valid: true, reachable: false, reason: 'no_route', paths: [], totalCost: Infinity, entry };
-        }
-
-        const seen = new Set();
-        const bestPaths = [];
-
-        if (costViaPeer === minMetric) {
-          (paths[peerRouter] || []).forEach((p) => {
-            if (!p.includes(targetRouter)) {
-              const fullPath = [...p, targetRouter];
-              const key = fullPath.join('-');
-              if (!seen.has(key)) {
-                seen.add(key);
-                bestPaths.push(fullPath);
-              }
-            }
-          });
-        }
-
-        if (costViaTarget === minMetric) {
-          (paths[targetRouter] || []).forEach((p) => {
-            const key = p.join('-');
-            if (!seen.has(key)) {
-              seen.add(key);
-              bestPaths.push(p);
-            }
-          });
-        }
-
-        bestPaths.sort((a, b) => a.join('-').localeCompare(b.join('-')));
-        const displayCost = bestPaths.length > 0 ? computePathCost(bestPaths[0]) : minMetric;
-
-        return {
-          valid: true,
-          reachable: bestPaths.length > 0,
-          isLocal: false,
-          paths: bestPaths,
-          totalCost: displayCost,
-          ospfMetric: minMetric,
-          entry,
-        };
       }
 
       function computePathCost(nodePath) {
@@ -785,19 +491,66 @@
       function getPathHopDetails(nodePath) {
         const hops = [];
         for (let i = 0; i < nodePath.length - 1; i++) {
-          const from = nodePath[i];
-          const to = nodePath[i + 1];
-          const incomingIp = getIncomingIp(from, to);
-          hops.push({ hopNumber: i + 1, from, router: to, ip: incomingIp });
+          hops.push({ hopNumber: i + 1, from: nodePath[i], router: nodePath[i + 1], ip: getIncomingIp(nodePath[i], nodePath[i + 1]) });
         }
         return hops;
       }
 
-      // =========================================================================
-      // 5. SVG & INTERACTIVE TOPOLOGY RENDERING (HORIZONTAL-SAFE HIGH CONTRAST)
-      // =========================================================================
-      const SVG_NS = 'http://www.w3.org/2000/svg';
+      function resolveOspfRoutes(targetIp, sourceRouterId) {
+        const src = sourceRouterId || state.activeCliRouter || 'A';
+        const ipIndex = buildIpIndex();
+        const entry = ipIndex[targetIp];
+        if (!entry) return { valid: false, reachable: false, paths: [], totalCost: Infinity, entry: null };
 
+        if (entry.router === src) {
+          if (entry.type === 'link') {
+            const link = getLinkById(entry.linkId);
+            if (!link || !link.active) return { valid: true, reachable: false, reason: 'interface_down', paths: [], totalCost: Infinity, entry };
+          }
+          return { valid: true, reachable: true, isLocal: true, paths: [[src]], totalCost: 0, entry };
+        }
+
+        const { dist, paths } = runDijkstraFrom(src);
+        if (entry.type === 'loopback') {
+          const targetPaths = paths[entry.router] || [];
+          if (targetPaths.length === 0) return { valid: true, reachable: false, reason: 'no_route', paths: [], totalCost: Infinity, entry };
+          return { valid: true, reachable: true, isLocal: false, paths: targetPaths, totalCost: dist[entry.router], entry };
+        }
+
+        const link = getLinkById(entry.linkId);
+        if (!link || !link.active) return { valid: true, reachable: false, reason: 'interface_down', paths: [], totalCost: Infinity, entry };
+
+        const targetRouter = entry.router, peerRouter = entry.peer;
+        const costViaPeer = dist[peerRouter] < Infinity ? dist[peerRouter] + link.cost : Infinity;
+        const costViaTarget = dist[targetRouter] < Infinity ? dist[targetRouter] + link.cost : Infinity;
+        const minMetric = Math.min(costViaPeer, costViaTarget);
+
+        if (minMetric === Infinity) return { valid: true, reachable: false, reason: 'no_route', paths: [], totalCost: Infinity, entry };
+
+        const seen = new Set(), bestPaths = [];
+        if (costViaPeer === minMetric) {
+          (paths[peerRouter] || []).forEach((p) => {
+            if (!p.includes(targetRouter)) {
+              const fullPath = [...p, targetRouter], key = fullPath.join('-');
+              if (!seen.has(key)) { seen.add(key); bestPaths.push(fullPath); }
+            }
+          });
+        }
+        if (costViaTarget === minMetric) {
+          (paths[targetRouter] || []).forEach((p) => {
+            const key = p.join('-');
+            if (!seen.has(key)) { seen.add(key); bestPaths.push(p); }
+          });
+        }
+        bestPaths.sort((a, b) => a.join('-').localeCompare(b.join('-')));
+        return {
+          valid: true, reachable: bestPaths.length > 0, isLocal: false,
+          paths: bestPaths, totalCost: bestPaths.length > 0 ? computePathCost(bestPaths[0]) : minMetric,
+          ospfMetric: minMetric, entry,
+        };
+      }
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
       function createSvgEl(tag, attrs = {}) {
         const el = document.createElementNS(SVG_NS, tag);
         Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, String(v)));
@@ -809,343 +562,150 @@
         const ifacesLayer = document.getElementById('svg-interfaces-layer');
         const routersLayer = document.getElementById('svg-routers-layer');
         const controlsOverlay = document.getElementById('link-controls-overlay');
-
         if (!linksLayer || !ifacesLayer || !routersLayer || !controlsOverlay) return;
 
-        linksLayer.innerHTML = '';
-        ifacesLayer.innerHTML = '';
-        routersLayer.innerHTML = '';
-        controlsOverlay.innerHTML = '';
-
+        linksLayer.innerHTML = ''; ifacesLayer.innerHTML = ''; routersLayer.innerHTML = ''; controlsOverlay.innerHTML = '';
         const dark = state.darkMode;
         const activeLinkSet = new Set(state.activeTrace ? state.activeTrace.linkIds : []);
         const activeRouterSet = new Set(state.activeTrace ? state.activeTrace.path : []);
 
+        const dijkstraData = runDijkstraFrom(state.activeCliRouter);
+        const ecmpTargetRouter = state.activeCliRouter === 'D' ? 'A' : 'D';
+        const ecmpLinkSet = new Set(), ecmpRouterSet = new Set();
+        if (state.showDijkstraOverlay) {
+          (dijkstraData.paths[ecmpTargetRouter] || []).forEach((p) => {
+            p.forEach((rId) => ecmpRouterSet.add(rId));
+            getPathLinkIds(p).forEach((lId) => ecmpLinkSet.add(lId));
+          });
+        }
+
         state.links.forEach((link) => {
-          const rU = ROUTERS[link.u];
-          const rV = ROUTERS[link.v];
+          const rU = ROUTERS[link.u], rV = ROUTERS[link.v];
           const isHighlighted = link.active && activeLinkSet.has(link.id);
+          const isEcmpHighlighted = link.active && !isHighlighted && ecmpLinkSet.has(link.id);
 
-          let x1 = rU.x;
-          let y1 = rU.y;
-          let x2 = rV.x;
-          let y2 = rV.y;
-
+          let x1 = rU.x, y1 = rU.y, x2 = rV.x, y2 = rV.y;
           if (isHighlighted && state.activeTrace) {
-            const idxU = state.activeTrace.path.indexOf(link.u);
-            const idxV = state.activeTrace.path.indexOf(link.v);
-            if (idxV >= 0 && idxU >= 0 && idxV < idxU) {
-              x1 = rV.x;
-              y1 = rV.y;
-              x2 = rU.x;
-              y2 = rU.y;
-            }
+            const idxU = state.activeTrace.path.indexOf(link.u), idxV = state.activeTrace.path.indexOf(link.v);
+            if (idxV >= 0 && idxU >= 0 && idxV < idxU) { x1 = rV.x; y1 = rV.y; x2 = rU.x; y2 = rU.y; }
           }
 
-          const hitLine = createSvgEl('line', {
-            x1,
-            y1,
-            x2,
-            y2,
-            stroke: 'transparent',
-            'stroke-width': 18,
-            class: 'cursor-pointer',
-          });
+          const hitLine = createSvgEl('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 18, class: 'cursor-pointer' });
           hitLine.addEventListener('click', () => toggleLinkActive(link.id));
-          const hitTitle = createSvgEl('title');
-          hitTitle.textContent = link.active
-            ? t('linkTitleActive')(link.id, link.cost)
-            : t('linkTitleCut')(link.id);
-          hitLine.appendChild(hitTitle);
 
           if (!link.active) {
-            const cutLine = createSvgEl('line', {
-              x1,
-              y1,
-              x2,
-              y2,
-              stroke: dark ? '#F87171' : '#DC2626',
-              'stroke-width': 2.75,
-              'stroke-dasharray': '7 6',
-              'stroke-linecap': 'round',
-              class: 'pointer-events-none',
-            });
-            linksLayer.appendChild(cutLine);
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: dark ? '#F87171' : '#DC2626', 'stroke-width': 2.75, 'stroke-dasharray': '7 6', 'stroke-linecap': 'round', class: 'pointer-events-none' }));
           } else if (isHighlighted) {
-            const outerHalo = createSvgEl('line', {
-              x1,
-              y1,
-              x2,
-              y2,
-              stroke: dark ? '#FB923C' : '#EA580C',
-              'stroke-width': 14,
-              'stroke-linecap': 'round',
-              opacity: dark ? 0.34 : 0.24,
-              class: 'pointer-events-none',
-            });
-            linksLayer.appendChild(outerHalo);
-
-            const baseActiveLine = createSvgEl('line', {
-              x1,
-              y1,
-              x2,
-              y2,
-              stroke: dark ? '#F97316' : '#DC2626',
-              'stroke-width': 8,
-              'stroke-linecap': 'round',
-              filter: 'url(#route-glow)',
-              class: 'pointer-events-none',
-            });
-            linksLayer.appendChild(baseActiveLine);
-
-            const flowLine = createSvgEl('line', {
-              x1,
-              y1,
-              x2,
-              y2,
-              stroke: '#FFFFFF',
-              'stroke-width': 3,
-              'stroke-linecap': 'round',
-              class: 'ospf-path-animated pointer-events-none',
-            });
-            linksLayer.appendChild(flowLine);
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: dark ? '#FB923C' : '#EA580C', 'stroke-width': 14, 'stroke-linecap': 'round', opacity: dark ? 0.34 : 0.24, class: 'pointer-events-none' }));
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: dark ? '#F97316' : '#DC2626', 'stroke-width': 8, 'stroke-linecap': 'round', filter: 'url(#route-glow)', class: 'pointer-events-none' }));
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: '#FFFFFF', 'stroke-width': 3, 'stroke-linecap': 'round', class: 'ospf-path-animated pointer-events-none' }));
+          } else if (isEcmpHighlighted) {
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: dark ? '#C084FC' : '#9333EA', 'stroke-width': 11, 'stroke-linecap': 'round', opacity: 0.28, class: 'pointer-events-none' }));
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: dark ? '#A855F7' : '#7E22CE', 'stroke-width': 5.5, 'stroke-linecap': 'round', class: 'pointer-events-none' }));
           } else {
-            const idleLine = createSvgEl('line', {
-              x1,
-              y1,
-              x2,
-              y2,
-              stroke: dark ? '#475569' : '#94A3B8',
-              'stroke-width': 3,
-              'stroke-linecap': 'round',
-              class: 'pointer-events-none transition-colors duration-200',
-            });
-            linksLayer.appendChild(idleLine);
+            linksLayer.appendChild(createSvgEl('line', { x1, y1, x2, y2, stroke: dark ? '#475569' : '#94A3B8', 'stroke-width': 3, 'stroke-linecap': 'round', class: 'pointer-events-none' }));
           }
-
           linksLayer.appendChild(hitLine);
 
           if (state.showInterfaces) {
-            const dx = rV.x - rU.x;
-            const dy = rV.y - rU.y;
-            const len = Math.hypot(dx, dy) || 1;
-            const ux = dx / len;
-            const uy = dy / len;
-            const px = -uy * 13;
-            const py = ux * 13;
-
-            const uLabelX = rU.x + ux * 42 + px;
-            const uLabelY = rU.y + uy * 42 + py;
-            const vLabelX = rV.x - ux * 42 + px;
-            const vLabelY = rV.y - uy * 42 + py;
-
+            const dx = rV.x - rU.x, dy = rV.y - rU.y, len = Math.hypot(dx, dy) || 1;
+            const ux = dx / len, uy = dy / len, px = -uy * 13, py = ux * 13;
             const labelFill = dark ? '#94A3B8' : '#475569';
-            const uTxt = createSvgEl('text', {
-              x: uLabelX,
-              y: uLabelY,
-              fill: labelFill,
-              'font-size': 10,
-              'font-family': '"IBM Plex Mono", monospace',
-              'text-anchor': 'middle',
-              'dominant-baseline': 'central',
-              class: 'pointer-events-none',
-            });
+            const uTxt = createSvgEl('text', { x: rU.x + ux * 42 + px, y: rU.y + uy * 42 + py, fill: labelFill, 'font-size': 10, 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
             uTxt.textContent = link.uIface.replace('gig', 'g');
             ifacesLayer.appendChild(uTxt);
-
-            const vTxt = createSvgEl('text', {
-              x: vLabelX,
-              y: vLabelY,
-              fill: labelFill,
-              'font-size': 10,
-              'font-family': '"IBM Plex Mono", monospace',
-              'text-anchor': 'middle',
-              'dominant-baseline': 'central',
-              class: 'pointer-events-none',
-            });
+            const vTxt = createSvgEl('text', { x: rV.x - ux * 42 + px, y: rV.y - uy * 42 + py, fill: labelFill, 'font-size': 10, 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
             vTxt.textContent = link.vIface.replace('gig', 'g');
             ifacesLayer.appendChild(vTxt);
           }
 
-          const mx = (rU.x + rV.x) / 2;
-          const my = (rU.y + rV.y) / 2;
-          const leftPct = (mx / 900) * 100;
-          const topPct = (my / 500) * 100;
-
+          const mx = (rU.x + rV.x) / 2, my = (rU.y + rV.y) / 2;
           const wrap = document.createElement('div');
           wrap.className = 'absolute pointer-events-auto -translate-x-1/2 -translate-y-1/2 flex items-center rounded-md border shadow-sm transition-colors';
-          wrap.style.left = `${leftPct}%`;
-          wrap.style.top = `${topPct}%`;
+          wrap.style.left = `${(mx / 900) * 100}%`;
+          wrap.style.top = `${(my / 500) * 100}%`;
 
-          if (!link.active) {
-            wrap.classList.add(
-              'bg-red-50',
-              'dark:bg-red-950/90',
-              'border-red-300',
-              'dark:border-red-700'
-            );
-          } else if (isHighlighted) {
-            wrap.classList.add(
-              'bg-orange-50',
-              'dark:bg-orange-950/95',
-              'border-orange-500',
-              'dark:border-orange-400',
-              'ring-1',
-              'ring-orange-500/40'
-            );
-          } else {
-            wrap.classList.add(
-              'bg-white',
-              'dark:bg-slate-800',
-              'border-slate-300',
-              'dark:border-slate-600'
-            );
-          }
+          if (!link.active) wrap.classList.add('bg-red-50', 'dark:bg-red-950/90', 'border-red-300', 'dark:border-red-700');
+          else if (isHighlighted) wrap.classList.add('bg-orange-50', 'dark:bg-orange-950/95', 'border-orange-500', 'dark:border-orange-400');
+          else if (isEcmpHighlighted) wrap.classList.add('bg-purple-50', 'dark:bg-purple-950/95', 'border-purple-500', 'dark:border-purple-400');
+          else wrap.classList.add('bg-white', 'dark:bg-slate-800', 'border-slate-300', 'dark:border-slate-600');
 
           const select = document.createElement('select');
-          select.setAttribute('aria-label', t('costSelectAria')(link.id));
-          select.title = t('costSelectTitle')(link.id);
-          select.className =
-            'font-mono tabular-nums text-xs font-semibold pl-1.5 pr-1 py-0.5 bg-transparent outline-none cursor-pointer rounded-l-md ' +
-            (!link.active
-              ? 'text-red-400 dark:text-red-400 line-through opacity-70'
-              : isHighlighted
-              ? 'text-orange-800 dark:text-orange-200'
-              : 'text-slate-800 dark:text-slate-100');
+          select.className = 'font-mono tabular-nums text-xs font-semibold pl-1.5 pr-1 py-0.5 bg-transparent outline-none cursor-pointer rounded-l-md ' +
+            (!link.active ? 'text-red-400 line-through opacity-70' : isHighlighted ? 'text-orange-800 dark:text-orange-200' : 'text-slate-800 dark:text-slate-100');
 
           for (let c = 1; c <= 9; c++) {
             const opt = document.createElement('option');
-            opt.value = String(c);
-            opt.textContent = String(c);
+            opt.value = String(c); opt.textContent = String(c);
             opt.className = 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100';
             if (link.cost === c) opt.selected = true;
             select.appendChild(opt);
           }
-
-          select.addEventListener('change', (e) => {
-            updateLinkCost(link.id, Number(e.target.value));
-          });
+          select.addEventListener('change', (e) => updateLinkCost(link.id, Number(e.target.value)));
 
           const cutBtn = document.createElement('button');
           cutBtn.type = 'button';
-          cutBtn.setAttribute(
-            'aria-label',
-            link.active ? t('cutBtnAriaActive')(link.id) : t('cutBtnAriaCut')(link.id)
-          );
-          cutBtn.title = link.active
-            ? t('cutBtnTitleActive')(link.id)
-            : t('cutBtnTitleCut')(link.id);
-          cutBtn.className =
-            'px-1.5 py-1 border-l flex items-center justify-center rounded-r-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 ' +
-            (!link.active
-              ? 'border-red-300 dark:border-red-700 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60'
-              : 'border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-slate-100 dark:hover:bg-slate-700');
-
-          if (link.active) {
-            cutBtn.innerHTML =
-              '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>';
-          } else {
-            cutBtn.innerHTML =
-              '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
-          }
-
+          cutBtn.className = 'px-1.5 py-1 border-l flex items-center justify-center rounded-r-md transition-colors ' +
+            (!link.active ? 'border-red-300 dark:border-red-700 text-red-600 dark:text-red-300' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-red-600');
+          cutBtn.innerHTML = link.active
+            ? '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>'
+            : '<svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>';
           cutBtn.addEventListener('click', () => toggleLinkActive(link.id));
 
-          wrap.appendChild(select);
-          wrap.appendChild(cutBtn);
-          controlsOverlay.appendChild(wrap);
+          wrap.appendChild(select); wrap.appendChild(cutBtn); controlsOverlay.appendChild(wrap);
         });
 
         Object.values(ROUTERS).forEach((router) => {
           const isOnPath = activeRouterSet.has(router.id);
-          const g = createSvgEl('g', {
-            transform: `translate(${router.x}, ${router.y})`,
-          });
+          const isCliActive = state.activeCliRouter === router.id;
+          const isOnEcmp = state.showDijkstraOverlay && ecmpRouterSet.has(router.id);
 
+          const g = createSvgEl('g', { transform: `translate(${router.x}, ${router.y})`, class: 'cursor-pointer' });
+          g.addEventListener('click', () => selectCliRouter(router.id));
+
+          if (isCliActive) {
+            g.appendChild(createSvgEl('circle', { cx: 0, cy: 0, r: 35, fill: 'none', stroke: '#10B981', 'stroke-width': 3, 'stroke-dasharray': '5 3' }));
+          }
           if (isOnPath) {
-            const halo = createSvgEl('circle', {
-              cx: 0,
-              cy: 0,
-              r: 33,
-              fill: 'none',
-              stroke: dark ? '#FB923C' : '#DC2626',
-              'stroke-width': 3.5,
-              opacity: 0.95,
-            });
-            g.appendChild(halo);
+            g.appendChild(createSvgEl('circle', { cx: 0, cy: 0, r: 32, fill: 'none', stroke: dark ? '#FB923C' : '#DC2626', 'stroke-width': 3.5 }));
+          } else if (isOnEcmp) {
+            g.appendChild(createSvgEl('circle', { cx: 0, cy: 0, r: 31, fill: 'none', stroke: dark ? '#C084FC' : '#9333EA', 'stroke-width': 2.5 }));
           }
 
-          const circle = createSvgEl('circle', {
-            cx: 0,
-            cy: 0,
-            r: 26,
-            fill: dark ? '#1D4ED8' : '#2563EB',
-            stroke: isOnPath
-              ? '#FFFFFF'
-              : dark
-              ? '#93C5FD'
-              : '#1E40AF',
+          g.appendChild(createSvgEl('circle', {
+            cx: 0, cy: 0, r: 26,
+            fill: isCliActive ? (dark ? '#059669' : '#047857') : (dark ? '#1D4ED8' : '#2563EB'),
+            stroke: isOnPath || isCliActive ? '#FFFFFF' : (dark ? '#93C5FD' : '#1E40AF'),
             'stroke-width': 2.5,
-          });
-          g.appendChild(circle);
+          }));
 
-          const arrows = createSvgEl('path', {
-            d: 'M -15 0 L -7 0 M 7 0 L 15 0 M 0 -15 L 0 -7 M 0 7 L 0 15',
-            stroke: 'rgba(255,255,255,0.22)',
-            'stroke-width': 2,
-            'stroke-linecap': 'round',
-          });
-          g.appendChild(arrows);
+          g.appendChild(createSvgEl('path', { d: 'M -15 0 L -7 0 M 7 0 L 15 0 M 0 -15 L 0 -7 M 0 7 L 0 15', stroke: 'rgba(255,255,255,0.22)', 'stroke-width': 2, 'stroke-linecap': 'round' }));
 
-          const text = createSvgEl('text', {
-            x: 0,
-            y: 1,
-            fill: '#FFFFFF',
-            'font-size': 18,
-            'font-weight': '700',
-            'font-family': '"Plus Jakarta Sans", sans-serif',
-            'text-anchor': 'middle',
-            'dominant-baseline': 'central',
-          });
+          const text = createSvgEl('text', { x: 0, y: 1, fill: '#FFFFFF', 'font-size': 18, 'font-weight': '700', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
           text.textContent = router.id;
           g.appendChild(text);
 
-          if (router.loopback) {
-            const lbBg = createSvgEl('rect', {
-              x: -54,
-              y: 34,
-              width: 108,
-              height: 20,
-              rx: 4,
-              fill: dark ? '#0F172A' : '#FFFFFF',
-              stroke: dark ? '#334155' : '#CBD5E1',
-              'stroke-width': 1,
-            });
-            g.appendChild(lbBg);
+          if (state.showDijkstraOverlay) {
+            const dCost = dijkstraData.dist[router.id];
+            const costStr = dCost === Infinity ? '∞' : `Cost: ${dCost}`;
+            g.appendChild(createSvgEl('rect', { x: -34, y: -49, width: 68, height: 18, rx: 5, fill: dCost === Infinity ? '#991B1B' : (isOnEcmp ? '#6B21A8' : '#0F172A'), stroke: '#C084FC', 'stroke-width': 1.2 }));
+            const badgeTxt = createSvgEl('text', { x: 0, y: -40, fill: '#FFFFFF', 'font-size': 10, 'font-weight': '700', 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+            badgeTxt.textContent = costStr;
+            g.appendChild(badgeTxt);
+          }
 
-            const lbText = createSvgEl('text', {
-              x: 0,
-              y: 44,
-              fill: dark ? '#93C5FD' : '#1D4ED8',
-              'font-size': 10.5,
-              'font-weight': '600',
-              'font-family': '"IBM Plex Mono", monospace',
-              'text-anchor': 'middle',
-              'dominant-baseline': 'central',
-            });
+          if (router.loopback) {
+            g.appendChild(createSvgEl('rect', { x: -54, y: 34, width: 108, height: 20, rx: 4, fill: dark ? '#0F172A' : '#FFFFFF', stroke: dark ? '#334155' : '#CBD5E1', 'stroke-width': 1 }));
+            const lbText = createSvgEl('text', { x: 0, y: 44, fill: dark ? '#93C5FD' : '#1D4ED8', 'font-size': 10.5, 'font-weight': '600', 'font-family': '"IBM Plex Mono", monospace', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
             lbText.textContent = `${router.loopback.iface}: ${router.loopback.ip}`;
             g.appendChild(lbText);
           }
-
           routersLayer.appendChild(g);
         });
       }
 
       function clearPulseLayer() {
-        if (state.activeAnimFrame) {
-          cancelAnimationFrame(state.activeAnimFrame);
-          state.activeAnimFrame = null;
-        }
+        if (state.activeAnimFrame) { cancelAnimationFrame(state.activeAnimFrame); state.activeAnimFrame = null; }
         const pulseLayer = document.getElementById('svg-pulse-layer');
         if (pulseLayer) pulseLayer.innerHTML = '';
       }
@@ -1154,349 +714,135 @@
         return new Promise((resolve) => {
           clearPulseLayer();
           const pulseLayer = document.getElementById('svg-pulse-layer');
-          if (!pulseLayer || sessionId !== state.traceSessionId) {
-            resolve(false);
-            return;
-          }
+          if (!pulseLayer || sessionId !== state.traceSessionId) { resolve(false); return; }
 
-          const from = ROUTERS[fromRouterId];
-          const to = ROUTERS[toRouterId];
-          const dark = state.darkMode;
+          const from = ROUTERS[fromRouterId], to = ROUTERS[toRouterId], dark = state.darkMode;
+          const beamHalo = createSvgEl('line', { x1: from.x, y1: from.y, x2: from.x, y2: from.y, stroke: dark ? '#FB923C' : '#EA580C', 'stroke-width': 14, 'stroke-linecap': 'round', opacity: 0.35 });
+          const beamBody = createSvgEl('line', { x1: from.x, y1: from.y, x2: from.x, y2: from.y, stroke: dark ? '#F97316' : '#DC2626', 'stroke-width': 8, 'stroke-linecap': 'round' });
+          const beamCore = createSvgEl('line', { x1: from.x, y1: from.y, x2: from.x, y2: from.y, stroke: '#FFFFFF', 'stroke-width': 3, 'stroke-linecap': 'round' });
+          const packetCore = createSvgEl('circle', { cx: from.x, cy: from.y, r: 7.5, fill: '#10B981', stroke: '#FFFFFF', 'stroke-width': 2.5 });
 
-          const beamHalo = createSvgEl('line', {
-            x1: from.x,
-            y1: from.y,
-            x2: from.x,
-            y2: from.y,
-            stroke: dark ? '#FB923C' : '#EA580C',
-            'stroke-width': 14,
-            'stroke-linecap': 'round',
-            opacity: dark ? 0.38 : 0.28,
-          });
-
-          const beamBody = createSvgEl('line', {
-            x1: from.x,
-            y1: from.y,
-            x2: from.x,
-            y2: from.y,
-            stroke: dark ? '#F97316' : '#DC2626',
-            'stroke-width': 8,
-            'stroke-linecap': 'round',
-          });
-
-          const beamCore = createSvgEl('line', {
-            x1: from.x,
-            y1: from.y,
-            x2: from.x,
-            y2: from.y,
-            stroke: '#FFFFFF',
-            'stroke-width': 3,
-            'stroke-linecap': 'round',
-          });
-
-          const packetHalo = createSvgEl('circle', {
-            cx: from.x,
-            cy: from.y,
-            r: 13,
-            fill: dark ? '#FDBA74' : '#EA580C',
-            opacity: 0.4,
-          });
-
-          const packetCore = createSvgEl('circle', {
-            cx: from.x,
-            cy: from.y,
-            r: 7.5,
-            fill: '#10B981',
-            stroke: '#FFFFFF',
-            'stroke-width': 2.5,
-          });
-
-          pulseLayer.appendChild(beamHalo);
-          pulseLayer.appendChild(beamBody);
-          pulseLayer.appendChild(beamCore);
-          pulseLayer.appendChild(packetHalo);
-          pulseLayer.appendChild(packetCore);
-
+          pulseLayer.appendChild(beamHalo); pulseLayer.appendChild(beamBody); pulseLayer.appendChild(beamCore); pulseLayer.appendChild(packetCore);
           const startTime = performance.now();
 
           function frame(now) {
-            if (sessionId !== state.traceSessionId) {
-              clearPulseLayer();
-              resolve(false);
-              return;
-            }
+            if (sessionId !== state.traceSessionId) { clearPulseLayer(); resolve(false); return; }
+            const rawT = durationMs > 0 ? Math.min((now - startTime) / durationMs, 1) : 1;
+            const easedT = rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+            const cxStr = (from.x + (to.x - from.x) * easedT).toFixed(1);
+            const cyStr = (from.y + (to.y - from.y) * easedT).toFixed(1);
 
-            const elapsed = now - startTime;
-            const rawT = durationMs > 0 ? Math.min(elapsed / durationMs, 1) : 1;
-            const easedT = rawT < 0.5
-              ? 2 * rawT * rawT
-              : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+            beamHalo.setAttribute('x2', cxStr); beamHalo.setAttribute('y2', cyStr);
+            beamBody.setAttribute('x2', cxStr); beamBody.setAttribute('y2', cyStr);
+            beamCore.setAttribute('x2', cxStr); beamCore.setAttribute('y2', cyStr);
+            packetCore.setAttribute('cx', cxStr); packetCore.setAttribute('cy', cyStr);
 
-            const cx = from.x + (to.x - from.x) * easedT;
-            const cy = from.y + (to.y - from.y) * easedT;
-            const cxStr = cx.toFixed(1);
-            const cyStr = cy.toFixed(1);
-
-            beamHalo.setAttribute('x2', cxStr);
-            beamHalo.setAttribute('y2', cyStr);
-            beamBody.setAttribute('x2', cxStr);
-            beamBody.setAttribute('y2', cyStr);
-            beamCore.setAttribute('x2', cxStr);
-            beamCore.setAttribute('y2', cyStr);
-            packetHalo.setAttribute('cx', cxStr);
-            packetHalo.setAttribute('cy', cyStr);
-            packetCore.setAttribute('cx', cxStr);
-            packetCore.setAttribute('cy', cyStr);
-
-            if (rawT < 1) {
-              state.activeAnimFrame = requestAnimationFrame(frame);
-            } else {
-              state.activeAnimFrame = null;
-              clearPulseLayer();
-              resolve(true);
-            }
+            if (rawT < 1) state.activeAnimFrame = requestAnimationFrame(frame);
+            else { state.activeAnimFrame = null; clearPulseLayer(); resolve(true); }
           }
-
           state.activeAnimFrame = requestAnimationFrame(frame);
         });
       }
 
       function sleep(ms, sessionId) {
-        return new Promise((resolve) => {
-          setTimeout(() => {
-            resolve(sessionId === state.traceSessionId);
-          }, ms);
-        });
+        return new Promise((resolve) => setTimeout(() => resolve(sessionId === state.traceSessionId), ms));
       }
 
-      function animateQuickPingPulse(nodePath) {
-        clearPulseLayer();
-        const pulseLayer = document.getElementById('svg-pulse-layer');
-        if (!pulseLayer || !nodePath || nodePath.length < 2) return;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          return;
-        }
-
-        const segments = [];
-        let totalLength = 0;
-        for (let i = 0; i < nodePath.length - 1; i++) {
-          const from = ROUTERS[nodePath[i]];
-          const to = ROUTERS[nodePath[i + 1]];
-          const segLen = Math.hypot(to.x - from.x, to.y - from.y);
-          segments.push({ from, to, segLen, startDist: totalLength });
-          totalLength += segLen;
-        }
-
-        const dot = createSvgEl('circle', {
-          cx: ROUTERS[nodePath[0]].x,
-          cy: ROUTERS[nodePath[0]].y,
-          r: 7.5,
-          fill: '#10B981',
-          stroke: '#FFFFFF',
-          'stroke-width': 2.5,
-        });
-        pulseLayer.appendChild(dot);
-
-        const durationMs = Math.max(600, segments.length * 300);
-        const startTime = performance.now();
-        const sessionId = state.traceSessionId;
-
-        function step(now) {
-          if (sessionId !== state.traceSessionId) {
-            clearPulseLayer();
-            return;
-          }
-          const elapsed = now - startTime;
-          const progress = Math.min(elapsed / durationMs, 1);
-          const distTraveled = progress * totalLength;
-
-          let seg = segments[segments.length - 1];
-          for (let i = 0; i < segments.length; i++) {
-            if (distTraveled <= segments[i].startDist + segments[i].segLen) {
-              seg = segments[i];
-              break;
-            }
-          }
-
-          const localT = seg.segLen > 0 ? Math.min(1, Math.max(0, (distTraveled - seg.startDist) / seg.segLen)) : 1;
-          const cx = seg.from.x + (seg.to.x - seg.from.x) * localT;
-          const cy = seg.from.y + (seg.to.y - seg.from.y) * localT;
-          dot.setAttribute('cx', cx.toFixed(1));
-          dot.setAttribute('cy', cy.toFixed(1));
-
-          if (progress < 1) {
-            state.activeAnimFrame = requestAnimationFrame(step);
-          } else {
-            state.activeAnimFrame = null;
-            setTimeout(() => {
-              if (pulseLayer.contains(dot)) pulseLayer.removeChild(dot);
-            }, 300);
-          }
-        }
-
-        state.activeAnimFrame = requestAnimationFrame(step);
-      }
-
-      // =========================================================================
-      // 6. IP REFERENCE TABLE & STATUS BAR RENDERING
-      // =========================================================================
       function renderIpTable() {
         const tbody = document.getElementById('ip-table-body');
         if (!tbody) return;
-
         const tracedIps = new Set(state.activeTrace ? state.activeTrace.hopIps : []);
-        const targetIp = state.activeTrace ? state.activeTrace.targetIp : null;
-
         tbody.innerHTML = '';
 
         state.links.forEach((link) => {
-          const uHit = tracedIps.has(link.uIp);
-          const vHit = tracedIps.has(link.vIp);
-          const rowHit = uHit || vHit;
-
+          const uHit = tracedIps.has(link.uIp), vHit = tracedIps.has(link.vIp), rowHit = uHit || vHit;
           const tr = document.createElement('tr');
-          tr.className =
-            'transition-colors ' +
-            (!link.active
-              ? 'bg-red-50/50 dark:bg-red-950/20 text-slate-400 dark:text-slate-500'
-              : rowHit
-              ? 'bg-orange-50/75 dark:bg-orange-950/30'
-              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40');
-
-          const ipCellClass = (isHit) =>
-            isHit
-              ? 'font-mono tabular-nums text-xs font-semibold text-orange-700 dark:text-orange-300 underline decoration-orange-500 underline-offset-4'
-              : 'font-mono tabular-nums text-xs text-slate-800 dark:text-slate-200';
+          tr.className = 'transition-colors ' + (!link.active ? 'bg-red-50/50 dark:bg-red-950/20 text-slate-400' : rowHit ? 'bg-orange-50/75 dark:bg-orange-950/30' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40');
+          const ipCellClass = (isHit) => isHit ? 'font-mono text-xs font-semibold text-orange-700 dark:text-orange-300 underline' : 'font-mono text-xs text-slate-800 dark:text-slate-200';
 
           tr.innerHTML = `
-            <td class="py-2.5 px-4 font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">${link.u} – ${link.v}</td>
-            <td class="py-2.5 px-4 font-mono tabular-nums text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap">${link.subnet}</td>
-            <td class="py-2.5 px-4 text-xs whitespace-nowrap">
-              <span class="font-semibold text-slate-800 dark:text-slate-200">${link.u}</span>
-              <span class="font-mono text-slate-500 dark:text-slate-400 ml-1">${link.uIface}</span>
-            </td>
-            <td class="py-2.5 px-4 whitespace-nowrap ${ipCellClass(uHit)}">${link.uIp}</td>
-            <td class="py-2.5 px-4 text-xs whitespace-nowrap">
-              <span class="font-semibold text-slate-800 dark:text-slate-200">${link.v}</span>
-              <span class="font-mono text-slate-500 dark:text-slate-400 ml-1">${link.vIface}</span>
-            </td>
-            <td class="py-2.5 px-4 whitespace-nowrap ${ipCellClass(vHit)}">${link.vIp}</td>
-            <td class="py-2.5 px-4 text-right text-xs whitespace-nowrap font-mono tabular-nums">
-              ${
-                link.active
-                  ? `<span class="text-slate-700 dark:text-slate-300">${t('tableCost')(link.cost)}</span>`
-                  : `<span class="font-sans font-semibold text-red-600 dark:text-red-400">${t('tableCut')}</span>`
-              }
-            </td>
+            <td class="py-2.5 px-4 font-semibold">${link.u} – ${link.v}</td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-500">${link.subnet}</td>
+            <td class="py-2.5 px-4 text-xs"><span class="font-semibold">${link.u}</span> <span class="font-mono text-slate-500 ml-1">${link.uIface}</span></td>
+            <td class="py-2.5 px-4 ${ipCellClass(uHit)}">${link.uIp}</td>
+            <td class="py-2.5 px-4 text-xs"><span class="font-semibold">${link.v}</span> <span class="font-mono text-slate-500 ml-1">${link.vIface}</span></td>
+            <td class="py-2.5 px-4 ${ipCellClass(vHit)}">${link.vIp}</td>
+            <td class="py-2.5 px-4 text-right text-xs font-mono">${link.active ? t('tableCost')(link.cost) : `<span class="font-sans font-semibold text-red-600 dark:text-red-400">${t('tableCut')}</span>`}</td>
           `;
           tbody.appendChild(tr);
         });
-
-        const loRowA = document.getElementById('lo-row-A');
-        const loRowD = document.getElementById('lo-row-D');
-        if (loRowA) {
-          loRowA.className =
-            targetIp === '172.16.1.1'
-              ? 'bg-orange-50/80 dark:bg-orange-950/30 transition-colors'
-              : 'transition-colors';
-        }
-        if (loRowD) {
-          loRowD.className =
-            targetIp === '192.168.1.1'
-              ? 'bg-orange-50/80 dark:bg-orange-950/30 transition-colors'
-              : 'transition-colors';
-        }
       }
 
       function renderRouteStatusBar() {
         const bar = document.getElementById('route-status-bar');
         if (!bar) return;
-
         if (!state.activeTrace) {
-          bar.innerHTML = t('routeStatusIdle');
+          if (state.showDijkstraOverlay) {
+            const dst = state.activeCliRouter === 'D' ? 'A' : 'D';
+            const dData = runDijkstraFrom(state.activeCliRouter);
+            const ecmpPaths = dData.paths[dst] || [];
+            bar.innerHTML = t('routeStatusDijkstra')(state.activeCliRouter, dst, dData.dist[dst] === Infinity ? '∞' : dData.dist[dst], ecmpPaths.length);
+            return;
+          }
+          bar.innerHTML = t('routeStatusIdle')(state.activeCliRouter);
           return;
         }
-
         const tr = state.activeTrace;
         if (tr.inProgress) {
-          const stepText = tr.currentHopMeta
-            ? t('routeStatusHop')(
-                tr.currentHopMeta.hopNumber,
-                tr.currentHopMeta.total,
-                tr.currentHopMeta.from,
-                tr.currentHopMeta.to
-              )
-            : t('routeStatusSendingFromA');
-          bar.innerHTML = `
-            <span class="text-orange-700 dark:text-orange-400 font-semibold">${t('routeStatusTracingPrefix')(tr.targetIp)}</span>
-            <span class="font-mono text-slate-900 dark:text-slate-100 ml-1">${stepText}</span>
-          `;
+          const stepText = tr.currentHopMeta ? t('routeStatusHop')(tr.currentHopMeta.hopNumber, tr.currentHopMeta.total, tr.currentHopMeta.from, tr.currentHopMeta.to) : t('routeStatusSendingFrom')(state.activeCliRouter);
+          bar.innerHTML = `<span class="text-orange-700 dark:text-orange-400 font-semibold">${t('routeStatusTracingPrefix')(tr.targetIp)}</span> <span class="font-mono ml-1">${stepText}</span>`;
           return;
         }
-
-        const pathStr = tr.path.join(' → ');
-        const ecmpNote =
-          tr.ecmpCount > 1
-            ? t('routeStatusEcmp')(tr.ecmpIndex + 1, tr.ecmpCount)
-            : t('routeStatusUnique');
-
-        bar.innerHTML = `
-          <span class="text-orange-700 dark:text-orange-400 font-semibold">${tr.commandLabel} ${tr.targetIp}:</span>
-          <span class="font-mono text-slate-900 dark:text-slate-100 ml-1">${pathStr}</span>
-          <span class="text-slate-500 dark:text-slate-400 ml-1">· ${t('routeStatusTotalCost')} <strong class="font-mono tabular-nums text-slate-800 dark:text-slate-200">${tr.totalCost}</strong>${ecmpNote}</span>
-        `;
+        const ecmpNote = tr.ecmpCount > 1 ? t('routeStatusEcmp')(tr.ecmpIndex + 1, tr.ecmpCount) : t('routeStatusUnique');
+        bar.innerHTML = `<span class="text-orange-700 dark:text-orange-400 font-semibold">${tr.commandLabel} ${tr.targetIp}:</span> <span class="font-mono ml-1">${tr.path.join(' → ')}</span> <span class="text-slate-500 ml-1">· ${t('routeStatusTotalCost')} <strong class="font-mono text-slate-800 dark:text-slate-200">${tr.totalCost}</strong>${ecmpNote}</span>`;
       }
 
-      function renderAll() {
-        renderTopology();
-        renderIpTable();
-        renderRouteStatusBar();
+      function renderAll() { renderTopology(); renderIpTable(); renderRouteStatusBar(); }
+
+      function selectCliRouter(routerId) {
+        if (!ROUTERS[routerId] || state.isTracing) return;
+        state.activeCliRouter = routerId;
+        state.activeTrace = null;
+        const selectEl = document.getElementById('cli-router-select');
+        if (selectEl) selectEl.value = routerId;
+        const promptLabel = document.getElementById('cli-prompt-label');
+        if (promptLabel) promptLabel.textContent = `${routerId}#`;
+        printWelcomeBanner();
+        renderAll();
       }
 
-      // =========================================================================
-      // 7. CLI LOCKING & TOPOLOGY MUTATIONS
-      // =========================================================================
       function setCliLocked(locked) {
         state.isTracing = locked;
         const cliInput = document.getElementById('cli-input');
         const busyHint = document.getElementById('cli-busy-hint');
-        const promptLabel = document.getElementById('cli-prompt-label');
-
-        if (cliInput) {
-          cliInput.disabled = locked;
-          cliInput.placeholder = locked ? t('cliPlaceholderBusy') : t('cliPlaceholder');
-        }
-        if (promptLabel) {
-          promptLabel.classList.toggle('opacity-40', locked);
-        }
-        if (busyHint) {
-          busyHint.classList.toggle('hidden', !locked);
-        }
-        document.querySelectorAll('.quick-cmd-btn').forEach((btn) => {
-          btn.disabled = locked;
-        });
-
-        if (!locked && cliInput) {
-          cliInput.focus();
-        }
+        const routerSelect = document.getElementById('cli-router-select');
+        if (cliInput) { cliInput.disabled = locked; cliInput.placeholder = locked ? t('cliPlaceholderBusy') : t('cliPlaceholder'); }
+        if (routerSelect) routerSelect.disabled = locked;
+        if (busyHint) busyHint.classList.toggle('hidden', !locked);
+        document.querySelectorAll('.quick-cmd-btn').forEach((btn) => { btn.disabled = locked; });
+        if (!locked && cliInput) cliInput.focus();
       }
 
       function cancelOngoingTrace() {
         state.traceSessionId++;
         clearPulseLayer();
-        if (state.isTracing) {
-          setCliLocked(false);
-        }
+        if (state.isTracing) setCliLocked(false);
       }
 
       function updateLinkCost(linkId, newCost) {
         const link = getLinkById(linkId);
         if (!link) return;
         cancelOngoingTrace();
+        link.cost = Math.max(1, Math.min(9, Number(newCost) || 1));
+        state.activeTrace = null; state.ecmpCounters = {};
+        renderAll();
+      }
+
+      function setAllLinksCost(newCost) {
+        cancelOngoingTrace();
         const clamped = Math.max(1, Math.min(9, Number(newCost) || 1));
-        link.cost = clamped;
-        state.activeTrace = null;
-        state.ecmpCounters = {};
+        state.links.forEach((l) => { l.cost = clamped; });
+        state.activeTrace = null; state.ecmpCounters = {};
         renderAll();
       }
 
@@ -1505,25 +851,17 @@
         if (!link) return;
         cancelOngoingTrace();
         link.active = !link.active;
-        state.activeTrace = null;
-        state.ecmpCounters = {};
+        state.activeTrace = null; state.ecmpCounters = {};
         renderAll();
       }
 
       function resetTopology() {
         cancelOngoingTrace();
-        state.links.forEach((l) => {
-          l.cost = 1;
-          l.active = true;
-        });
-        state.activeTrace = null;
-        state.ecmpCounters = {};
+        state.links.forEach((l) => { l.cost = 1; l.active = true; });
+        state.activeTrace = null; state.ecmpCounters = {};
         renderAll();
       }
 
-      // =========================================================================
-      // 8. CISCO IOS CLI ENGINE (ROUTER A) WITH STEP-BY-STEP TRACEROUTE
-      // =========================================================================
       function appendCliLine(text, colorClass = 'text-slate-200') {
         const output = document.getElementById('cli-output');
         const container = document.getElementById('cli-container');
@@ -1532,9 +870,7 @@
         div.className = colorClass;
         div.textContent = text;
         output.appendChild(div);
-        if (container) {
-          container.scrollTop = container.scrollHeight;
-        }
+        if (container) container.scrollTop = container.scrollHeight;
       }
 
       function printWelcomeBanner() {
@@ -1542,9 +878,10 @@
         if (!output) return;
         output.innerHTML = '';
         state.cliHasUserOutput = false;
-        appendCliLine('Cisco IOS Software — Router A (OSPF Process 1, Area 0)', 'text-sky-400 font-semibold');
+        const r = ROUTERS[state.activeCliRouter];
+        appendCliLine(t('cliWelcomeLine1')(r.id, r.routerId), 'text-sky-400 font-semibold');
         appendCliLine(t('cliWelcomeLine2'), 'text-slate-400');
-        appendCliLine(t('cliWelcomeLine3'), 'text-slate-400');
+        appendCliLine(t('cliWelcomeLine3'), 'text-emerald-400/90');
         appendCliLine('', 'text-slate-400');
       }
 
@@ -1553,70 +890,41 @@
       }
 
       function handlePing(targetIp) {
-        if (!targetIp) {
-          appendCliLine(t('cliIncompletePing'), 'text-amber-400');
-          return;
-        }
-        if (!isValidIpv4Syntax(targetIp)) {
-          appendCliLine(`% Unrecognized host or address, or protocol not running: ${targetIp}`, 'text-red-400');
-          return;
-        }
+        if (!targetIp) { appendCliLine(t('cliIncompletePing'), 'text-amber-400'); return; }
+        if (!isValidIpv4Syntax(targetIp)) { appendCliLine(`% Unrecognized host or address: ${targetIp}`, 'text-red-400'); return; }
 
-        const res = resolveOspfRoutes(targetIp);
-
+        const res = resolveOspfRoutes(targetIp, state.activeCliRouter);
         appendCliLine('Type escape sequence to abort.', 'text-slate-300');
         appendCliLine(`Sending 5, 100-byte ICMP Echos to ${targetIp}, timeout is 2 seconds:`, 'text-slate-300');
 
         if (!res.valid || !res.reachable) {
           appendCliLine('.....', 'text-red-400 font-semibold');
           appendCliLine('Success rate is 0 percent (0/5)', 'text-red-400');
-          state.activeTrace = null;
-          renderAll();
-          return;
+          state.activeTrace = null; renderAll(); return;
         }
 
         const hopsCount = Math.max(1, res.paths[0].length - 1);
-        const minMs = res.isLocal ? 1 : hopsCount;
-        const avgMs = res.isLocal ? 1 : hopsCount + 1;
-        const maxMs = res.isLocal ? 2 : hopsCount + 3;
-
         appendCliLine('!!!!!', 'text-emerald-400 font-semibold');
-        appendCliLine(
-          `Success rate is 100 percent (5/5), round-trip min/avg/max = ${minMs}/${avgMs}/${maxMs} ms`,
-          'text-emerald-300'
-        );
+        appendCliLine(`Success rate is 100 percent (5/5), round-trip min/avg/max = ${hopsCount}/${hopsCount + 1}/${hopsCount + 3} ms`, 'text-emerald-300');
 
         if (!res.isLocal) {
           const chosenPath = res.paths[0];
           const hopDetails = getPathHopDetails(chosenPath);
           state.activeTrace = {
-            commandLabel: 'ping',
-            targetIp,
-            path: chosenPath,
-            linkIds: getPathLinkIds(chosenPath),
-            hopIps: hopDetails.map((h) => h.ip),
-            totalCost: res.totalCost,
-            ecmpIndex: 0,
-            ecmpCount: res.paths.length,
-            inProgress: false,
-            currentHopMeta: null,
+            commandLabel: 'ping', targetIp, path: chosenPath,
+            linkIds: getPathLinkIds(chosenPath), hopIps: hopDetails.map((h) => h.ip),
+            totalCost: res.totalCost, ecmpIndex: 0, ecmpCount: res.paths.length, inProgress: false, currentHopMeta: null,
           };
           renderAll();
-          animateQuickPingPulse(chosenPath);
         }
       }
 
       async function handleTraceroute(targetIp) {
-        if (!targetIp) {
-          appendCliLine(t('cliIncompleteTrace'), 'text-amber-400');
-          return;
-        }
-        if (!isValidIpv4Syntax(targetIp)) {
-          appendCliLine(`% Unrecognized host or address, or protocol not running: ${targetIp}`, 'text-red-400');
-          return;
-        }
+        if (!targetIp) { appendCliLine(t('cliIncompleteTrace'), 'text-amber-400'); return; }
+        if (!isValidIpv4Syntax(targetIp)) { appendCliLine(`% Unrecognized host or address: ${targetIp}`, 'text-red-400'); return; }
 
-        const res = resolveOspfRoutes(targetIp);
+        const src = state.activeCliRouter;
+        const res = resolveOspfRoutes(targetIp, src);
         const sessionId = ++state.traceSessionId;
 
         appendCliLine('Type escape sequence to abort.', 'text-slate-300');
@@ -1624,109 +932,57 @@
         appendCliLine('', 'text-slate-300');
 
         if (!res.valid || !res.reachable) {
-          state.activeTrace = null;
-          renderAll();
-          setCliLocked(true);
-
+          state.activeTrace = null; renderAll(); setCliLocked(true);
           const timeoutStepMs = state.fastMode ? 150 : 600;
           for (let attempt = 1; attempt <= 3; attempt++) {
             const ok = await sleep(timeoutStepMs, sessionId);
             if (!ok) return;
             appendCliLine(`  ${attempt}  *  *  *`, 'text-red-400');
           }
-
-          if (res.reason === 'interface_down') {
-            appendCliLine(t('cliUnreachableDown')(targetIp), 'text-red-400');
-          } else {
-            appendCliLine(t('cliUnreachableNoRoute')(targetIp), 'text-red-400');
-          }
-
-          if (sessionId === state.traceSessionId) {
-            setCliLocked(false);
-          }
+          appendCliLine(res.reason === 'interface_down' ? t('cliUnreachableDown')(targetIp) : t('cliUnreachableNoRoute')(targetIp), 'text-red-400');
+          if (sessionId === state.traceSessionId) setCliLocked(false);
           return;
         }
 
         if (res.isLocal) {
           appendCliLine(`  1 ${targetIp} 0 ms 0 ms 0 ms`, 'text-emerald-300');
-          state.activeTrace = {
-            commandLabel: 'traceroute',
-            targetIp,
-            path: ['A'],
-            linkIds: [],
-            hopIps: [targetIp],
-            totalCost: 0,
-            ecmpIndex: 0,
-            ecmpCount: 1,
-            inProgress: false,
-            currentHopMeta: null,
-          };
-          renderAll();
-          return;
+          state.activeTrace = { commandLabel: 'traceroute', targetIp, path: [src], linkIds: [], hopIps: [targetIp], totalCost: 0, ecmpIndex: 0, ecmpCount: 1, inProgress: false };
+          renderAll(); return;
         }
 
-        // ECMP Round-Robin selection across all equal-cost shortest paths
-        const prevCounter = state.ecmpCounters[targetIp] || 0;
+        const ecmpKey = `${src}->${targetIp}`;
+        const prevCounter = state.ecmpCounters[ecmpKey] || 0;
         const ecmpIndex = prevCounter % res.paths.length;
-        state.ecmpCounters[targetIp] = prevCounter + 1;
+        state.ecmpCounters[ecmpKey] = prevCounter + 1;
 
         const chosenPath = res.paths[ecmpIndex];
         const hopDetails = getPathHopDetails(chosenPath);
-
         setCliLocked(true);
 
-        const revealedPath = ['A'];
-        const revealedLinkIds = [];
-        const revealedHopIps = [];
-
+        const revealedPath = [src], revealedLinkIds = [], revealedHopIps = [];
         state.activeTrace = {
-          commandLabel: 'traceroute',
-          targetIp,
-          path: revealedPath,
-          linkIds: revealedLinkIds,
-          hopIps: revealedHopIps,
-          totalCost: res.totalCost,
-          ecmpIndex,
-          ecmpCount: res.paths.length,
-          inProgress: true,
-          currentHopMeta: null,
+          commandLabel: 'traceroute', targetIp, path: revealedPath, linkIds: revealedLinkIds,
+          hopIps: revealedHopIps, totalCost: res.totalCost, ecmpIndex, ecmpCount: res.paths.length, inProgress: true, currentHopMeta: null,
         };
         renderAll();
 
         for (let i = 0; i < hopDetails.length; i++) {
           const hop = hopDetails[i];
           const stepDuration = state.fastMode ? 150 : 2000;
-
-          state.activeTrace.currentHopMeta = {
-            hopNumber: hop.hopNumber,
-            total: hopDetails.length,
-            from: hop.from,
-            to: hop.router,
-          };
+          state.activeTrace.currentHopMeta = { hopNumber: hop.hopNumber, total: hopDetails.length, from: hop.from, to: hop.router };
           renderRouteStatusBar();
 
           const completed = await animateSingleHopBeam(hop.from, hop.router, stepDuration, sessionId);
-          if (!completed || sessionId !== state.traceSessionId) {
-            return;
-          }
+          if (!completed || sessionId !== state.traceSessionId) return;
 
           const traversedLink = getLinkBetween(hop.from, hop.router);
-          if (traversedLink) {
-            revealedLinkIds.push(traversedLink.id);
-          }
+          if (traversedLink) revealedLinkIds.push(traversedLink.id);
           revealedPath.push(hop.router);
           revealedHopIps.push(hop.ip);
-
           renderAll();
 
           const baseMs = hop.hopNumber * 2 + 2;
-          const rtt1 = baseMs;
-          const rtt2 = baseMs;
-          const rtt3 = baseMs + (Math.random() < 0.4 ? 1 : 0);
-          appendCliLine(
-            `  ${hop.hopNumber} ${hop.ip} ${rtt1} ms ${rtt2} ms ${rtt3} ms`,
-            'text-amber-300'
-          );
+          appendCliLine(`  ${hop.hopNumber} ${hop.ip} ${baseMs} ms ${baseMs} ms ${baseMs + 1} ms`, 'text-amber-300');
         }
 
         if (sessionId === state.traceSessionId) {
@@ -1738,75 +994,112 @@
       }
 
       function handleShowIpRoute() {
-        const { dist, paths } = runDijkstraFromA();
-
+        const src = state.activeCliRouter;
+        const { dist, paths } = runDijkstraFrom(src);
         appendCliLine('Codes: C - connected, O - OSPF', 'text-slate-400');
         appendCliLine('', 'text-slate-400');
-        appendCliLine('C    172.16.1.1/32 is directly connected, Loopback1', 'text-emerald-300');
+
+        Object.values(ROUTERS).forEach((r) => {
+          if (!r.loopback) return;
+          if (r.id === src) {
+            appendCliLine(`C    ${r.loopback.ip}/32 is directly connected, Loopback1`, 'text-emerald-300');
+          } else if (dist[r.id] < Infinity && paths[r.id].length > 0) {
+            const nextHops = new Map();
+            paths[r.id].forEach((p) => {
+              if (p.length >= 2) {
+                const nhIp = getIncomingIp(src, p[1]), outIface = getOutgoingIface(src, p[1]);
+                nextHops.set(`${nhIp}|${outIface}`, { nhIp, outIface });
+              }
+            });
+            Array.from(nextHops.values()).forEach((nh, idx) => {
+              const prefix = idx === 0 ? `O    ${(r.loopback.ip + '/32').padEnd(14)}` : '                   ';
+              appendCliLine(`${prefix} [110/${dist[r.id]}] via ${nh.nhIp}, ${nh.outIface}`, 'text-amber-300');
+            });
+          }
+        });
 
         state.links.forEach((link) => {
           if (!link.active) return;
-
-          if (link.u === 'A' || link.v === 'A') {
-            const iface = link.u === 'A' ? link.uIface : link.vIface;
+          if (link.u === src || link.v === src) {
+            const iface = link.u === src ? link.uIface : link.vIface;
             appendCliLine(`C    ${link.subnet} is directly connected, ${iface}`, 'text-emerald-300');
             return;
           }
-
-          const res = resolveOspfRoutes(link.vIp);
+          const res = resolveOspfRoutes(link.vIp, src);
           if (!res.reachable) return;
-
           const nextHops = new Map();
           res.paths.forEach((p) => {
             if (p.length >= 2) {
-              const nhRouter = p[1];
-              const nhIp = getIncomingIp('A', nhRouter);
-              const outIface = getOutgoingIface('A', nhRouter);
+              const nhIp = getIncomingIp(src, p[1]), outIface = getOutgoingIface(src, p[1]);
               nextHops.set(`${nhIp}|${outIface}`, { nhIp, outIface });
             }
           });
-
-          const metric = res.ospfMetric;
-          const nhList = Array.from(nextHops.values());
-          nhList.forEach((nh, idx) => {
+          Array.from(nextHops.values()).forEach((nh, idx) => {
             const prefix = idx === 0 ? `O    ${link.subnet.padEnd(14)}` : '                   ';
-            appendCliLine(`${prefix} [110/${metric}] via ${nh.nhIp}, ${nh.outIface}`, 'text-sky-300');
+            appendCliLine(`${prefix} [110/${res.ospfMetric}] via ${nh.nhIp}, ${nh.outIface}`, 'text-sky-300');
           });
         });
+      }
 
-        if (dist.D < Infinity && paths.D.length > 0) {
-          const nextHops = new Map();
-          paths.D.forEach((p) => {
-            if (p.length >= 2) {
-              const nhRouter = p[1];
-              const nhIp = getIncomingIp('A', nhRouter);
-              const outIface = getOutgoingIface('A', nhRouter);
-              nextHops.set(`${nhIp}|${outIface}`, { nhIp, outIface });
-            }
-          });
-          const nhList = Array.from(nextHops.values());
-          nhList.forEach((nh, idx) => {
-            const prefix = idx === 0 ? `O    ${'192.168.1.1/32'.padEnd(14)}` : '                   ';
-            appendCliLine(`${prefix} [110/${dist.D}] via ${nh.nhIp}, ${nh.outIface}`, 'text-amber-300');
-          });
+      function handleShowIpOspfNeighbor() {
+        const src = state.activeCliRouter;
+        appendCliLine('Neighbor ID     Pri   State           Dead Time   Address         Interface', 'text-slate-400 font-semibold');
+        let count = 0;
+        state.links.forEach((link) => {
+          if (!link.active || (link.u !== src && link.v !== src)) return;
+          const isU = link.u === src;
+          const peerRouter = ROUTERS[isU ? link.v : link.u];
+          const peerIp = isU ? link.vIp : link.uIp;
+          const localIface = isU ? link.uIface : link.vIface;
+          count++;
+          appendCliLine(`${peerRouter.routerId.padEnd(16)}1     FULL/ -         00:00:38    ${peerIp.padEnd(16)}${localIface}`, 'text-emerald-300');
+        });
+        if (count === 0) appendCliLine(`% No active OSPF neighbors on Router ${src}.`, 'text-amber-400');
+      }
+
+      function handleShowIpOspfInterfaceBrief() {
+        const src = state.activeCliRouter, r = ROUTERS[src];
+        appendCliLine('Interface    PID   Area            IP Address/Mask    Cost  State Nbrs F/C', 'text-slate-400 font-semibold');
+        if (r.loopback) {
+          appendCliLine(`${'Lo1'.padEnd(13)}1     0               ${(r.loopback.ip + '/32').padEnd(19)}1     LOOP  0/0`, 'text-sky-300');
         }
+        state.links.forEach((link) => {
+          if (link.u !== src && link.v !== src) return;
+          const isU = link.u === src;
+          const localIface = isU ? link.uIface : link.vIface;
+          const localIp = isU ? link.uIp : link.vIp;
+          appendCliLine(
+            `${localIface.padEnd(13)}1     0               ${(localIp + '/30').padEnd(19)}${String(link.cost).padEnd(6)}${link.active ? 'P2P   1/1' : 'DOWN  0/0'}`,
+            link.active ? 'text-emerald-300' : 'text-red-400'
+          );
+        });
+      }
+
+      function handleShowIpProtocols() {
+        const r = ROUTERS[state.activeCliRouter];
+        appendCliLine('Routing Protocol is "ospf 1"', 'text-sky-300 font-semibold');
+        appendCliLine(`  Router ID ${r.routerId}`, 'text-amber-300');
+        appendCliLine('  Number of areas in this router is 1. 1 normal 0 stub 0 nssa', 'text-slate-300');
+        appendCliLine('  Maximum path: 4 (Equal-Cost Multi-Path / ECMP enabled)', 'text-emerald-300');
+        appendCliLine('  Reference bandwidth unit is 100 mbps (Cost = 10^8 / Bandwidth)', 'text-slate-300');
+        appendCliLine('  Administrative Distance: 110', 'text-slate-300');
       }
 
       function handleHelp() {
-        appendCliLine(t('cliHelpHeader'), 'text-sky-400 font-semibold');
-        appendCliLine(t('cliHelpPing'), 'text-slate-300');
-        appendCliLine(t('cliHelpTrace'), 'text-slate-300');
-        appendCliLine(t('cliHelpRoute'), 'text-slate-300');
-        appendCliLine(t('cliHelpClear'), 'text-slate-300');
-        appendCliLine(t('cliHelpHelp'), 'text-slate-300');
+        appendCliLine(t('cliHelpHeader')(state.activeCliRouter), 'text-sky-400 font-semibold');
+        appendCliLine('  ping <ip>                       Send 5 ICMP Echo packets', 'text-slate-300');
+        appendCliLine('  traceroute <ip>                 Trace OSPF route hop-by-hop (ECMP round-robin)', 'text-slate-300');
+        appendCliLine('  show ip route                   Display OSPF routing table', 'text-slate-300');
+        appendCliLine('  show ip ospf neighbor           Display active OSPF neighbors (FULL)', 'text-emerald-300');
+        appendCliLine('  show ip ospf interface brief    Display OSPF interfaces & costs', 'text-emerald-300');
+        appendCliLine('  show ip protocols               Display OSPF process & Router-ID', 'text-emerald-300');
+        appendCliLine('  clear                           Clear terminal output', 'text-slate-300');
       }
 
       function executeCommand(rawCmd) {
         if (state.isTracing) return;
-
         const trimmed = rawCmd.trim();
-        appendCliLine(`A# ${trimmed}`, 'text-white font-semibold');
-
+        appendCliLine(`${state.activeCliRouter}# ${trimmed}`, 'text-white font-semibold');
         if (!trimmed) return;
 
         state.cliHasUserOutput = true;
@@ -1817,109 +1110,49 @@
         const parts = trimmed.split(/\s+/);
         const cmd = parts[0].toLowerCase();
         const arg = parts[1] || '';
+        const lowerFull = trimmed.toLowerCase();
 
-        if (cmd === 'clear' || cmd === 'cls') {
-          printWelcomeBanner();
-        } else if (cmd === 'help' || cmd === '?') {
-          handleHelp();
-        } else if (cmd === 'ping') {
-          handlePing(arg);
-        } else if (cmd === 'traceroute' || cmd === 'tracert' || cmd === 'trace') {
-          handleTraceroute(arg);
-        } else if (
-          (cmd === 'show' || cmd === 'sh') &&
-          parts[1] &&
-          parts[1].toLowerCase() === 'ip' &&
-          parts[2] &&
-          parts[2].toLowerCase().startsWith('ro')
-        ) {
-          handleShowIpRoute();
-        } else {
-          appendCliLine(t('cliUnknownCmd')(trimmed), 'text-red-400');
-        }
+        if (cmd === 'clear' || cmd === 'cls') printWelcomeBanner();
+        else if (cmd === 'help' || cmd === '?') handleHelp();
+        else if (cmd === 'ping') handlePing(arg);
+        else if (cmd === 'traceroute' || cmd === 'tracert' || cmd === 'trace') handleTraceroute(arg);
+        else if (lowerFull.startsWith('sh') && lowerFull.includes('ospf') && lowerFull.includes('nei')) handleShowIpOspfNeighbor();
+        else if (lowerFull.startsWith('sh') && lowerFull.includes('ospf') && lowerFull.includes('int')) handleShowIpOspfInterfaceBrief();
+        else if (lowerFull.startsWith('sh') && lowerFull.includes('prot')) handleShowIpProtocols();
+        else if ((cmd === 'show' || cmd === 'sh') && parts[1] && parts[1].toLowerCase() === 'ip' && parts[2] && parts[2].toLowerCase().startsWith('ro')) handleShowIpRoute();
+        else appendCliLine(t('cliUnknownCmd')(trimmed), 'text-red-400');
       }
 
-      // =========================================================================
-      // 9. LANGUAGE, FAST MODE, THEME TOGGLE & TEACHER SELF-DOWNLOAD
-      // =========================================================================
       function applyLanguage(lang) {
         state.lang = lang === 'en' ? 'en' : 'sv';
         document.documentElement.lang = state.lang;
         document.title = t('pageTitle');
 
-        // Update segmented SV / EN buttons
         const svBtn = document.getElementById('lang-sv-btn');
         const enBtn = document.getElementById('lang-en-btn');
-        const activeClasses = ['bg-white', 'dark:bg-slate-700', 'text-slate-900', 'dark:text-white', 'shadow-sm'];
-        const inactiveClasses = ['text-slate-600', 'dark:text-slate-300', 'hover:text-slate-900', 'dark:hover:text-white'];
-
         if (svBtn && enBtn) {
           const isSv = state.lang === 'sv';
-          svBtn.setAttribute('aria-pressed', String(isSv));
-          enBtn.setAttribute('aria-pressed', String(!isSv));
-
-          activeClasses.forEach((cls) => {
-            svBtn.classList.toggle(cls, isSv);
-            enBtn.classList.toggle(cls, !isSv);
-          });
-          inactiveClasses.forEach((cls) => {
-            svBtn.classList.toggle(cls, !isSv);
-            enBtn.classList.toggle(cls, isSv);
-          });
+          svBtn.className = isSv ? 'px-2.5 py-1.5 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'px-2.5 py-1.5 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-300';
+          enBtn.className = !isSv ? 'px-2.5 py-1.5 text-xs font-semibold rounded-md bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'px-2.5 py-1.5 text-xs font-semibold rounded-md text-slate-600 dark:text-slate-300';
         }
 
-        // Update all declarative i18n nodes
         document.querySelectorAll('[data-i18n]').forEach((el) => {
           const key = el.getAttribute('data-i18n');
-          if (key && typeof TRANSLATIONS[state.lang][key] === 'string') {
-            el.textContent = TRANSLATIONS[state.lang][key];
-          }
+          if (key && typeof TRANSLATIONS[state.lang][key] === 'string') el.textContent = TRANSLATIONS[state.lang][key];
         });
         document.querySelectorAll('[data-i18n-html]').forEach((el) => {
           const key = el.getAttribute('data-i18n-html');
-          if (key && typeof TRANSLATIONS[state.lang][key] === 'string') {
-            el.innerHTML = TRANSLATIONS[state.lang][key];
-          }
-        });
-        document.querySelectorAll('[data-i18n-aria-label]').forEach((el) => {
-          const key = el.getAttribute('data-i18n-aria-label');
-          if (key && typeof TRANSLATIONS[state.lang][key] === 'string') {
-            el.setAttribute('aria-label', TRANSLATIONS[state.lang][key]);
-          }
-        });
-        document.querySelectorAll('[data-i18n-title]').forEach((el) => {
-          const key = el.getAttribute('data-i18n-title');
-          if (key && typeof TRANSLATIONS[state.lang][key] === 'string') {
-            el.setAttribute('title', TRANSLATIONS[state.lang][key]);
-          }
+          if (key && typeof TRANSLATIONS[state.lang][key] === 'string') el.innerHTML = TRANSLATIONS[state.lang][key];
         });
 
-        // Update dynamic controls
         const themeLabel = document.getElementById('theme-toggle-label');
-        if (themeLabel) {
-          themeLabel.textContent = state.darkMode ? t('lightMode') : t('darkMode');
-        }
-
-        const dlLabel = document.getElementById('teacher-download-label');
-        if (dlLabel) {
-          dlLabel.textContent = t('downloadBtn');
-        }
-
+        if (themeLabel) themeLabel.textContent = state.darkMode ? t('lightMode') : t('darkMode');
         const fastLabel = document.getElementById('fast-mode-label');
-        if (fastLabel) {
-          fastLabel.textContent = state.fastMode ? t('fastModeOn') : t('fastModeOff');
-        }
-
+        if (fastLabel) fastLabel.textContent = state.fastMode ? t('fastModeOn') : t('fastModeOff');
         const cliInput = document.getElementById('cli-input');
-        if (cliInput) {
-          cliInput.placeholder = state.isTracing ? t('cliPlaceholderBusy') : t('cliPlaceholder');
-        }
+        if (cliInput) cliInput.placeholder = state.isTracing ? t('cliPlaceholderBusy') : t('cliPlaceholder');
 
-        // Refresh welcome banner if user has not entered commands yet
-        if (!state.cliHasUserOutput) {
-          printWelcomeBanner();
-        }
-
+        if (!state.cliHasUserOutput) printWelcomeBanner();
         renderAll();
       }
 
@@ -1928,33 +1161,19 @@
         const btn = document.getElementById('fast-mode-toggle-btn');
         const label = document.getElementById('fast-mode-label');
         if (!btn || !label) return;
-
         btn.setAttribute('aria-pressed', String(enabled));
         label.textContent = enabled ? t('fastModeOn') : t('fastModeOff');
-
-        btn.classList.toggle('bg-blue-50', enabled);
-        btn.classList.toggle('dark:bg-blue-950/60', enabled);
-        btn.classList.toggle('border-blue-400', enabled);
-        btn.classList.toggle('dark:border-blue-600', enabled);
-        btn.classList.toggle('text-blue-700', enabled);
+        btn.classList.toggle('border-blue-500', enabled);
+        btn.classList.toggle('text-blue-600', enabled);
         btn.classList.toggle('dark:text-blue-300', enabled);
-
-        btn.classList.toggle('bg-slate-50', !enabled);
-        btn.classList.toggle('dark:bg-slate-800', !enabled);
-        btn.classList.toggle('border-slate-200', !enabled);
-        btn.classList.toggle('dark:border-slate-700', !enabled);
-        btn.classList.toggle('text-slate-700', !enabled);
-        btn.classList.toggle('dark:text-slate-200', !enabled);
       }
 
       function applyTheme(isDark) {
         state.darkMode = isDark;
         document.documentElement.classList.toggle('dark', isDark);
-
         const moonIcon = document.getElementById('theme-icon-moon');
         const sunIcon = document.getElementById('theme-icon-sun');
         const label = document.getElementById('theme-toggle-label');
-
         if (moonIcon && sunIcon && label) {
           moonIcon.classList.toggle('hidden', isDark);
           sunIcon.classList.toggle('hidden', !isDark);
@@ -1963,129 +1182,51 @@
         renderTopology();
       }
 
-      function downloadStudentHtml() {
-        const docClone = document.documentElement.cloneNode(true);
-
-        // 1. Permanently remove the teacher download button from the student file
-        const dlBtn = docClone.querySelector('#teacher-download-btn');
-        if (dlBtn) dlBtn.remove();
-
-        // 2. Remove any preview/Vite injected scripts and Tailwind CDN runtime-compiled styles
-        docClone.querySelectorAll('script').forEach((s) => {
-          const src = s.getAttribute('src') || '';
-          if (src.includes('@vite') || src.includes('@react-refresh') || src.includes('/src/main')) {
-            s.remove();
-          }
-        });
-        docClone.querySelectorAll('head style').forEach((styleEl) => {
-          if (styleEl.id !== 'app-styles') {
-            styleEl.remove();
-          }
-        });
-
-        // 3. Reset transient runtime DOM so students start in Swedish + Dark Mode cleanly
-        docClone.setAttribute('lang', 'sv');
-        docClone.classList.add('dark');
-
-        const clearIds = [
-          'svg-links-layer',
-          'svg-interfaces-layer',
-          'svg-pulse-layer',
-          'svg-routers-layer',
-          'link-controls-overlay',
-          'cli-output',
-          'ip-table-body',
-        ];
-        clearIds.forEach((id) => {
-          const el = docClone.querySelector(`#${id}`);
-          if (el) el.innerHTML = '';
-        });
-
-        const ifaceBtn = docClone.querySelector('#toggle-interfaces-btn');
-        if (ifaceBtn) ifaceBtn.setAttribute('aria-pressed', 'false');
-
-        const fastBtn = docClone.querySelector('#fast-mode-toggle-btn');
-        const fastLabel = docClone.querySelector('#fast-mode-label');
-        if (fastBtn) fastBtn.setAttribute('aria-pressed', 'false');
-        if (fastLabel) fastLabel.textContent = TRANSLATIONS.sv.fastModeOff;
-
-        const cliInput = docClone.querySelector('#cli-input');
-        if (cliInput) {
-          cliInput.removeAttribute('disabled');
-          cliInput.setAttribute('value', '');
-        }
-        const busyHint = docClone.querySelector('#cli-busy-hint');
-        if (busyHint) busyHint.classList.add('hidden');
-        docClone.querySelectorAll('.quick-cmd-btn').forEach((b) => b.removeAttribute('disabled'));
-
-        const moonIcon = docClone.querySelector('#theme-icon-moon');
-        const sunIcon = docClone.querySelector('#theme-icon-sun');
-        const themeLabel = docClone.querySelector('#theme-toggle-label');
-        if (moonIcon) moonIcon.classList.add('hidden');
-        if (sunIcon) sunIcon.classList.remove('hidden');
-        if (themeLabel) themeLabel.textContent = TRANSLATIONS.sv.lightMode;
-
-        // 4. Serialize and trigger download
-        const htmlContent = '<!DOCTYPE html>\n' + docClone.outerHTML;
-        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'index.html';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        const btnLabel = document.getElementById('teacher-download-label');
-        if (btnLabel) {
-          btnLabel.textContent = t('downloadedBtn');
-          setTimeout(() => {
-            btnLabel.textContent = t('downloadBtn');
-          }, 2000);
-        }
-      }
-
-      // =========================================================================
-      // 10. EVENT LISTENERS & INITIALIZATION
-      // =========================================================================
       function init() {
-        const svBtn = document.getElementById('lang-sv-btn');
-        const enBtn = document.getElementById('lang-en-btn');
-        if (svBtn) svBtn.addEventListener('click', () => applyLanguage('sv'));
-        if (enBtn) enBtn.addEventListener('click', () => applyLanguage('en'));
+        document.getElementById('lang-sv-btn')?.addEventListener('click', () => applyLanguage('sv'));
+        document.getElementById('lang-en-btn')?.addEventListener('click', () => applyLanguage('en'));
+        document.getElementById('theme-toggle-btn')?.addEventListener('click', () => applyTheme(!state.darkMode));
+        document.getElementById('reset-topology-btn')?.addEventListener('click', resetTopology);
+        document.getElementById('fast-mode-toggle-btn')?.addEventListener('click', () => applyFastMode(!state.fastMode));
 
-        const themeBtn = document.getElementById('theme-toggle-btn');
-        if (themeBtn) {
-          themeBtn.addEventListener('click', () => applyTheme(!state.darkMode));
+        document.getElementById('cli-router-select')?.addEventListener('change', (e) => {
+          selectCliRouter(e.target.value);
+        });
+
+        const dijkstraBtn = document.getElementById('toggle-dijkstra-btn');
+        if (dijkstraBtn) {
+          dijkstraBtn.addEventListener('click', () => {
+            state.showDijkstraOverlay = !state.showDijkstraOverlay;
+            dijkstraBtn.setAttribute('aria-pressed', String(state.showDijkstraOverlay));
+            dijkstraBtn.classList.toggle('border-purple-500', state.showDijkstraOverlay);
+            dijkstraBtn.classList.toggle('text-purple-700', state.showDijkstraOverlay);
+            dijkstraBtn.classList.toggle('dark:text-purple-300', state.showDijkstraOverlay);
+            renderAll();
+          });
         }
 
-        const downloadBtn = document.getElementById('teacher-download-btn');
-        if (downloadBtn) {
-          downloadBtn.addEventListener('click', downloadStudentHtml);
+        const bwBtn = document.getElementById('toggle-bw-panel-btn');
+        const bwPanel = document.getElementById('bw-formula-panel');
+        if (bwBtn && bwPanel) {
+          bwBtn.addEventListener('click', () => {
+            state.showBwPanel = !state.showBwPanel;
+            bwPanel.classList.toggle('hidden', !state.showBwPanel);
+            bwBtn.classList.toggle('border-blue-500', state.showBwPanel);
+          });
         }
 
-        const resetBtn = document.getElementById('reset-topology-btn');
-        if (resetBtn) {
-          resetBtn.addEventListener('click', resetTopology);
-        }
-
-        const fastBtn = document.getElementById('fast-mode-toggle-btn');
-        if (fastBtn) {
-          fastBtn.addEventListener('click', () => applyFastMode(!state.fastMode));
-        }
+        document.querySelectorAll('.bw-preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            setAllLinksCost(Number(btn.getAttribute('data-preset-cost')));
+          });
+        });
 
         const ifaceBtn = document.getElementById('toggle-interfaces-btn');
         if (ifaceBtn) {
           ifaceBtn.addEventListener('click', () => {
             state.showInterfaces = !state.showInterfaces;
             ifaceBtn.setAttribute('aria-pressed', String(state.showInterfaces));
-            ifaceBtn.classList.toggle('bg-blue-50', state.showInterfaces);
-            ifaceBtn.classList.toggle('dark:bg-blue-950/60', state.showInterfaces);
-            ifaceBtn.classList.toggle('border-blue-300', state.showInterfaces);
-            ifaceBtn.classList.toggle('dark:border-blue-700', state.showInterfaces);
-            ifaceBtn.classList.toggle('text-blue-700', state.showInterfaces);
-            ifaceBtn.classList.toggle('dark:text-blue-300', state.showInterfaces);
+            ifaceBtn.classList.toggle('border-blue-500', state.showInterfaces);
             renderTopology();
           });
         }
@@ -2096,9 +1237,7 @@
 
         if (cliContainer && cliInput) {
           cliContainer.addEventListener('click', () => {
-            if (state.isTracing) return;
-            const selection = window.getSelection();
-            if (!selection || selection.toString().length === 0) {
+            if (!state.isTracing && (!window.getSelection() || window.getSelection().toString().length === 0)) {
               cliInput.focus();
             }
           });
@@ -2118,16 +1257,11 @@
             if (e.key === 'ArrowUp') {
               e.preventDefault();
               if (state.cmdHistory.length === 0) return;
-              if (state.historyCursor === state.cmdHistory.length) {
-                state.draftInput = cliInput.value;
-              }
+              if (state.historyCursor === state.cmdHistory.length) state.draftInput = cliInput.value;
               if (state.historyCursor > 0) {
                 state.historyCursor--;
                 cliInput.value = state.cmdHistory[state.historyCursor];
               }
-              requestAnimationFrame(() => {
-                cliInput.setSelectionRange(cliInput.value.length, cliInput.value.length);
-              });
             } else if (e.key === 'ArrowDown') {
               e.preventDefault();
               if (state.cmdHistory.length === 0) return;
@@ -2138,9 +1272,6 @@
                 state.historyCursor = state.cmdHistory.length;
                 cliInput.value = state.draftInput;
               }
-              requestAnimationFrame(() => {
-                cliInput.setSelectionRange(cliInput.value.length, cliInput.value.length);
-              });
             } else if (e.key === 'Tab') {
               e.preventDefault();
               const val = cliInput.value.trim().toLowerCase();
@@ -2150,13 +1281,14 @@
                 'traceroute 10.0.0.42',
                 'ping 192.168.1.1',
                 'show ip route',
+                'show ip ospf neighbor',
+                'show ip ospf interface brief',
+                'show ip protocols',
                 'clear',
                 'help',
-              ];Laboration 2 - O
+              ];
               const match = completions.find((c) => c.startsWith(val) && c !== val);
-              if (match) {
-                cliInput.value = match;
-              }
+              if (match) cliInput.value = match;
             }
           });
         }
@@ -2165,8 +1297,7 @@
           btn.addEventListener('click', () => {
             if (state.isTracing) return;
             const cmd = btn.getAttribute('data-cmd');
-            if (!cmd) return;
-            executeCommand(cmd);
+            if (cmd) executeCommand(cmd);
             if (cliInput && !state.isTracing) cliInput.focus();
           });
         });
@@ -2176,13 +1307,9 @@
         applyLanguage('sv');
       }
 
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', init);
-      } else {
-        init();
-      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
     })();
   </script>
-
-
-</body></html>
+</body>
+</html>
