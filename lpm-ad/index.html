@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="sv" class=""><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Routing-tabellens Beslut: Longest Prefix Match vs Administrative Distance</title>
+  <meta name="description" content="Interaktiv nätverkssimulator på svenska (CCNA/CCNP-nivå) som visuellt förklarar skillnaden mellan Administrative Distance/Metric i Fas 1 (RIB) och Longest Prefix Match i Fas 2 (Forwarding).">
+  <meta property="og:title" content="Routing-tabellens Beslut: Longest Prefix Match vs Administrative Distance">
+  <meta property="og:description" content="Lär dig skillnaden mellan hur rutter väljs in i routingtabellen (AD &amp; Metric) och hur paket väljer väg ut ur routern (Longest Prefix Match).">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config-script">
+    if (window.tailwind) {
+      window.tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+              mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style id="app-custom-styles">
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --svg-bg: #ffffff;
+      --svg-grid: #e2e8f0;
+      --svg-link: #94a3b8;
+      --svg-link-active: #0284c7;
+      --svg-link-winner: #059669;
+      --svg-link-drop: #dc2626;
+      --svg-node-fill: #f8fafc;
+      --svg-node-stroke: #334155;
+      --svg-router-fill: #0f172a;
+      --svg-router-ring: #0284c7;
+      --svg-router-text: #ffffff;
+      --svg-label: #0f172a;
+      --svg-sublabel: #475569;
+      --svg-eigrp: #1d4ed8;
+      --svg-ospf: #047857;
+      --svg-rip: #be123c;
+      --svg-static: #b45309;
+    }
+
+    html.dark {
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --border-hairline: #1f2937;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      --svg-bg: #0f172a;
+      --svg-grid: #1e293b;
+      --svg-link: #475569;
+      --svg-link-active: #38bdf8;
+      --svg-link-winner: #34d399;
+      --svg-link-drop: #f87171;
+      --svg-node-fill: #1e293b;
+      --svg-node-stroke: #94a3b8;
+      --svg-router-fill: #1e293b;
+      --svg-router-ring: #38bdf8;
+      --svg-router-text: #f8fafc;
+      --svg-label: #f1f5f9;
+      --svg-sublabel: #94a3b8;
+      --svg-eigrp: #60a5fa;
+      --svg-ospf: #34d399;
+      --svg-rip: #fb7185;
+      --svg-static: #fbbf24;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+      margin: 0;
+    }
+
+    .surface-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .font-mono-code {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* SVG adaptive theme classes */
+    .topo-svg {
+      background-color: var(--svg-bg);
+    }
+    .topo-link {
+      stroke: var(--svg-link);
+      transition: stroke 250ms ease, stroke-width 250ms ease, opacity 250ms ease;
+    }
+    .topo-link-used {
+      stroke: var(--svg-link-active);
+      stroke-width: 3;
+    }
+    .topo-link-winner {
+      stroke: var(--svg-link-winner);
+      stroke-width: 4.5;
+      stroke-dasharray: 10 6;
+      animation: dashFlow 0.7s linear infinite;
+    }
+    .topo-link-incoming-active {
+      stroke: var(--svg-link-active);
+      stroke-width: 4;
+      stroke-dasharray: 10 6;
+      animation: dashFlow 0.7s linear infinite;
+    }
+    .topo-node {
+      fill: var(--svg-node-fill);
+      stroke: var(--svg-node-stroke);
+      transition: fill 200ms ease, stroke 200ms ease;
+    }
+    .topo-node-winner {
+      stroke: var(--svg-link-winner);
+      stroke-width: 3;
+    }
+    .topo-router-body {
+      fill: var(--svg-router-fill);
+      stroke: var(--svg-router-ring);
+    }
+    .topo-text-main {
+      fill: var(--svg-label);
+    }
+    .topo-text-sub {
+      fill: var(--svg-sublabel);
+    }
+
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 32; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    @keyframes packetPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+
+    @keyframes dropShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .animate-drop-shake {
+      animation: dropShake 0.45s ease-in-out;
+    }
+
+    /* Binary bit cell styling */
+    .bit-cell {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.15rem;
+      height: 1.55rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border-radius: 3px;
+      font-family: 'IBM Plex Mono', ui-monospace, monospace;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    @media (max-width: 640px) {
+      .bit-cell {
+        width: 0.9rem;
+        height: 1.35rem;
+        font-size: 0.65rem;
+      }
+    }
+
+    .bit-pkt {
+      background-color: #e0f2fe;
+      color: #0369a1;
+    }
+    html.dark .bit-pkt {
+      background-color: rgba(14, 165, 233, 0.22);
+      color: #7dd3fc;
+    }
+
+    .bit-match {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    html.dark .bit-match {
+      background-color: rgba(16, 185, 129, 0.28);
+      color: #6ee7b7;
+    }
+
+    .bit-winner {
+      background-color: #059669;
+      color: #ffffff;
+    }
+    html.dark .bit-winner {
+      background-color: #10b981;
+      color: #022c22;
+    }
+
+    .bit-mismatch {
+      background-color: #fee2e2;
+      color: #b91c1c;
+      outline: 1.5px solid #ef4444;
+    }
+    html.dark .bit-mismatch {
+      background-color: rgba(239, 68, 68, 0.32);
+      color: #fca5a5;
+      outline: 1.5px solid #f87171;
+    }
+
+    .bit-host {
+      background-color: transparent;
+      color: var(--text-muted);
+      opacity: 0.55;
+      font-weight: 400;
+    }
+
+    /* Switch styling */
+    .toggle-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      width: 2.35rem;
+      height: 1.3rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      transition: background-color 160ms ease;
+      flex-shrink: 0;
+    }
+    .toggle-switch-knob {
+      width: 1rem;
+      height: 1rem;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateX(2px);
+    }
+    .toggle-switch[aria-checked="true"] .toggle-switch-knob {
+      transform: translateX(18px);
+    }
+
+    /* Custom subtle scrollbar for terminal and binary strip */
+    .thin-scroll::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 999px;
+    }
+
+    /* Cisco IOS Terminal */
+    .cisco-terminal {
+      background-color: #0a0f1c;
+      color: #e2e8f0;
+      border: 1px solid #1e293b;
+    }
+    .cli-row-winner {
+      background-color: rgba(16, 185, 129, 0.22);
+      color: #a7f3d0;
+      border-radius: 4px;
+    }
+    .cli-row-evaluating {
+      background-color: rgba(56, 189, 248, 0.18);
+      color: #bae6fd;
+      border-radius: 4px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .topo-link-winner, .topo-link-incoming-active {
+        animation: none;
+      }
+      .animate-drop-shake {
+        animation: none;
+      }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4/dist/html2canvas-pro.min.js" integrity="sha384-o5pmYZiuPzDOMe4kzsNTJgIO+GR+a8k+9HFsHv+7q8aIhwuzT0fp0/T/L32ogwFE" crossorigin="anonymous"></script></head>
+<body class="min-h-screen antialiased selection:bg-sky-500/20">
+  <!-- Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm">
+    <div class="max-w-[1380px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 leading-snug">
+          Routing-tabellens Beslut: Longest Prefix Match vs Administrative Distance
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-500" aria-label="Växla mellan ljust och mörkt tema">
+          <span id="theme-icon" aria-hidden="true">☀️</span>
+          <span id="theme-label">Ljust läge</span>
+        </button>
+
+        
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1380px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Preset Pedagogical Scenarios Bar -->
+    <section aria-label="Förinställda pedagogiska scenarier" class="surface-card rounded-xl p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 mb-3.5">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Förinställda pedagogiska scenarier
+          </h2>
+          <p id="scenario-description" class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-0.5">Alla tre 10.1.*-rutter har OLIKA prefixlängd (/16, /24, /25) och installeras därför sida vid sida i Fas 1. I Fas 2 vinner RIP /25 (AD 120) över både EIGRP (AD 90) och OSPF (AD 110) eftersom 25 matchande bitar alltid slår färre bitar!</p>
+        </div>
+        <div id="scenario-quick-action" class="shrink-0"></div>
+      </div>
+
+      <div id="scenario-buttons" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-2.5"></div>
+    </section>
+
+    <!-- Visual SVG Topology Stage -->
+    <section aria-label="Visuell nätverkstopologi" class="surface-card rounded-xl overflow-hidden">
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Nätverkstopologi — Core-Router R1
+          </h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">
+            Inkommande paket (vänster) → Vägval i R1 → Utgående Next-Hop (höger)
+          </span>
+        </div>
+        <div id="topology-status-text" class="text-xs font-medium text-slate-600 dark:text-slate-300 tabular-nums">RIB har 4 unika prefix redo</div>
+      </div>
+
+      <div class="p-3 sm:p-4 overflow-x-auto">
+        <svg id="topology-svg" class="topo-svg w-full min-w-[740px] h-auto block rounded-lg" viewBox="0 0 980 350" role="img" aria-label="Nätverkstopologi med paket-sändare, Core-Router R1 och fyra utgående interface Gi0/1 till Gi0/4">
+          <defs>
+            <pattern id="subtle-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+              <path d="M 24 0 L 0 0 0 24" fill="none" stroke="var(--svg-grid)" stroke-width="0.6" opacity="0.6"></path>
+            </pattern>
+            <marker id="arrow-neutral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-link)"></path>
+            </marker>
+            <marker id="arrow-active" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-link-active)"></path>
+            </marker>
+            <marker id="arrow-winner" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-link-winner)"></path>
+            </marker>
+          </defs>
+
+          <!-- Background Grid -->
+          <rect x="0" y="0" width="980" height="350" fill="url(#subtle-grid)" rx="8"></rect>
+
+          <!-- Incoming Link: Sender -> R1 -->
+          <path id="link-incoming" class="topo-link" d="M 195 175 L 390 175" fill="none" stroke-width="2.5" marker-end="url(#arrow-neutral)"></path>
+          <text x="292" y="160" text-anchor="middle" class="topo-text-sub font-mono-code" font-size="11" font-weight="600">Gi0/0 (In)</text>
+
+          <!-- Outgoing Links: R1 -> Gi0/1..Gi0/4 -->
+          <path id="link-Gi0/1" class="topo-link topo-link-used" d="M 490 148 C 565 148, 575 56, 685 56" fill="none" stroke-width="2.2" marker-end="url(#arrow-active)"></path>
+          <path id="link-Gi0/2" class="topo-link topo-link-used" d="M 496 167 C 570 167, 585 135, 685 135" fill="none" stroke-width="2.2" marker-end="url(#arrow-active)"></path>
+          <path id="link-Gi0/3" class="topo-link topo-link-used" d="M 496 185 C 570 185, 585 215, 685 215" fill="none" stroke-width="2.2" marker-end="url(#arrow-active)"></path>
+          <path id="link-Gi0/4" class="topo-link topo-link-used" d="M 490 202 C 565 202, 575 294, 685 294" fill="none" stroke-width="2.2" marker-end="url(#arrow-active)"></path>
+
+          <!-- Interface Labels on Outgoing Links -->
+          <g class="font-mono-code" font-size="11" font-weight="600">
+            <rect x="526" y="75" width="46" height="20" rx="4" fill="var(--svg-bg)" stroke="var(--border-hairline)"></rect>
+            <text x="549" y="89" text-anchor="middle" class="topo-text-main">Gi0/1</text>
+
+            <rect x="534" y="131" width="46" height="20" rx="4" fill="var(--svg-bg)" stroke="var(--border-hairline)"></rect>
+            <text x="557" y="145" text-anchor="middle" class="topo-text-main">Gi0/2</text>
+
+            <rect x="534" y="201" width="46" height="20" rx="4" fill="var(--svg-bg)" stroke="var(--border-hairline)"></rect>
+            <text x="557" y="215" text-anchor="middle" class="topo-text-main">Gi0/3</text>
+
+            <rect x="526" y="255" width="46" height="20" rx="4" fill="var(--svg-bg)" stroke="var(--border-hairline)"></rect>
+            <text x="549" y="269" text-anchor="middle" class="topo-text-main">Gi0/4</text>
+          </g>
+
+          <!-- Active prefixes annotation near each interface -->
+          <g id="svg-route-annotations" class="font-mono-code" font-size="10"></g>
+
+          <!-- Left Node: Paket-sändare -->
+          <g id="node-sender">
+            <rect x="24" y="118" width="170" height="114" rx="10" class="topo-node" stroke-width="2"></rect>
+            <text x="109" y="143" text-anchor="middle" class="topo-text-main" font-size="13" font-weight="700">Paket-sändare</text>
+            <text x="109" y="160" text-anchor="middle" class="topo-text-sub" font-size="10.5">Inkommande IP-paket</text>
+            <!-- Stylized Packet Box -->
+            <rect x="38" y="172" width="142" height="44" rx="6" fill="var(--svg-link-active)" fill-opacity="0.14" stroke="var(--svg-link-active)" stroke-width="1.5"></rect>
+            <text x="109" y="189" text-anchor="middle" fill="var(--svg-link-active)" font-size="10" font-weight="600">Destination IP:</text>
+            <text id="svg-sender-dst-ip" x="109" y="207" text-anchor="middle" class="topo-text-main font-mono-code" font-size="13" font-weight="700">10.1.2.130</text>
+          </g>
+
+          <!-- Center Node: Core-Router R1 -->
+          <g id="node-router-r1">
+            <!-- Outer decision ring -->
+            <circle cx="442" cy="175" r="56" class="topo-router-body" stroke-width="3.5"></circle>
+            <circle cx="442" cy="175" r="46" fill="none" stroke="var(--svg-router-ring)" stroke-width="1" stroke-dasharray="4 4" opacity="0.6"></circle>
+            <!-- Cisco-style crossed router arrows -->
+            <g stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <line x1="421" y1="154" x2="463" y2="196"></line>
+              <polyline points="454,196 463,196 463,187"></polyline>
+              <polyline points="430,154 421,154 421,163"></polyline>
+
+              <line x1="463" y1="154" x2="421" y2="196"></line>
+              <polyline points="454,154 463,154 463,163"></polyline>
+              <polyline points="430,196 421,196 421,187"></polyline>
+            </g>
+            <!-- Router Label Box -->
+            <rect x="384" y="242" width="116" height="44" rx="7" class="topo-node" stroke-width="1.5"></rect>
+            <text x="442" y="260" text-anchor="middle" class="topo-text-main" font-size="12.5" font-weight="700">Core-Router R1</text>
+            <text id="svg-router-substatus" x="442" y="276" text-anchor="middle" class="topo-text-sub" font-size="10">RIB (AD) → LPM</text>
+          </g>
+
+          <!-- Right Nodes: 4 Outgoing Interfaces / Next-Hops -->
+          <g id="node-Gi0/1">
+            <rect x="688" y="22" width="268" height="66" rx="9" class="topo-node" stroke-width="1.8"></rect>
+            <text x="702" y="44" class="topo-text-main" font-size="12.5" font-weight="700">Next-Hop A</text>
+            <text x="942" y="44" text-anchor="end" fill="var(--svg-eigrp)" class="font-mono-code" font-size="11.5" font-weight="600">10.0.1.2</text>
+            <text x="702" y="62" class="topo-text-sub" font-size="11">Främst EIGRP (AD 90)</text>
+            <text id="node-Gi0/1-badge" x="702" y="78" class="topo-text-sub font-mono-code" font-size="10">RIB: D 10.1.0.0/16</text>
+          </g>
+
+          <g id="node-Gi0/2">
+            <rect x="688" y="102" width="268" height="66" rx="9" class="topo-node" stroke-width="1.8"></rect>
+            <text x="702" y="124" class="topo-text-main" font-size="12.5" font-weight="700">Next-Hop B</text>
+            <text x="942" y="124" text-anchor="end" fill="var(--svg-ospf)" class="font-mono-code" font-size="11.5" font-weight="600">10.0.2.2</text>
+            <text x="702" y="142" class="topo-text-sub" font-size="11">Främst OSPF (AD 110)</text>
+            <text id="node-Gi0/2-badge" x="702" y="158" class="topo-text-sub font-mono-code" font-size="10">RIB: O 10.1.2.0/24</text>
+          </g>
+
+          <g id="node-Gi0/3">
+            <rect x="688" y="182" width="268" height="66" rx="9" class="topo-node" stroke-width="1.8"></rect>
+            <text x="702" y="204" class="topo-text-main" font-size="12.5" font-weight="700">Next-Hop C</text>
+            <text x="942" y="204" text-anchor="end" fill="var(--svg-rip)" class="font-mono-code" font-size="11.5" font-weight="600">10.0.3.2</text>
+            <text x="702" y="222" class="topo-text-sub" font-size="11">Främst RIP (AD 120)</text>
+            <text id="node-Gi0/3-badge" x="702" y="238" class="topo-text-sub font-mono-code" font-size="10">RIB: R 10.1.2.128/25</text>
+          </g>
+
+          <g id="node-Gi0/4">
+            <rect x="688" y="262" width="268" height="66" rx="9" class="topo-node" stroke-width="1.8"></rect>
+            <text x="702" y="284" class="topo-text-main" font-size="12.5" font-weight="700">ISP / Internet</text>
+            <text x="942" y="284" text-anchor="end" fill="var(--svg-static)" class="font-mono-code" font-size="11.5" font-weight="600">203.0.113.2</text>
+            <text x="702" y="302" class="topo-text-sub" font-size="11">Static / Default (AD 1) · eBGP (AD 20)</text>
+            <text id="node-Gi0/4-badge" x="702" y="318" class="topo-text-sub font-mono-code" font-size="10">RIB: S* 0.0.0.0/0</text>
+          </g>
+
+          <!-- Dynamic Animated Packets & Drop Layer -->
+          <g id="svg-dynamic-packets"></g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- Two-Phase Pedagogical Core -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      <!-- PHASE 1: RIB Building (AD & Metric) -->
+      <section aria-label="Fas 1: Bygga Routingtabellen" class="xl:col-span-6 surface-card rounded-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">
+              Fas 1: Bygga Routingtabellen (RIB)
+            </h2>
+            <span class="text-xs font-semibold text-sky-700 dark:text-sky-400">
+              Här tävlar Administrative Distance (AD) &amp; Metric
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <strong>Huvudregel:</strong> AD och Metric jämförs <strong>endast</strong> när två eller fler rutter har <strong>exakt samma nätverksprefix och prefixlängd</strong> (t.ex. <span class="font-mono-code">10.1.2.0/24</span> mot <span class="font-mono-code">10.1.2.0/24</span>). Rutter med olika prefixlängd (t.ex. <span class="font-mono-code">/16</span>, <span class="font-mono-code">/24</span>, <span class="font-mono-code">/25</span>) tävlar aldrig mot varandra — alla installeras sida vid sida i tabellen!
+          </p>
+        </div>
+
+        <!-- Candidate List Grouped by Exact Prefix -->
+        <div class="p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200">
+              Kandidat-lista (Inkommande rutt-förslag från protokoll)
+            </h3>
+            <span id="rib-summary-counts" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">4 kandidater · 4 installerade vägar (4 unika prefix)</span>
+          </div>
+
+          <div id="candidates-list" class="space-y-3.5"></div>
+
+          <!-- Add New Route Candidate Form -->
+          <div class="pt-4 border-t border-slate-200 dark:border-slate-800">
+            <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-3">
+              Lägg till ny rutt-kandidat (testa t.ex. Floating Static eller backup-väg)
+            </h3>
+            <form id="add-route-form" class="grid grid-cols-1 sm:grid-cols-6 gap-3">
+              <div class="sm:col-span-2">
+                <label for="input-prefix" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Nätverksprefix</label>
+                <input id="input-prefix" type="text" value="10.1.2.0" placeholder="t.ex. 10.1.2.0" required="" class="w-full px-3 py-2 text-sm font-mono-code rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              </div>
+
+              <div class="sm:col-span-1">
+                <label for="input-mask" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Mask</label>
+                <select id="input-mask" class="w-full px-2.5 py-2 text-sm font-mono-code rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"><option value="0">/0 (Default)</option><option value="8">/8</option><option value="9">/9</option><option value="10">/10</option><option value="11">/11</option><option value="12">/12</option><option value="13">/13</option><option value="14">/14</option><option value="15">/15</option><option value="16">/16</option><option value="17">/17</option><option value="18">/18</option><option value="19">/19</option><option value="20">/20</option><option value="21">/21</option><option value="22">/22</option><option value="23">/23</option><option value="24" selected="">/24</option><option value="25">/25</option><option value="26">/26</option><option value="27">/27</option><option value="28">/28</option><option value="29">/29</option><option value="30">/30</option><option value="31">/31</option><option value="32">/32</option></select>
+              </div>
+
+              <div class="sm:col-span-3">
+                <label for="input-protocol" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Protokoll</label>
+                <select id="input-protocol" class="w-full px-2.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="Connected">Connected (AD 0)</option>
+                  <option value="Static">Static (AD 1)</option>
+                  <option value="eBGP">eBGP (AD 20)</option>
+                  <option value="EIGRP">EIGRP (AD 90)</option>
+                  <option value="OSPF" selected="">OSPF (AD 110)</option>
+                  <option value="RIP">RIP (AD 120)</option>
+                  <option value="Floating Static">Floating Static (AD 130)</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-1">
+                <label for="input-ad" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">AD</label>
+                <input id="input-ad" type="number" min="0" max="254" value="110" required="" class="w-full px-2.5 py-2 text-sm font-mono-code rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              </div>
+
+              <div class="sm:col-span-2">
+                <label for="input-metric" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Metric</label>
+                <input id="input-metric" type="number" min="0" max="99999999" value="20" required="" class="w-full px-2.5 py-2 text-sm font-mono-code rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              </div>
+
+              <div class="sm:col-span-3">
+                <label for="input-nexthop" class="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1">Utgående Interface &amp; Next-Hop</label>
+                <select id="input-nexthop" class="w-full px-2.5 py-2 text-sm rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                  <option value="Gi0/1">Gi0/1 → Next-Hop A (10.0.1.2)</option>
+                  <option value="Gi0/2" selected="">Gi0/2 → Next-Hop B (10.0.2.2)</option>
+                  <option value="Gi0/3">Gi0/3 → Next-Hop C (10.0.3.2)</option>
+                  <option value="Gi0/4">Gi0/4 → ISP / Internet (203.0.113.2)</option>
+                </select>
+              </div>
+
+              <div class="sm:col-span-6 flex flex-wrap items-center justify-between gap-2 pt-1">
+                <p id="form-feedback" class="text-xs text-slate-500 dark:text-slate-400 min-h-[1rem]"></p>
+                <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-sky-600 hover:bg-sky-700 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-500">
+                  + Lägg till kandidat
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- PHASE 2: Packet Forwarding (LPM Only) -->
+      <section aria-label="Fas 2: Skicka Paket och Longest Prefix Match" class="xl:col-span-6 surface-card rounded-xl overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-base font-bold text-slate-900 dark:text-slate-50">
+              Fas 2: Skicka Paket (Forwarding)
+            </h2>
+            <span class="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+              Här tävlar ENDAST Longest Prefix Match (flest matchande bitar)
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">
+            <strong>Huvudregel:</strong> När paketet anländer tittar R1 bara på de <strong>installerade</strong> rutterna i routingtabellen. AD och Metric används inte här — den rutt som matchar <strong>flest bitar från vänster</strong> vinner alltid!
+          </p>
+        </div>
+
+        <div class="p-4 sm:p-5 space-y-4">
+          <!-- Packet Destination Selector -->
+          <div class="surface-subtle rounded-lg p-3.5 space-y-3">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div class="flex-1 min-w-0">
+                <label for="dest-ip-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Destination IP på testpaket
+                </label>
+                <input id="dest-ip-input" type="text" value="10.1.2.130" placeholder="t.ex. 10.1.2.130" class="w-full px-3 py-2 text-sm font-mono-code font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              </div>
+
+              <button id="start-analysis-btn" type="button" class="px-4 py-2.5 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-emerald-500">
+                ▶ Starta Vägvals-analys (Skicka paket)
+              </button>
+            </div>
+
+            <!-- Quick IP presets -->
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <span class="text-slate-500 dark:text-slate-400">Snabbval IP:</span>
+              <button type="button" data-quick-ip="10.1.2.130" class="quick-ip-btn px-2.5 py-1 rounded-md font-mono-code border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer transition-colors">10.1.2.130</button>
+              <button type="button" data-quick-ip="10.1.2.50" class="quick-ip-btn px-2.5 py-1 rounded-md font-mono-code border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer transition-colors">10.1.2.50</button>
+              <button type="button" data-quick-ip="10.1.99.1" class="quick-ip-btn px-2.5 py-1 rounded-md font-mono-code border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer transition-colors">10.1.99.1</button>
+              <button type="button" data-quick-ip="8.8.8.8" class="quick-ip-btn px-2.5 py-1 rounded-md font-mono-code border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer transition-colors">8.8.8.8</button>
+              <span id="dest-ip-error" class="text-rose-600 dark:text-rose-400 font-medium"></span>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Playback Controls -->
+          <div class="flex flex-wrap items-center justify-between gap-3 py-2 border-y border-slate-200 dark:border-slate-800">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btn-prev-step" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap transition-colors" disabled="">
+                ← Föregående steg
+              </button>
+              <button id="btn-play-pause" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-sky-600 dark:border-sky-500 bg-sky-50 dark:bg-sky-950/60 text-sky-800 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60 cursor-pointer whitespace-nowrap transition-colors">Spela</button>
+              <button id="btn-next-step" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap transition-colors">
+                Nästa steg →
+              </button>
+              <button id="btn-reset-sim" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 cursor-pointer whitespace-nowrap transition-colors">
+                Återställ
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2.5 text-xs">
+              <label for="speed-slider" class="text-slate-600 dark:text-slate-400 font-medium whitespace-nowrap">Hastighet:</label>
+              <input id="speed-slider" type="range" min="0.5" max="4.0" step="0.5" value="2.0" class="w-24 accent-sky-600 cursor-pointer">
+              <span id="speed-label" class="font-mono-code font-semibold text-slate-800 dark:text-slate-200 w-16 tabular-nums">2.0 s/steg</span>
+            </div>
+          </div>
+
+          <!-- Current Step Narration Banner -->
+          <div id="step-narration-box" class="rounded-lg p-3.5 border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900/70">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span id="step-counter-label" class="text-xs font-semibold text-sky-700 dark:text-sky-400 tabular-nums">Väntar på start</span>
+              <span id="step-phase-tag" class="text-xs text-slate-500 dark:text-slate-400">
+                Steg-för-steg binär jämförelse
+              </span>
+            </div>
+            <p id="step-narration-text" class="text-sm text-slate-800 dark:text-slate-100 leading-snug">Klicka på <strong>Starta Vägvals-analys (Skicka paket)</strong> för att steg-för-steg se hur R1 jämför paketets 32 bitar mot de aktiva rutterna i routingtabellen.</p>
+          </div>
+
+          <!-- 32-bit Binary Comparison View -->
+          <div class="space-y-3">
+            <!-- Packet Destination IP in 32-bit Binary -->
+            <div class="rounded-lg p-3 border border-sky-200 dark:border-sky-900/70 bg-sky-50/70 dark:bg-sky-950/30">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <span class="text-xs font-semibold text-sky-900 dark:text-sky-200">
+                  Paketets Destination IP (32 bitar)
+                </span>
+                <span id="binary-pkt-ip-text" class="font-mono-code text-sm font-bold text-sky-800 dark:text-sky-300">10.1.2.130</span>
+              </div>
+              <div id="binary-pkt-bits" class="overflow-x-auto thin-scroll pb-1"></div>
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600 dark:text-slate-400 mt-2">
+                <span><strong class="text-emerald-700 dark:text-emerald-400">Grön</strong> = Matchande nätverksbit</span>
+                <span><strong class="text-rose-700 dark:text-rose-400">Röd</strong> = Avvikande nätverksbit</span>
+                <span><strong class="text-slate-500">Grå</strong> = Värdbit (ignoreras)</span>
+              </div>
+            </div>
+
+            <!-- Active RIB Rows Binary Comparison -->
+            <div id="binary-comparison-rows" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Realistic Cisco IOS CLI View -->
+    <section aria-label="Cisco IOS CLI show ip route" class="cisco-terminal rounded-xl overflow-hidden shadow-sm">
+      <div class="px-4 sm:px-5 py-2.5 border-b border-slate-800 bg-slate-950 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <span class="font-mono-code text-xs sm:text-sm font-semibold text-emerald-400">R1# show ip route</span>
+          <span class="text-xs text-slate-400">Cisco IOS Routing Table (RIB) — uppdateras i realtid</span>
+        </div>
+        <span id="cli-winner-hint" class="text-xs font-mono-code text-slate-400">Kör Fas 2 för att markera vald rutt</span>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-x-auto thin-scroll font-mono-code text-xs sm:text-[13px] leading-relaxed">
+        <div class="text-slate-400 mb-3 whitespace-pre">Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       * - candidate default, U - per-user static route</div>
+        <div id="cli-gateway-line" class="text-sky-300 font-semibold mb-3">Gateway of last resort is 203.0.113.2 to network 0.0.0.0</div>
+        <div id="cli-output" class="space-y-1"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-[1380px] mx-auto px-4 sm:px-6 py-5 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 mt-4">
+    <span>Routing-tabellens Beslut — Interaktivt läromedel för CCNA / CCNP-nätverksteknik</span>
+    <span>Fas 1: Lägst AD &amp; Metric (samma prefix) · Fas 2: Längst prefixlängd (LPM)</span>
+  </footer>
+
+  <script id="app-main-script">
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. KONSTANTER & PROTOKOLLDATA
+      // =========================================================================
+      const INTERFACES = {
+        'Gi0/1': { id: 'Gi0/1', name: 'Next-Hop A', nextHop: '10.0.1.2', iosName: 'GigabitEthernet0/1', role: 'EIGRP (AD 90)' },
+        'Gi0/2': { id: 'Gi0/2', name: 'Next-Hop B', nextHop: '10.0.2.2', iosName: 'GigabitEthernet0/2', role: 'OSPF (AD 110)' },
+        'Gi0/3': { id: 'Gi0/3', name: 'Next-Hop C', nextHop: '10.0.3.2', iosName: 'GigabitEthernet0/3', role: 'RIP (AD 120)' },
+        'Gi0/4': { id: 'Gi0/4', name: 'ISP / Internet', nextHop: '203.0.113.2', iosName: 'GigabitEthernet0/4', role: 'Static / eBGP' }
+      };
+
+      const PROTOCOLS = {
+        'Connected':       { code: 'C',  defaultAd: 0,   defaultMetric: 0,     textClass: 'text-teal-700 dark:text-teal-300',     dotColor: '#0d9488' },
+        'Static':          { code: 'S',  defaultAd: 1,   defaultMetric: 0,     textClass: 'text-amber-700 dark:text-amber-300',   dotColor: '#d97706' },
+        'eBGP':            { code: 'B',  defaultAd: 20,  defaultMetric: 0,     textClass: 'text-indigo-700 dark:text-indigo-300', dotColor: '#4f46e5' },
+        'EIGRP':           { code: 'D',  defaultAd: 90,  defaultMetric: 28160, textClass: 'text-blue-700 dark:text-blue-300',     dotColor: '#2563eb' },
+        'OSPF':            { code: 'O',  defaultAd: 110, defaultMetric: 20,    textClass: 'text-emerald-700 dark:text-emerald-300', dotColor: '#059669' },
+        'RIP':             { code: 'R',  defaultAd: 120, defaultMetric: 2,     textClass: 'text-rose-700 dark:text-rose-300',     dotColor: '#e11d48' },
+        'Floating Static': { code: 'S',  defaultAd: 130, defaultMetric: 0,     textClass: 'text-amber-700 dark:text-amber-300',   dotColor: '#b45309' }
+      };
+
+      const SCENARIOS = [
+        {
+          id: 'exam-trap',
+          title: 'Klassiska Tentafällan (LPM slår AD)',
+          subtitle: '/16 EIGRP vs /24 OSPF vs /25 RIP → Paket till 10.1.2.130',
+          description: 'Alla tre 10.1.*-rutter har OLIKA prefixlängd (/16, /24, /25) och installeras därför sida vid sida i Fas 1. I Fas 2 vinner RIP /25 (AD 120) över både EIGRP (AD 90) och OSPF (AD 110) eftersom 25 matchande bitar alltid slår färre bitar!',
+          defaultDestIp: '10.1.2.130',
+          routes: [
+            { id: 'r1', prefix: '10.1.0.0',   mask: 16, protocol: 'EIGRP',  ad: 90,  metric: 28160, iface: 'Gi0/1', enabled: true },
+            { id: 'r2', prefix: '10.1.2.0',   mask: 24, protocol: 'OSPF',   ad: 110, metric: 20,    iface: 'Gi0/2', enabled: true },
+            { id: 'r3', prefix: '10.1.2.128', mask: 25, protocol: 'RIP',    ad: 120, metric: 2,     iface: 'Gi0/3', enabled: true },
+            { id: 'r4', prefix: '0.0.0.0',    mask: 0,  protocol: 'Static', ad: 1,   metric: 0,     iface: 'Gi0/4', enabled: true }
+          ]
+        },
+        {
+          id: 'same-prefix-ad',
+          title: 'Samma Prefix (/24 mot /24) – AD avgör',
+          subtitle: 'EIGRP (90), OSPF (110), RIP (120) & Floating Static (130)',
+          description: 'Alla fyra protokoll annonserar EXAKT samma nätverk (10.1.2.0/24). I Fas 1 vinner EIGRP på lägst AD (90). Testa att stänga av EIGRP-rutten med reglaget så ser du hur OSPF (110) tar över — och till slut Floating Static (130)!',
+          defaultDestIp: '10.1.2.50',
+          routes: [
+            { id: 's1', prefix: '10.1.2.0', mask: 24, protocol: 'EIGRP',           ad: 90,  metric: 28160, iface: 'Gi0/1', enabled: true },
+            { id: 's2', prefix: '10.1.2.0', mask: 24, protocol: 'OSPF',            ad: 110, metric: 10,    iface: 'Gi0/2', enabled: true },
+            { id: 's3', prefix: '10.1.2.0', mask: 24, protocol: 'RIP',             ad: 120, metric: 1,     iface: 'Gi0/3', enabled: true },
+            { id: 's4', prefix: '10.1.2.0', mask: 24, protocol: 'Floating Static', ad: 130, metric: 0,     iface: 'Gi0/4', enabled: true }
+          ]
+        },
+        {
+          id: 'metric-vs-ecmp',
+          title: 'Samma Prefix & Protokoll – Metric vs ECMP',
+          subtitle: 'Två OSPF-vägar (AD 110) med olika eller lika Metric',
+          description: 'Två OSPF-rutter (båda AD 110) annonserar 10.1.2.0/24. När Metric skiljer sig (10 mot 20) vinner lägst Metric. Klicka på knappen "Sätt lika Metric (ECMP)" eller ändra Metric till 10 för båda så installeras BÅDA vägarna för lastbalansering!',
+          defaultDestIp: '10.1.2.50',
+          routes: [
+            { id: 'm1', prefix: '10.1.2.0', mask: 24, protocol: 'OSPF',   ad: 110, metric: 10, iface: 'Gi0/2', enabled: true },
+            { id: 'm2', prefix: '10.1.2.0', mask: 24, protocol: 'OSPF',   ad: 110, metric: 20, iface: 'Gi0/1', enabled: true },
+            { id: 'm3', prefix: '0.0.0.0',  mask: 0,  protocol: 'Static', ad: 1,   metric: 0,  iface: 'Gi0/4', enabled: true }
+          ]
+        },
+        {
+          id: 'default-vs-drop',
+          title: 'Gateway of Last Resort (/0) vs Ingen rutt',
+          subtitle: 'Paket till 8.8.8.8 → Default Route eller ICMP Unreachable',
+          description: 'Paket till 8.8.8.8 matchar varken /16 eller /24 utan fångas av 0.0.0.0/0 (0 bitar, sämst möjliga match). Stäng av 0.0.0.0/0 i Fas 1 och kör analysen igen för att se hur R1 droppar paketet (ICMP Destination Unreachable)!',
+          defaultDestIp: '8.8.8.8',
+          routes: [
+            { id: 'd1', prefix: '10.1.0.0', mask: 16, protocol: 'EIGRP',  ad: 90,  metric: 28160, iface: 'Gi0/1', enabled: true },
+            { id: 'd2', prefix: '10.1.2.0', mask: 24, protocol: 'OSPF',   ad: 110, metric: 20,    iface: 'Gi0/2', enabled: true },
+            { id: 'd3', prefix: '0.0.0.0',  mask: 0,  protocol: 'Static', ad: 1,   metric: 0,     iface: 'Gi0/4', enabled: true }
+          ]
+        }
+      ];
+
+      // =========================================================================
+      // 2. APPLIKATIONENS STATE
+      // =========================================================================
+      let state = {
+        activeScenarioId: 'exam-trap',
+        candidates: [],
+        nextIdCounter: 100,
+        destIp: '10.1.2.130',
+        speedSec: 2.0,
+        sim: {
+          active: false,
+          playing: false,
+          stepIndex: -1, // -1 = ej startad, 0 = paket anländer, 1..N = kontrollera RIB-rad, N+1 = slutbeslut + animering
+          timerId: null,
+          ribEntries: [], // ögonblicksbild av aktiva RIB-grupper sorterade för stegning
+          evaluations: [], // resultat per RIB-grupp
+          winnerIndex: -1, // index i ribEntries eller -1 om drop
+          packetAnimFrame: null
+        }
+      };
+
+      // =========================================================================
+      // 3. IPv4 & BINÄR MATEMATIK (32-BITARS OSIGNERAD)
+      // =========================================================================
+      function isValidIpv4(ip) {
+        if (typeof ip !== 'string') return false;
+        const parts = ip.trim().split('.');
+        if (parts.length !== 4) return false;
+        return parts.every(p => /^\d+$/.test(p) && Number(p) >= 0 && Number(p) <= 255);
+      }
+
+      function ipToInt(ip) {
+        const p = ip.trim().split('.').map(Number);
+        return (((p[0] << 24) | (p[1] << 16) | (p[2] << 8) | p[3]) >>> 0);
+      }
+
+      function intToIp(num) {
+        return [
+          (num >>> 24) & 255,
+          (num >>> 16) & 255,
+          (num >>> 8) & 255,
+          num & 255
+        ].join('.');
+      }
+
+      function maskToInt(mask) {
+        if (mask === 0) return 0;
+        return ((0xFFFFFFFF << (32 - mask)) >>> 0);
+      }
+
+      function normalizePrefix(ip, mask) {
+        const netInt = ((ipToInt(ip) & maskToInt(mask)) >>> 0);
+        return intToIp(netInt);
+      }
+
+      function intToBin32(num) {
+        return (num >>> 0).toString(2).padStart(32, '0');
+      }
+
+      function comparePacketToRoute(pktIp, routePrefix, mask) {
+        const pktBin = intToBin32(ipToInt(pktIp));
+        const routeBin = intToBin32(ipToInt(routePrefix));
+
+        if (mask === 0) {
+          return {
+            matched: true,
+            matchedBits: 0,
+            mismatchIndices: [],
+            firstMismatchBit: -1,
+            mismatchText: ''
+          };
+        }
+
+        const mismatchIndices = [];
+        for (let i = 0; i < mask; i++) {
+          if (pktBin[i] !== routeBin[i]) {
+            mismatchIndices.push(i); // 0-indexed
+          }
+        }
+
+        if (mismatchIndices.length === 0) {
+          return {
+            matched: true,
+            matchedBits: mask,
+            mismatchIndices: [],
+            firstMismatchBit: -1,
+            mismatchText: ''
+          };
+        }
+
+        const firstBit = mismatchIndices[0] + 1; // 1-indexed
+        const octetStart = Math.floor(mismatchIndices[0] / 8) * 8 + 1;
+        const octetEnd = octetStart + 7;
+        let mismatchText;
+        if (mismatchIndices.length === 1) {
+          mismatchText = `Bit ${firstBit} stämmer inte (paketet har ${pktBin[firstBit - 1]}, rutten kräver ${routeBin[firstBit - 1]})`;
+        } else {
+          mismatchText = `Bit ${octetStart}–${Math.min(octetEnd, mask)} stämmer inte (första avvikelse: bit ${firstBit})`;
+        }
+
+        return {
+          matched: false,
+          matchedBits: 0,
+          mismatchIndices,
+          firstMismatchBit: firstBit,
+          mismatchText
+        };
+      }
+
+      // =========================================================================
+      // 4. FAS 1: BERÄKNA RIB (AD & METRIC ENDAST VID EXAKT SAMMA PREFIX/MASK)
+      // =========================================================================
+      function computeRibState() {
+        // Gruppera alla kandidater (inkl inaktiverade för visning) per exakt prefix/mask
+        const groupsMap = new Map();
+
+        state.candidates.forEach(c => {
+          const normPrefix = normalizePrefix(c.prefix, c.mask);
+          const key = `${normPrefix}/${c.mask}`;
+          if (!groupsMap.has(key)) {
+            groupsMap.set(key, {
+              key,
+              prefix: normPrefix,
+              mask: c.mask,
+              candidates: [],
+              installedRoutes: [],
+              hasCompetition: false
+            });
+          }
+          groupsMap.get(key).candidates.push(Object.assign({}, c, { prefix: normPrefix }));
+        });
+
+        // Utvärdera varje exakt-prefix-grupp
+        const groups = Array.from(groupsMap.values());
+        groups.forEach(group => {
+          const active = group.candidates.filter(c => c.enabled);
+          group.hasCompetition = active.length > 1;
+
+          if (active.length === 0) {
+            group.candidates.forEach(c => {
+              c.phase1Status = 'disabled';
+              c.phase1Verdict = 'Inaktiverad (Interface/rutt nere)';
+            });
+            return;
+          }
+
+          const minAd = Math.min(...active.map(c => c.ad));
+          const adWinners = active.filter(c => c.ad === minAd);
+          const minMetric = Math.min(...adWinners.map(c => c.metric));
+          const finalWinners = adWinners.filter(c => c.metric === minMetric);
+          const isEcmp = finalWinners.length > 1;
+
+          group.candidates.forEach(c => {
+            if (!c.enabled) {
+              c.phase1Status = 'disabled';
+              c.phase1Verdict = 'Inaktiverad (Interface/rutt nere)';
+              return;
+            }
+
+            if (c.ad > minAd) {
+              c.phase1Status = 'lost-ad';
+              c.phase1Verdict = `❌ Förlorar AD-matchen (${c.ad} > ${minAd}) → Installeras EJ i tabellen`;
+            } else if (c.metric > minMetric) {
+              c.phase1Status = 'lost-metric';
+              c.phase1Verdict = `❌ Förlorar Metric-matchen (${c.metric} > ${minMetric}, samma AD ${minAd}) → Installeras EJ`;
+            } else {
+              if (active.length === 1) {
+                c.phase1Status = 'won-unique';
+                c.phase1Verdict = '✅ Unikt prefix (ingen AD-tävling) → Installeras i show ip route';
+              } else if (isEcmp) {
+                c.phase1Status = 'won-ecmp';
+                c.phase1Verdict = `✅ ECMP-vinnare (samma AD ${minAd} & Metric ${minMetric}) → Lastbalansering i show ip route`;
+              } else if (adWinners.length === 1) {
+                c.phase1Status = 'won-ad';
+                c.phase1Verdict = `✅ Vinner på lägst AD (${minAd}) → Installeras i show ip route`;
+              } else {
+                c.phase1Status = 'won-metric';
+                c.phase1Verdict = `✅ Vinner på lägst Metric (${minMetric}, samma AD ${minAd}) → Installeras i show ip route`;
+              }
+              group.installedRoutes.push(c);
+            }
+          });
+        });
+
+        // Sortera grupper: specifika nätverk först (mask stigande men /0 sist för pedagogisk tydlighet)
+        groups.sort((a, b) => {
+          if (a.mask === 0 && b.mask !== 0) return 1;
+          if (b.mask === 0 && a.mask !== 0) return -1;
+          if (a.mask !== b.mask) return a.mask - b.mask;
+          return ipToInt(a.prefix) - ipToInt(b.prefix);
+        });
+
+        // Aktiva RIB-rader (en per installerat unikt prefix, med 1 eller flera ECMP-vägar)
+        const installedRib = groups
+          .filter(g => g.installedRoutes.length > 0)
+          .map(g => ({
+            key: g.key,
+            prefix: g.prefix,
+            mask: g.mask,
+            routes: g.installedRoutes,
+            primary: g.installedRoutes[0],
+            isEcmp: g.installedRoutes.length > 1
+          }));
+
+        return { groups, installedRib };
+      }
+
+      // =========================================================================
+      // 5. FAS 2: SIMULERINGSMOTOR (LONGEST PREFIX MATCH)
+      // =========================================================================
+      function stopTimer() {
+        if (state.sim.timerId !== null) {
+          clearTimeout(state.sim.timerId);
+          state.sim.timerId = null;
+        }
+        state.sim.playing = false;
+      }
+
+      function cancelPacketAnimation() {
+        if (state.sim.packetAnimFrame !== null) {
+          cancelAnimationFrame(state.sim.packetAnimFrame);
+          state.sim.packetAnimFrame = null;
+        }
+      }
+
+      function resetSimulation() {
+        stopTimer();
+        cancelPacketAnimation();
+        const { installedRib } = computeRibState();
+        state.sim.active = false;
+        state.sim.stepIndex = -1;
+        state.sim.ribEntries = installedRib;
+        state.sim.evaluations = [];
+        state.sim.winnerIndex = -1;
+        clearSvgPackets();
+        renderPhase2();
+        renderCli();
+        renderTopologyState();
+      }
+
+      function prepareSimulation() {
+        const ipInput = document.getElementById('dest-ip-input').value.trim();
+        const errEl = document.getElementById('dest-ip-error');
+        if (!isValidIpv4(ipInput)) {
+          errEl.textContent = 'Ogiltig IPv4-adress (ange t.ex. 10.1.2.130).';
+          return false;
+        }
+        errEl.textContent = '';
+        state.destIp = ipInput;
+        document.getElementById('svg-sender-dst-ip').textContent = state.destIp;
+
+        const { installedRib } = computeRibState();
+        state.sim.ribEntries = installedRib;
+        state.sim.evaluations = installedRib.map(entry =>
+          comparePacketToRoute(state.destIp, entry.prefix, entry.mask)
+        );
+
+        // Hitta vinnaren (längst matchande prefix)
+        let bestIdx = -1;
+        let bestMask = -1;
+        state.sim.evaluations.forEach((ev, idx) => {
+          if (ev.matched && installedRib[idx].mask > bestMask) {
+            bestMask = installedRib[idx].mask;
+            bestIdx = idx;
+          }
+        });
+
+        state.sim.winnerIndex = bestIdx;
+        state.sim.active = true;
+        return true;
+      }
+
+      function totalSteps() {
+        // Steg 0 (ankomst) + 1..N (varje RIB-rad) + N+1 (slutbeslut & forwarding)
+        return state.sim.ribEntries.length + 1;
+      }
+
+      function startAnalysis() {
+        stopTimer();
+        cancelPacketAnimation();
+        if (!prepareSimulation()) return;
+        state.sim.stepIndex = 0;
+        state.sim.playing = true;
+        renderAllSimulationViews();
+        scheduleNextStep();
+      }
+
+      function scheduleNextStep() {
+        if (!state.sim.playing) return;
+        const lastStep = totalSteps();
+        if (state.sim.stepIndex >= lastStep) {
+          state.sim.playing = false;
+          updatePlaybackButtons();
+          return;
+        }
+        state.sim.timerId = setTimeout(() => {
+          state.sim.timerId = null;
+          if (!state.sim.playing) return;
+          state.sim.stepIndex += 1;
+          renderAllSimulationViews();
+          if (state.sim.stepIndex < lastStep) {
+            scheduleNextStep();
+          } else {
+            state.sim.playing = false;
+            updatePlaybackButtons();
+          }
+        }, state.speedSec * 1000);
+      }
+
+      function stepForward() {
+        stopTimer();
+        if (!state.sim.active) {
+          if (!prepareSimulation()) return;
+          state.sim.stepIndex = 0;
+        } else if (state.sim.stepIndex < totalSteps()) {
+          state.sim.stepIndex += 1;
+        }
+        renderAllSimulationViews();
+      }
+
+      function stepBackward() {
+        stopTimer();
+        if (!state.sim.active) return;
+        if (state.sim.stepIndex > 0) {
+          state.sim.stepIndex -= 1;
+          renderAllSimulationViews();
+        }
+      }
+
+      function togglePlayPause() {
+        if (!state.sim.active) {
+          startAnalysis();
+          return;
+        }
+        if (state.sim.playing) {
+          stopTimer();
+          updatePlaybackButtons();
+        } else {
+          if (state.sim.stepIndex >= totalSteps()) {
+            state.sim.stepIndex = 0;
+          }
+          state.sim.playing = true;
+          renderAllSimulationViews();
+          scheduleNextStep();
+        }
+      }
+
+      function renderAllSimulationViews() {
+        renderPhase2();
+        renderCli();
+        renderTopologyState();
+        if (state.sim.active && state.sim.stepIndex === totalSteps()) {
+          triggerForwardingAnimation();
+        } else if (state.sim.active && state.sim.stepIndex === 0) {
+          triggerIncomingPacketToRouter();
+        } else {
+          cancelPacketAnimation();
+          if (state.sim.active && state.sim.stepIndex > 0 && state.sim.stepIndex < totalSteps()) {
+            showPacketHeldAtRouter();
+          } else {
+            clearSvgPackets();
+          }
+        }
+      }
+
+      // =========================================================================
+      // 6. SVG-TOPOLOGI & PAKETANIMERING
+      // =========================================================================
+      function clearSvgPackets() {
+        const layer = document.getElementById('svg-dynamic-packets');
+        if (layer) layer.innerHTML = '';
+        const routerNode = document.getElementById('node-router-r1');
+        if (routerNode) routerNode.classList.remove('animate-drop-shake');
+      }
+
+      function createPacketSvgElement(labelText, colorFill) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', '-44');
+        rect.setAttribute('y', '-14');
+        rect.setAttribute('width', '88');
+        rect.setAttribute('height', '28');
+        rect.setAttribute('rx', '6');
+        rect.setAttribute('fill', colorFill);
+        rect.setAttribute('stroke', '#ffffff');
+        rect.setAttribute('stroke-width', '2');
+
+        const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        text.setAttribute('x', '0');
+        text.setAttribute('y', '4');
+        text.setAttribute('text-anchor', 'middle');
+        text.setAttribute('fill', '#ffffff');
+        text.setAttribute('font-size', '10.5');
+        text.setAttribute('font-weight', '700');
+        text.setAttribute('class', 'font-mono-code');
+        text.textContent = labelText;
+
+        g.appendChild(rect);
+        g.appendChild(text);
+        return g;
+      }
+
+      function showPacketHeldAtRouter() {
+        clearSvgPackets();
+        const layer = document.getElementById('svg-dynamic-packets');
+        const pkt = createPacketSvgElement(state.destIp, '#0284c7');
+        pkt.setAttribute('transform', 'translate(442, 110)');
+        layer.appendChild(pkt);
+      }
+
+      function triggerIncomingPacketToRouter() {
+        cancelPacketAnimation();
+        clearSvgPackets();
+        const layer = document.getElementById('svg-dynamic-packets');
+        const path = document.getElementById('link-incoming');
+        const totalLen = path.getTotalLength();
+        const pkt = createPacketSvgElement(state.destIp, '#0284c7');
+        layer.appendChild(pkt);
+
+        const duration = 650;
+        const startTime = performance.now();
+
+        function tick(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const pt = path.getPointAtLength(eased * totalLen);
+          pkt.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+          if (t < 1) {
+            state.sim.packetAnimFrame = requestAnimationFrame(tick);
+          } else {
+            state.sim.packetAnimFrame = null;
+          }
+        }
+        state.sim.packetAnimFrame = requestAnimationFrame(tick);
+      }
+
+      function triggerForwardingAnimation() {
+        cancelPacketAnimation();
+        clearSvgPackets();
+        const layer = document.getElementById('svg-dynamic-packets');
+        const winnerIdx = state.sim.winnerIndex;
+
+        if (winnerIdx === -1) {
+          // Droppa paketet på R1!
+          const routerNode = document.getElementById('node-router-r1');
+          routerNode.classList.add('animate-drop-shake');
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.setAttribute('transform', 'translate(442, 92)');
+
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', '-98');
+          rect.setAttribute('y', '-22');
+          rect.setAttribute('width', '196');
+          rect.setAttribute('height', '44');
+          rect.setAttribute('rx', '8');
+          rect.setAttribute('fill', '#dc2626');
+          rect.setAttribute('stroke', '#ffffff');
+          rect.setAttribute('stroke-width', '2');
+
+          const t1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t1.setAttribute('x', '0');
+          t1.setAttribute('y', '-3');
+          t1.setAttribute('text-anchor', 'middle');
+          t1.setAttribute('fill', '#ffffff');
+          t1.setAttribute('font-size', '11');
+          t1.setAttribute('font-weight', '700');
+          t1.textContent = 'PAKET DROPPAT!';
+
+          const t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t2.setAttribute('x', '0');
+          t2.setAttribute('y', '13');
+          t2.setAttribute('text-anchor', 'middle');
+          t2.setAttribute('fill', '#fecaca');
+          t2.setAttribute('font-size', '10');
+          t2.setAttribute('class', 'font-mono-code');
+          t2.textContent = 'ICMP Unreachable (Ingen rutt)';
+
+          g.appendChild(rect);
+          g.appendChild(t1);
+          g.appendChild(t2);
+          layer.appendChild(g);
+          return;
+        }
+
+        // Animera paket längs alla vinnande utgående interface (1 st normalt, 2+ vid ECMP)
+        const winningEntry = state.sim.ribEntries[winnerIdx];
+        const winningIfaces = [...new Set(winningEntry.routes.map(r => r.iface))];
+
+        const animItems = winningIfaces.map(ifaceId => {
+          const pathEl = document.getElementById(`link-${ifaceId}`);
+          const pktEl = createPacketSvgElement(state.destIp, '#059669');
+          layer.appendChild(pktEl);
+          return { pathEl, totalLen: pathEl.getTotalLength(), pktEl };
+        });
+
+        const duration = 900;
+        const startTime = performance.now();
+
+        function tick(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          animItems.forEach(item => {
+            const pt = item.pathEl.getPointAtLength(eased * item.totalLen);
+            item.pktEl.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+          });
+          if (t < 1) {
+            state.sim.packetAnimFrame = requestAnimationFrame(tick);
+          } else {
+            state.sim.packetAnimFrame = null;
+          }
+        }
+        state.sim.packetAnimFrame = requestAnimationFrame(tick);
+      }
+
+      function renderTopologyState() {
+        const { installedRib } = computeRibState();
+        document.getElementById('svg-sender-dst-ip').textContent = state.destIp;
+
+        // Samla installerade prefix per interface
+        const prefixesByIface = { 'Gi0/1': [], 'Gi0/2': [], 'Gi0/3': [], 'Gi0/4': [] };
+        installedRib.forEach(entry => {
+          entry.routes.forEach(r => {
+            if (prefixesByIface[r.iface]) {
+              const code = PROTOCOLS[r.protocol].code + (entry.mask === 0 && r.protocol === 'Static' ? '*' : '');
+              prefixesByIface[r.iface].push(`${code} ${entry.key}`);
+            }
+          });
+        });
+
+        const isFinalDecision = state.sim.active && state.sim.stepIndex === totalSteps();
+        const winnerEntry = isFinalDecision && state.sim.winnerIndex >= 0
+          ? state.sim.ribEntries[state.sim.winnerIndex]
+          : null;
+        const winningIfaces = winnerEntry
+          ? new Set(winnerEntry.routes.map(r => r.iface))
+          : new Set();
+
+        // Inkommande länk
+        const inLink = document.getElementById('link-incoming');
+        inLink.classList.remove('topo-link-incoming-active');
+        if (state.sim.active && state.sim.stepIndex >= 0) {
+          inLink.classList.add('topo-link-incoming-active');
+          inLink.setAttribute('marker-end', 'url(#arrow-active)');
+        } else {
+          inLink.setAttribute('marker-end', 'url(#arrow-neutral)');
+        }
+
+        // Utgående länkar & noder
+        Object.keys(INTERFACES).forEach(ifaceId => {
+          const linkEl = document.getElementById(`link-${ifaceId}`);
+          const nodeRect = document.querySelector(`#node-${CSS.escape(ifaceId)} rect`);
+          const badgeEl = document.getElementById(`node-${ifaceId}-badge`);
+
+          linkEl.classList.remove('topo-link-used', 'topo-link-winner');
+          nodeRect.classList.remove('topo-node-winner');
+
+          const list = prefixesByIface[ifaceId];
+          if (winningIfaces.has(ifaceId)) {
+            linkEl.classList.add('topo-link-winner');
+            linkEl.setAttribute('marker-end', 'url(#arrow-winner)');
+            nodeRect.classList.add('topo-node-winner');
+          } else if (list.length > 0) {
+            linkEl.classList.add('topo-link-used');
+            linkEl.setAttribute('marker-end', 'url(#arrow-active)');
+          } else {
+            linkEl.setAttribute('marker-end', 'url(#arrow-neutral)');
+          }
+
+          if (list.length === 0) {
+            badgeEl.textContent = 'Inga aktiva RIB-rutter';
+          } else {
+            const preview = list.slice(0, 2).join(', ') + (list.length > 2 ? ` (+${list.length - 2})` : '');
+            badgeEl.textContent = `RIB: ${preview}`;
+          }
+        });
+
+        // Status i topologi-headern & under R1
+        const statusEl = document.getElementById('topology-status-text');
+        const r1SubEl = document.getElementById('svg-router-substatus');
+
+        if (!state.sim.active) {
+          statusEl.textContent = `RIB har ${installedRib.length} unika prefix redo`;
+          r1SubEl.textContent = 'RIB (AD) → LPM';
+        } else if (state.sim.stepIndex === 0) {
+          statusEl.textContent = `Paket till ${state.destIp} anländer till R1`;
+          r1SubEl.textContent = 'Läser Dst IP...';
+        } else if (state.sim.stepIndex < totalSteps()) {
+          const checking = state.sim.ribEntries[state.sim.stepIndex - 1];
+          statusEl.textContent = `Jämför ${state.destIp} mot ${checking.key}...`;
+          r1SubEl.textContent = `Testar ${checking.key}`;
+        } else if (winnerEntry) {
+          const ifacesStr = [...winningIfaces].join(' & ');
+          statusEl.textContent = winnerEntry.isEcmp
+            ? `ECMP-vinnare: ${winnerEntry.key} → Skickas ut på ${ifacesStr}`
+            : `Vinnare (LPM): ${winnerEntry.key} → Skickas ut på ${ifacesStr}`;
+          r1SubEl.textContent = winnerEntry.isEcmp ? `ECMP → ${ifacesStr}` : `Ut: ${ifacesStr}`;
+        } else {
+          statusEl.textContent = `Ingen matchande rutt för ${state.destIp} → Paketet droppas!`;
+          r1SubEl.textContent = 'DROP (ICMP Unreach)';
+        }
+      }
+
+      // =========================================================================
+      // 7. RENDERING AV SCENARIER & FAS 1 (KANDIDAT-LISTA)
+      // =========================================================================
+      function renderScenarios() {
+        const container = document.getElementById('scenario-buttons');
+        const activeScenario = SCENARIOS.find(s => s.id === state.activeScenarioId) || SCENARIOS[0];
+        document.getElementById('scenario-description').textContent = activeScenario.description;
+
+        // Snabbknapp för ECMP i scenario 3
+        const quickActionEl = document.getElementById('scenario-quick-action');
+        if (state.activeScenarioId === 'metric-vs-ecmp') {
+          const ospf24 = state.candidates.filter(c => c.enabled && c.protocol === 'OSPF' && c.prefix === '10.1.2.0' && c.mask === 24);
+          const isAlreadyEcmp = ospf24.length >= 2 && ospf24.every(c => c.metric === ospf24[0].metric);
+          quickActionEl.innerHTML = `
+            <button id="toggle-ecmp-demo-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-600 dark:border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer whitespace-nowrap">
+              ${isAlreadyEcmp ? 'Återställ olika Metric (10 vs 20)' : 'Sätt lika Metric (10 = 10) för ECMP'}
+            </button>
+          `;
+          document.getElementById('toggle-ecmp-demo-btn').addEventListener('click', () => {
+            const target = state.candidates.find(c => c.id === 'm2');
+            if (target) {
+              target.metric = isAlreadyEcmp ? 20 : 10;
+              onRoutesChanged();
+            }
+          });
+        } else {
+          quickActionEl.innerHTML = '';
+        }
+
+        container.innerHTML = SCENARIOS.map((sc, idx) => {
+          const isActive = sc.id === state.activeScenarioId;
+          return `
+            <button
+              type="button"
+              data-scenario-id="${sc.id}"
+              class="scenario-btn text-left p-3 rounded-lg border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-sky-500 ${
+                isActive
+                  ? 'border-sky-600 dark:border-sky-400 bg-sky-50/80 dark:bg-sky-950/50'
+                  : 'border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/40 hover:border-slate-300 dark:hover:border-slate-700'
+              }"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold ${isActive ? 'text-sky-800 dark:text-sky-300' : 'text-slate-900 dark:text-slate-100'} leading-snug">
+                  ${idx + 1}. ${sc.title}
+                </span>
+              </div>
+              <p class="text-[11px] text-slate-600 dark:text-slate-400 mt-1 leading-snug">
+                ${sc.subtitle}
+              </p>
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.scenario-btn').forEach(btn => {
+          btn.addEventListener('click', () => loadScenario(btn.dataset.scenarioId));
+        });
+      }
+
+      function renderPhase1() {
+        const { groups, installedRib } = computeRibState();
+        const listEl = document.getElementById('candidates-list');
+        const totalInstalledPaths = installedRib.reduce((sum, g) => sum + g.routes.length, 0);
+
+        document.getElementById('rib-summary-counts').textContent =
+          `${state.candidates.length} kandidater · ${totalInstalledPaths} installerade vägar (${installedRib.length} unika prefix)`;
+
+        if (groups.length === 0) {
+          listEl.innerHTML = `
+            <div class="rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+              Inga rutt-kandidater i listan. Lägg till en kandidat nedan eller välj ett scenario ovan.
+            </div>
+          `;
+          return;
+        }
+
+        listEl.innerHTML = groups.map(group => {
+          const activeCount = group.candidates.filter(c => c.enabled).length;
+          const headerNote = activeCount === 0
+            ? 'Inga aktiva kandidater för detta prefix'
+            : activeCount === 1
+              ? 'Unikt prefix — tävlar inte mot andra prefixlängder'
+              : `AD/Metric-tävling! ${activeCount} aktiva kandidater har exakt samma prefix`;
+
+          const headerColor = activeCount > 1
+            ? 'text-amber-700 dark:text-amber-300'
+            : 'text-slate-600 dark:text-slate-400';
+
+          const rowsHtml = group.candidates.map(c => {
+            const proto = PROTOCOLS[c.protocol] || PROTOCOLS['Static'];
+            const ifaceInfo = INTERFACES[c.iface] || INTERFACES['Gi0/1'];
+            const isInstalled = c.phase1Status.startsWith('won');
+            const isLost = c.phase1Status.startsWith('lost');
+            const isDisabled = c.phase1Status === 'disabled';
+
+            let rowBg = 'bg-white dark:bg-slate-900/60 border-slate-200 dark:border-slate-800';
+            if (isInstalled) {
+              rowBg = 'bg-emerald-50/50 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/60';
+            } else if (isLost) {
+              rowBg = 'bg-rose-50/40 dark:bg-rose-950/20 border-rose-200/80 dark:border-rose-900/50';
+            } else if (isDisabled) {
+              rowBg = 'bg-slate-100/70 dark:bg-slate-900/30 border-slate-200 dark:border-slate-800 opacity-65';
+            }
+
+            const verdictClass = isInstalled
+              ? 'text-emerald-800 dark:text-emerald-300 font-medium'
+              : isLost
+                ? 'text-rose-700 dark:text-rose-300 font-medium'
+                : 'text-slate-500 dark:text-slate-400';
+
+            return `
+              <div class="rounded-lg border p-3 ${rowBg} transition-colors">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <!-- Enable/Disable Toggle -->
+                    <button
+                      type="button"
+                      data-toggle-id="${c.id}"
+                      role="switch"
+                      aria-checked="${c.enabled}"
+                      title="${c.enabled ? 'Stäng av rutt (simulera länkfel)' : 'Aktivera rutt'}"
+                      class="toggle-switch ${c.enabled ? 'bg-emerald-600' : 'bg-slate-300 dark:bg-slate-700'}"
+                    >
+                      <span class="toggle-switch-knob"></span>
+                    </button>
+
+                    <div class="min-w-0">
+                      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
+                        <span class="font-bold ${proto.textClass}">${c.protocol}</span>
+                        <span class="text-slate-400" aria-hidden="true">·</span>
+                        <span class="font-mono-code font-semibold text-slate-900 dark:text-slate-100">AD ${c.ad}</span>
+                        <span class="text-slate-400" aria-hidden="true">·</span>
+                        <label class="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-400">
+                          <span>Metric:</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="99999999"
+                            value="${c.metric}"
+                            data-metric-id="${c.id}"
+                            aria-label="Metric för ${c.protocol} ${c.prefix}/${c.mask}"
+                            class="metric-inline-input w-20 px-1.5 py-0.5 text-xs font-mono-code font-semibold rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                          />
+                        </label>
+                      </div>
+                      <div class="text-xs text-slate-600 dark:text-slate-400 font-mono-code mt-0.5">
+                        ${c.iface} → ${ifaceInfo.nextHop} (${ifaceInfo.name})
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    data-delete-id="${c.id}"
+                    class="px-2 py-1 text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 rounded transition-colors cursor-pointer"
+                    title="Ta bort rutt-kandidat"
+                  >
+                    Ta bort
+                  </button>
+                </div>
+
+                <div class="mt-2 pt-2 border-t border-slate-200/70 dark:border-slate-800/70 text-xs ${verdictClass}">
+                  ${c.phase1Verdict}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          return `
+            <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-950/40 p-3 space-y-2.5">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 px-0.5">
+                <span class="font-mono-code text-sm font-bold text-slate-900 dark:text-slate-50">
+                  ${group.key}
+                </span>
+                <span class="text-xs font-medium ${headerColor}">
+                  ${headerNote}
+                </span>
+              </div>
+              <div class="space-y-2">
+                ${rowsHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Bind events
+        listEl.querySelectorAll('[data-toggle-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const target = state.candidates.find(c => c.id === btn.dataset.toggleId);
+            if (target) {
+              target.enabled = !target.enabled;
+              onRoutesChanged();
+            }
+          });
+        });
+
+        listEl.querySelectorAll('[data-delete-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.candidates = state.candidates.filter(c => c.id !== btn.dataset.deleteId);
+            onRoutesChanged();
+          });
+        });
+
+        listEl.querySelectorAll('.metric-inline-input').forEach(inp => {
+          inp.addEventListener('change', () => {
+            const val = Math.max(0, parseInt(inp.value, 10) || 0);
+            const target = state.candidates.find(c => c.id === inp.dataset.metricId);
+            if (target) {
+              target.metric = val;
+              onRoutesChanged();
+            }
+          });
+        });
+      }
+
+      // =========================================================================
+      // 8. RENDERING AV FAS 2 (BINÄR 32-BITARS JÄMFÖRELSE & STEGNING)
+      // =========================================================================
+      function renderBitStripHtml(binStr, mode, mask, mismatchSet) {
+        const octets = [0, 8, 16, 24];
+        return `
+          <div class="inline-flex items-center gap-1.5 min-w-max">
+            ${octets.map((startIdx, octNum) => {
+              const bits = [];
+              for (let i = startIdx; i < startIdx + 8; i++) {
+                let cls = 'bit-pkt';
+                if (mode === 'route') {
+                  if (i >= mask) {
+                    cls = 'bit-host';
+                  } else if (mismatchSet && mismatchSet.has(i)) {
+                    cls = 'bit-mismatch';
+                  } else {
+                    cls = 'bit-match';
+                  }
+                } else if (mode === 'winner') {
+                  cls = i < mask ? 'bit-winner' : 'bit-host';
+                } else if (mode === 'idle') {
+                  cls = i < mask ? 'bit-pkt' : 'bit-host';
+                }
+                bits.push(`<span class="bit-cell ${cls}">${binStr[i]}</span>`);
+              }
+              return `
+                <div class="inline-flex items-center gap-[2px]">
+                  ${bits.join('')}
+                </div>
+                ${octNum < 3 ? '<span class="font-mono-code font-bold text-slate-400 dark:text-slate-600 select-none">.</span>' : ''}
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      function updatePlaybackButtons() {
+        const prevBtn = document.getElementById('btn-prev-step');
+        const nextBtn = document.getElementById('btn-next-step');
+        const playBtn = document.getElementById('btn-play-pause');
+
+        const lastStep = totalSteps();
+        prevBtn.disabled = !state.sim.active || state.sim.stepIndex <= 0;
+        nextBtn.disabled = state.sim.active && state.sim.stepIndex >= lastStep;
+        playBtn.textContent = state.sim.playing ? 'Pausa' : (state.sim.active && state.sim.stepIndex < lastStep ? 'Fortsätt' : 'Spela');
+      }
+
+      function renderPhase2() {
+        const { installedRib } = computeRibState();
+        const ribToDisplay = state.sim.active ? state.sim.ribEntries : installedRib;
+
+        // Paketets binära representation högst upp
+        const validIp = isValidIpv4(state.destIp) ? state.destIp : '10.1.2.130';
+        const pktBin = intToBin32(ipToInt(validIp));
+        document.getElementById('binary-pkt-ip-text').textContent = validIp;
+        document.getElementById('binary-pkt-bits').innerHTML = renderBitStripHtml(pktBin, 'packet', 32, null);
+
+        // Steg-berättartext
+        const counterEl = document.getElementById('step-counter-label');
+        const narrationEl = document.getElementById('step-narration-text');
+        const lastStep = ribToDisplay.length + 1;
+
+        if (!state.sim.active) {
+          counterEl.textContent = 'Väntar på start';
+          narrationEl.innerHTML = 'Klicka på <strong>Starta Vägvals-analys (Skicka paket)</strong> för att steg-för-steg se hur R1 jämför paketets 32 bitar mot de aktiva rutterna i routingtabellen.';
+        } else if (state.sim.stepIndex === 0) {
+          counterEl.textContent = `Steg 1 av ${lastStep + 1} — Paket anländer`;
+          narrationEl.innerHTML = `Ett paket med Destination IP <strong class="font-mono-code">${state.destIp}</strong> anländer på <strong>Gi0/0</strong>. R1 omvandlar adressen till 32 bitar och går igenom alla <strong>${ribToDisplay.length}</strong> installerade rutter i routingtabellen.`;
+        } else if (state.sim.stepIndex <= ribToDisplay.length) {
+          const idx = state.sim.stepIndex - 1;
+          const entry = ribToDisplay[idx];
+          const ev = state.sim.evaluations[idx];
+          counterEl.textContent = `Steg ${state.sim.stepIndex + 1} av ${lastStep + 1} — Kontrollerar ${entry.key}`;
+          if (ev.matched) {
+            if (entry.mask === 0) {
+              narrationEl.innerHTML = `Kontrollerar <strong class="font-mono-code">0.0.0.0/0</strong> (Gateway of Last Resort): Kräver <strong>0 matchande bitar</strong> — matchar alltid som sista utväg.`;
+            } else {
+              narrationEl.innerHTML = `Kontrollerar <strong class="font-mono-code">${entry.key}</strong> (${entry.primary.protocol}, AD ${entry.primary.ad}): <strong>Match!</strong> De första <strong>${entry.mask} bitarna</strong> stämmer exakt med paketets Destination IP.`;
+            }
+          } else {
+            narrationEl.innerHTML = `Kontrollerar <strong class="font-mono-code">${entry.key}</strong> (${entry.primary.protocol}, AD ${entry.primary.ad}): <strong>Ingen match.</strong> ${ev.mismatchText}.`;
+          }
+        } else {
+          // Slutbeslut!
+          counterEl.textContent = `Steg ${lastStep + 1} av ${lastStep + 1} — Slutbeslut (Longest Prefix Match)`;
+          if (state.sim.winnerIndex === -1) {
+            narrationEl.innerHTML = `<strong class="text-rose-700 dark:text-rose-400">Ingen rutt matchade ${state.destIp}!</strong> Eftersom ingen default-rutt (0.0.0.0/0) finns i tabellen droppas paketet av R1 och ett <strong>ICMP Destination Unreachable</strong> skickas tillbaka.`;
+          } else {
+            const win = ribToDisplay[state.sim.winnerIndex];
+            const winIfaces = win.routes.map(r => `${r.iface} (${INTERFACES[r.iface].nextHop})`).join(' och ');
+            if (win.isEcmp) {
+              narrationEl.innerHTML = `<strong class="text-emerald-700 dark:text-emerald-400">VINNARE (LPM + ECMP):</strong> <span class="font-mono-code font-bold">${win.key}</span> matchar flest bitar (${win.mask} bitar) och har ${win.routes.length} lika bra vägar! Trafiken lastbalanseras ut på <strong>${winIfaces}</strong>.`;
+            } else {
+              narrationEl.innerHTML = `<strong class="text-emerald-700 dark:text-emerald-400">VINNARE (Longest Prefix Match):</strong> <span class="font-mono-code font-bold">${win.key}</span> (${win.primary.protocol}, AD ${win.primary.ad}) matchar <strong>${win.mask} bitar</strong>. Paketet skickas ut på <strong>${winIfaces}</strong>!`;
+            }
+          }
+        }
+
+        // Rendera varje rad i den aktiva RIB:en för binär jämförelse
+        const rowsContainer = document.getElementById('binary-comparison-rows');
+        if (ribToDisplay.length === 0) {
+          rowsContainer.innerHTML = `
+            <div class="rounded-lg border border-dashed border-rose-300 dark:border-rose-800 bg-rose-50/40 dark:bg-rose-950/20 p-5 text-center text-sm text-rose-700 dark:text-rose-300">
+              Routingtabellen är helt tom! Alla paket kommer att droppas (ICMP Unreachable).
+            </div>
+          `;
+          updatePlaybackButtons();
+          return;
+        }
+
+        const isFinal = state.sim.active && state.sim.stepIndex === lastStep;
+        const winnerEntry = isFinal && state.sim.winnerIndex >= 0 ? ribToDisplay[state.sim.winnerIndex] : null;
+
+        // Räkna ut bästa match hittills under pågående stegning
+        let bestSoFarIdx = -1;
+        let bestSoFarMask = -1;
+        if (state.sim.active && state.sim.stepIndex > 0) {
+          const checkedUpTo = Math.min(state.sim.stepIndex, ribToDisplay.length);
+          for (let i = 0; i < checkedUpTo; i++) {
+            if (state.sim.evaluations[i].matched && ribToDisplay[i].mask > bestSoFarMask) {
+              bestSoFarMask = ribToDisplay[i].mask;
+              bestSoFarIdx = i;
+            }
+          }
+        }
+
+        rowsContainer.innerHTML = ribToDisplay.map((entry, idx) => {
+          const routeBin = intToBin32(ipToInt(entry.prefix));
+          const isEvaluated = state.sim.active && state.sim.stepIndex >= idx + 1;
+          const isCurrent = state.sim.active && state.sim.stepIndex === idx + 1;
+          const ev = state.sim.active ? state.sim.evaluations[idx] : null;
+          const isWinner = isFinal && state.sim.winnerIndex === idx;
+
+          let cardClass = 'border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50';
+          let bitMode = 'idle';
+          let mismatchSet = null;
+          let verdictHtml = '<span class="text-slate-500 dark:text-slate-400">Väntar på bit-jämförelse...</span>';
+
+          if (isEvaluated && ev) {
+            if (!ev.matched) {
+              bitMode = 'route';
+              mismatchSet = new Set(ev.mismatchIndices);
+              cardClass = isCurrent
+                ? 'border-rose-500 dark:border-rose-400 bg-rose-50/70 dark:bg-rose-950/30 ring-2 ring-rose-500/20'
+                : 'border-rose-200 dark:border-rose-900/60 bg-rose-50/30 dark:bg-rose-950/15';
+              verdictHtml = `<span class="text-rose-700 dark:text-rose-300 font-medium">❌ Ingen match (${ev.mismatchText})</span>`;
+            } else if (isWinner) {
+              bitMode = 'winner';
+              cardClass = 'border-emerald-600 dark:border-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/35 ring-2 ring-emerald-500/25';
+              const adNote = entry.mask === 0
+                ? 'Gateway of Last Resort (0 bitar) — fångar all övrig trafik när ingen mer specifik rutt matchar!'
+                : `Flest matchande bitar vinner ALLTID över kortare prefix, oavsett att denna rutt kom från ${entry.primary.protocol} med AD ${entry.primary.ad}!`;
+              verdictHtml = `<span class="text-emerald-800 dark:text-emerald-300 font-semibold">🏆 VINNER! Matchar ${entry.mask} bitar (/${entry.mask}) – ${adNote}</span>`;
+            } else if (isFinal && winnerEntry && entry.mask < winnerEntry.mask) {
+              bitMode = 'route';
+              cardClass = 'border-amber-300 dark:border-amber-800/80 bg-amber-50/60 dark:bg-amber-950/20';
+              verdictHtml = `<span class="text-amber-800 dark:text-amber-300 font-medium">⚠️ Matchar ${entry.mask} bitar (/${entry.mask}), men det finns en mer specifik matchning (/${winnerEntry.mask})!</span>`;
+            } else {
+              // Under stegning (före slutbeslut)
+              bitMode = 'route';
+              cardClass = isCurrent
+                ? 'border-sky-500 dark:border-sky-400 bg-sky-50/70 dark:bg-sky-950/30 ring-2 ring-sky-500/20'
+                : 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/30 dark:bg-emerald-950/15';
+              if (idx === bestSoFarIdx) {
+                verdictHtml = `<span class="text-emerald-700 dark:text-emerald-300 font-medium">✓ Matchar ${entry.mask} bitar (/${entry.mask}) — längsta matchningen hittills!</span>`;
+              } else {
+                verdictHtml = `<span class="text-amber-700 dark:text-amber-300 font-medium">⚠️ Matchar ${entry.mask} bitar (/${entry.mask}), men en längre matchning (/${bestSoFarMask}) finns redan.</span>`;
+              }
+            }
+          }
+
+          const proto = PROTOCOLS[entry.primary.protocol] || PROTOCOLS['Static'];
+          const routeMeta = entry.isEcmp
+            ? `${entry.primary.protocol} · AD ${entry.primary.ad} · ECMP (${entry.routes.map(r => r.iface).join(' & ')})`
+            : `${entry.primary.protocol} · AD ${entry.primary.ad} · Ut: ${entry.primary.iface} (${INTERFACES[entry.primary.iface].nextHop})`;
+
+          return `
+            <div class="rounded-lg border p-3 transition-all ${cardClass}">
+              <div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                <div class="flex items-baseline gap-2">
+                  <span class="font-mono-code text-sm font-bold text-slate-900 dark:text-slate-50">${entry.key}</span>
+                  <span class="text-xs font-semibold ${proto.textClass}">${routeMeta}</span>
+                </div>
+                <span class="text-[11px] font-mono-code text-slate-500 dark:text-slate-400">
+                  Jämför ${entry.mask} bitar
+                </span>
+              </div>
+
+              <div class="overflow-x-auto thin-scroll pb-1">
+                ${renderBitStripHtml(routeBin, bitMode, entry.mask, mismatchSet)}
+              </div>
+
+              <div class="mt-2 text-xs leading-snug">
+                ${verdictHtml}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        updatePlaybackButtons();
+      }
+
+      // =========================================================================
+      // 9. RENDERING AV CISCO IOS CLI (show ip route)
+      // =========================================================================
+      function renderCli() {
+        const { installedRib } = computeRibState();
+        const gatewayEl = document.getElementById('cli-gateway-line');
+        const outputEl = document.getElementById('cli-output');
+        const hintEl = document.getElementById('cli-winner-hint');
+
+        const defaultEntry = installedRib.find(e => e.mask === 0 && e.prefix === '0.0.0.0');
+        if (defaultEntry) {
+          const gwIp = INTERFACES[defaultEntry.primary.iface].nextHop;
+          gatewayEl.textContent = `Gateway of last resort is ${gwIp} to network 0.0.0.0`;
+          gatewayEl.className = 'text-sky-300 font-semibold mb-3';
+        } else {
+          gatewayEl.textContent = 'Gateway of last resort is not set';
+          gatewayEl.className = 'text-amber-300 font-semibold mb-3';
+        }
+
+        const lastStep = state.sim.ribEntries.length + 1;
+        const isFinal = state.sim.active && state.sim.stepIndex === lastStep;
+        const evaluatingKey = state.sim.active && state.sim.stepIndex >= 1 && state.sim.stepIndex <= state.sim.ribEntries.length
+          ? state.sim.ribEntries[state.sim.stepIndex - 1].key
+          : null;
+        const winningKey = isFinal && state.sim.winnerIndex >= 0
+          ? state.sim.ribEntries[state.sim.winnerIndex].key
+          : null;
+
+        if (isFinal && winningKey) {
+          hintEl.textContent = `Vald rutt: ${winningKey} (Longest Prefix Match)`;
+          hintEl.className = 'text-xs font-mono-code text-emerald-400 font-semibold';
+        } else if (isFinal && state.sim.winnerIndex === -1) {
+          hintEl.textContent = `INGEN MATCH — Paket till ${state.destIp} droppat!`;
+          hintEl.className = 'text-xs font-mono-code text-rose-400 font-semibold';
+        } else if (evaluatingKey) {
+          hintEl.textContent = `Kontrollerar ${evaluatingKey}...`;
+          hintEl.className = 'text-xs font-mono-code text-sky-300';
+        } else {
+          hintEl.textContent = 'Kör Fas 2 för att markera vald rutt';
+          hintEl.className = 'text-xs font-mono-code text-slate-400';
+        }
+
+        if (installedRib.length === 0) {
+          outputEl.innerHTML = `<div class="text-slate-500 italic">(Routingtabellen är tom — inga aktiva rutter installerade)</div>`;
+          return;
+        }
+
+        const linesHtml = installedRib.map(entry => {
+          const isWin = winningKey === entry.key;
+          const isEval = evaluatingKey === entry.key;
+          const rowClass = isWin ? 'cli-row-winner px-2 py-1' : (isEval ? 'cli-row-evaluating px-2 py-1' : 'px-2 py-0.5');
+
+          const routeLines = entry.routes.map((r, rIdx) => {
+            const proto = PROTOCOLS[r.protocol] || PROTOCOLS['Static'];
+            const isDefault = entry.mask === 0 && (r.protocol === 'Static' || r.protocol === 'Floating Static');
+            const code = (proto.code + (isDefault ? '*' : '')).padEnd(8, ' ');
+            const ifaceInfo = INTERFACES[r.iface];
+            const timer = r.protocol === 'RIP' ? '00:00:12, ' : (r.protocol === 'OSPF' || r.protocol === 'EIGRP' || r.protocol === 'eBGP' ? '00:12:44, ' : '');
+
+            let lineText = '';
+            if (r.protocol === 'Connected') {
+              lineText = `${code} ${entry.key} is directly connected, ${ifaceInfo.iosName}`;
+            } else if (rIdx === 0) {
+              lineText = `${code} ${entry.key} [${r.ad}/${r.metric}] via ${ifaceInfo.nextHop}, ${timer}${ifaceInfo.iosName}`;
+            } else {
+              const indent = ' '.repeat(9 + entry.key.length + 1);
+              lineText = `${indent}[${r.ad}/${r.metric}] via ${ifaceInfo.nextHop}, ${timer}${ifaceInfo.iosName}`;
+            }
+
+            const marker = isWin && rIdx === 0
+              ? '   <span class="text-emerald-300 font-bold">◄── VALD RUTT (LPM)</span>'
+              : (isEval && rIdx === 0 ? '   <span class="text-sky-300">◄── Jämför bitar...</span>' : '');
+
+            return `<div class="whitespace-pre">${lineText}${marker}</div>`;
+          }).join('');
+
+          return `<div class="${rowClass}">${routeLines}</div>`;
+        }).join('');
+
+        const dropNotice = isFinal && state.sim.winnerIndex === -1
+          ? `<div class="mt-3 px-2.5 py-2 rounded bg-rose-950/70 border border-rose-700/70 text-rose-200 whitespace-pre">%IP-DROP: Ingen matchande rutt för ${state.destIp} — skickar ICMP Destination Host Unreachable</div>`
+          : '';
+
+        outputEl.innerHTML = linesHtml + dropNotice;
+      }
+
+      // =========================================================================
+      // 10. HJÄLPFUNKTIONER FÖR TILLSTÅNDSÄNDRINGAR
+      // =========================================================================
+      function onRoutesChanged() {
+        renderScenarios();
+        renderPhase1();
+        resetSimulation();
+      }
+
+      function loadScenario(scenarioId) {
+        const sc = SCENARIOS.find(s => s.id === scenarioId);
+        if (!sc) return;
+        state.activeScenarioId = sc.id;
+        state.candidates = sc.routes.map(r => Object.assign({}, r));
+        state.destIp = sc.defaultDestIp;
+        document.getElementById('dest-ip-input').value = sc.defaultDestIp;
+        document.getElementById('dest-ip-error').textContent = '';
+        onRoutesChanged();
+      }
+
+      // =========================================================================
+      // 11. TEMA (LIGHT / DARK MODE)
+      // =========================================================================
+      function applyTheme(isDark) {
+        const root = document.documentElement;
+        if (isDark) {
+          root.classList.add('dark');
+        } else {
+          root.classList.remove('dark');
+        }
+        document.getElementById('theme-icon').textContent = isDark ? '☀️' : '🌙';
+        document.getElementById('theme-label').textContent = isDark ? 'Ljust läge' : 'Mörkt läge';
+        try {
+          localStorage.setItem('routing-sim-theme', isDark ? 'dark' : 'light');
+        } catch (e) { /* ignore storage errors in restricted frames */ }
+      }
+
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('routing-sim-theme');
+        } catch (e) { /* ignore */ }
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(saved ? saved === 'dark' : prefersDark);
+      }
+
+      // =========================================================================
+      // 12. NEDLADDNINGSKNAPP FÖR LÄRARE (SJÄLVKOPIERANDE INDEX.HTML)
+      // =========================================================================
+      function downloadTeacherHtml() {
+        const clone = document.documentElement.cloneNode(true);
+        clone.classList.remove('dark');
+
+        // Ta bort själva nedladdningsknappen i den nedladdade filen
+        const dlBtn = clone.querySelector('#download-teacher-btn');
+        if (dlBtn) dlBtn.remove();
+
+        // Rensa eventuella dev-server-script och runtime-genererade Tailwind-style-taggar
+        clone.querySelectorAll('script').forEach(s => {
+          const src = s.getAttribute('src') || '';
+          if (src.includes('@vite') || src.includes('/src/')) {
+            s.remove();
+          }
+        });
+        clone.querySelectorAll('head style').forEach(st => {
+          if (st.id !== 'app-custom-styles') {
+            st.remove();
+          }
+        });
+
+        // Rensa dynamiskt innehåll så sidan laddar helt rent vid öppning
+        ['scenario-buttons', 'scenario-quick-action', 'candidates-list', 'binary-pkt-bits', 'binary-comparison-rows', 'cli-output', 'svg-dynamic-packets', 'form-feedback', 'dest-ip-error'].forEach(id => {
+          const el = clone.querySelector('#' + id);
+          if (el) el.innerHTML = '';
+        });
+
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // =========================================================================
+      // 13. INITIALISERING & EVENT-LYSSNARE
+      // =========================================================================
+      function populateMaskDropdown() {
+        const maskSelect = document.getElementById('input-mask');
+        const options = ['<option value="0">/0 (Default)</option>'];
+        for (let m = 8; m <= 32; m++) {
+          options.push(`<option value="${m}" ${m === 24 ? 'selected' : ''}>/${m}</option>`);
+        }
+        maskSelect.innerHTML = options.join('');
+      }
+
+      function bindEvents() {
+        // Tema-knapp
+        document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+          applyTheme(!document.documentElement.classList.contains('dark'));
+        });
+
+        // Nedladdningsknapp för lärare
+        const dlBtn = document.getElementById('download-teacher-btn');
+        if (dlBtn) {
+          dlBtn.addEventListener('click', downloadTeacherHtml);
+        }
+
+        // Protokoll-byte uppdaterar default AD och Metric i formuläret
+        document.getElementById('input-protocol').addEventListener('change', e => {
+          const proto = PROTOCOLS[e.target.value];
+          if (proto) {
+            document.getElementById('input-ad').value = proto.defaultAd;
+            document.getElementById('input-metric').value = proto.defaultMetric;
+          }
+        });
+
+        // Lägg till kandidat-formulär
+        document.getElementById('add-route-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const feedbackEl = document.getElementById('form-feedback');
+          const rawPrefix = document.getElementById('input-prefix').value.trim();
+          const mask = parseInt(document.getElementById('input-mask').value, 10);
+          const protocol = document.getElementById('input-protocol').value;
+          const ad = Math.max(0, Math.min(254, parseInt(document.getElementById('input-ad').value, 10) || 0));
+          const metric = Math.max(0, parseInt(document.getElementById('input-metric').value, 10) || 0);
+          const iface = document.getElementById('input-nexthop').value;
+
+          if (!isValidIpv4(rawPrefix)) {
+            feedbackEl.textContent = 'Ogiltigt IPv4-prefix. Ange t.ex. 10.1.2.0 eller 0.0.0.0.';
+            feedbackEl.className = 'text-xs text-rose-600 dark:text-rose-400 font-medium';
+            return;
+          }
+
+          const normalized = normalizePrefix(rawPrefix, mask);
+          state.nextIdCounter += 1;
+          state.candidates.push({
+            id: 'custom-' + state.nextIdCounter,
+            prefix: normalized,
+            mask,
+            protocol,
+            ad,
+            metric,
+            iface,
+            enabled: true
+          });
+
+          if (normalized !== rawPrefix) {
+            feedbackEl.textContent = `Tillagd! Prefixet normaliserades automatiskt till nätverksadressen ${normalized}/${mask}.`;
+          } else {
+            feedbackEl.textContent = `Kandidat ${normalized}/${mask} (${protocol}, AD ${ad}) tillagd i Fas 1.`;
+          }
+          feedbackEl.className = 'text-xs text-emerald-700 dark:text-emerald-400 font-medium';
+          onRoutesChanged();
+        });
+
+        // Fas 2-kontroller
+        document.getElementById('start-analysis-btn').addEventListener('click', startAnalysis);
+        document.getElementById('btn-prev-step').addEventListener('click', stepBackward);
+        document.getElementById('btn-next-step').addEventListener('click', stepForward);
+        document.getElementById('btn-play-pause').addEventListener('click', togglePlayPause);
+        document.getElementById('btn-reset-sim').addEventListener('click', resetSimulation);
+
+        document.getElementById('dest-ip-input').addEventListener('input', e => {
+          const val = e.target.value.trim();
+          if (isValidIpv4(val)) {
+            state.destIp = val;
+            document.getElementById('dest-ip-error').textContent = '';
+            document.getElementById('svg-sender-dst-ip').textContent = val;
+            resetSimulation();
+          }
+        });
+
+        document.querySelectorAll('.quick-ip-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ip = btn.dataset.quickIp;
+            document.getElementById('dest-ip-input').value = ip;
+            document.getElementById('dest-ip-error').textContent = '';
+            state.destIp = ip;
+            resetSimulation();
+          });
+        });
+
+        document.getElementById('speed-slider').addEventListener('input', e => {
+          state.speedSec = parseFloat(e.target.value);
+          document.getElementById('speed-label').textContent = `${state.speedSec.toFixed(1)} s/steg`;
+        });
+      }
+
+      // Boota applikationen
+      initTheme();
+      populateMaskDropdown();
+      bindEvents();
+      loadScenario('exam-trap');
+    })();
+  </script>
+
+
+</body></html>
