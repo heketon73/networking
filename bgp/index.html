@@ -1,0 +1,2350 @@
+<!DOCTYPE html>
+<html lang="sv"><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BGP Path Selection Simulator</title>
+  <meta name="description" content="Interaktiv CCNP-simulator i svenska som lär ut BGP Best Path Selection (Weight, Local Preference, AS-Path, Origin, MED, eBGP/iBGP, Router-ID), asymmetrisk routing och Cisco IOS CLI.">
+  <meta property="og:title" content="BGP Path Selection Simulator">
+  <meta property="og:description" content="Interaktiv CCNP-simulator för BGP Path Selection mellan Autonoma System med SVG-topologi, 7-stegs beslutsstege och Cisco IOS CLI.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style id="bgp-custom-styles">
+    :root {
+      --svg-bg: #F8FAFC;
+      --svg-grid: #E2E8F0;
+      --svg-as-ent-fill: #F1F5F9;
+      --svg-as-ent-stroke: #64748B;
+      --svg-as-a-fill: #F0F9FF;
+      --svg-as-a-stroke: #0284C7;
+      --svg-as-b-fill: #FFFBEB;
+      --svg-as-b-stroke: #D97706;
+      --svg-as-dst-fill: #ECFDF5;
+      --svg-as-dst-stroke: #059669;
+      --svg-node-fill: #FFFFFF;
+      --svg-node-stroke: #334155;
+      --svg-text-primary: #0F172A;
+      --svg-text-muted: #475569;
+      --svg-link-base: #94A3B8;
+      --svg-link-ibgp: #64748B;
+      --svg-win-stroke: #059669;
+      --svg-win-halo: #A7F3D0;
+      --svg-path-a: #0284C7;
+      --svg-path-b: #D97706;
+      --svg-ret-stroke: #7C3AED;
+      --svg-pill-bg: #FFFFFF;
+      --svg-pill-stroke: #CBD5E1;
+    }
+
+    html.dark {
+      --svg-bg: #0F172A;
+      --svg-grid: #1E293B;
+      --svg-as-ent-fill: #131C31;
+      --svg-as-ent-stroke: #64748B;
+      --svg-as-a-fill: #0C223A;
+      --svg-as-a-stroke: #38BDF8;
+      --svg-as-b-fill: #271C0B;
+      --svg-as-b-stroke: #F59E0B;
+      --svg-as-dst-fill: #0A251D;
+      --svg-as-dst-stroke: #34D399;
+      --svg-node-fill: #1E293B;
+      --svg-node-stroke: #94A3B8;
+      --svg-text-primary: #F8FAFC;
+      --svg-text-muted: #94A3B8;
+      --svg-link-base: #475569;
+      --svg-link-ibgp: #94A3B8;
+      --svg-win-stroke: #10B981;
+      --svg-win-halo: #064E3B;
+      --svg-path-a: #38BDF8;
+      --svg-path-b: #FBBF24;
+      --svg-ret-stroke: #C084FC;
+      --svg-pill-bg: #0F172A;
+      --svg-pill-stroke: #334155;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0F172A;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    html.dark input[type="range"]::-webkit-slider-thumb {
+      background: #F8FAFC;
+      border-color: #0F172A;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0F172A;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+    }
+
+    html.dark input[type="range"]::-moz-range-thumb {
+      background: #F8FAFC;
+      border-color: #0F172A;
+    }
+
+    .router-clickable {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .router-clickable:hover {
+      opacity: 0.92;
+    }
+
+    .cli-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+
+    .cli-scroll::-webkit-scrollbar-track {
+      background: #0F172A;
+    }
+
+    .cli-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script></head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 antialiased transition-colors duration-200 min-h-screen">
+
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-6">
+      <a href="#top" class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0">
+        BGP Path Selection Simulator
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#sektion-topologi" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Topologi &amp; BGP-Domaren</a>
+        <a href="#sektion-attribut" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Attribut &amp; Scenarier</a>
+        <a href="#sektion-cli" class="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0">Cisco IOS CLI</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500" aria-label="Växla ljust och mörkt läge">
+          <svg id="theme-icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+          <span id="theme-toggle-label">Mörkt läge</span>
+        </button>
+
+        
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Intro + Preset Scenarios Strip -->
+    <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white" style="text-wrap: balance;">
+            Interaktiv BGP Best Path Selection mellan Autonoma System
+          </h1>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            Vårt företag (AS 65001 · 10.10.10.0/24) når målnätet 8.8.8.0/24 (AS 400) via ISP 1 (AS 100) eller ISP 2 (AS 200). Justera attributen och se vilket exakt steg som avgör.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="btn-anim-update" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="17 1 21 5 17 9"></polyline>
+              <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+              <polyline points="7 23 3 19 7 15"></polyline>
+              <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+            </svg>
+            <span>1. Skicka BGP Update-meddelanden</span>
+          </button>
+          <button id="btn-anim-traffic" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            <span>2. Skicka Trafik (Utgående &amp; Retur)</span>
+          </button>
+          <button id="btn-anim-stop" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold rounded-lg border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 transition-colors whitespace-nowrap shrink-0 hidden">
+            <span>Stoppa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Preset Scenarios -->
+      <div class="pt-4">
+        <div class="flex items-center justify-between gap-4 mb-2.5">
+          <span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Snabb-scenarier (Förinställda labblägen)</span>
+          <span id="active-scenario-hint" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Välj ett scenario eller justera reglagen manuellt nedan</span>
+        </div>
+        <div id="scenario-buttons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+          <button type="button" data-scenario="1" class="scenario-btn text-left px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors border-sky-600 dark:border-sky-400 bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 font-semibold">
+            1. Standardläge (AS-Path avgör)
+          </button>
+          <button type="button" data-scenario="2" class="scenario-btn text-left px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-sky-500 dark:hover:border-sky-400 text-slate-800 dark:text-slate-100">
+            2. Tvinga trafik via längre AS-Path med Local Preference
+          </button>
+          <button type="button" data-scenario="3" class="scenario-btn text-left px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-sky-500 dark:hover:border-sky-400 text-slate-800 dark:text-slate-100">
+            3. Weight vs Local Pref (Varför R1 och R2 tycker olika!)
+          </button>
+          <button type="button" data-scenario="4" class="scenario-btn text-left px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-sky-500 dark:hover:border-sky-400 text-slate-800 dark:text-slate-100">
+            4. Lika AS-Path – Låt MED eller Router-ID avgöra
+          </button>
+          <button type="button" data-scenario="5" class="scenario-btn text-left px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-sky-500 dark:hover:border-sky-400 text-slate-800 dark:text-slate-100">
+            5. Styr Inkommande Returtrafik med AS-Path Prepending
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Stage: Topology (Left 7 cols) + BGP-Domaren Ladder (Right 5 cols) -->
+    <section id="sektion-topologi" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Left: SVG Topology Panel -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">Multi-Homed BGP-Topologi (4 Autonoma System)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Klicka på R1, R2 eller välj perspektiv nedan för att se skillnaden mellan lokala och iBGP-delade attribut.</p>
+          </div>
+          <!-- Perspective Switcher -->
+          <div class="inline-flex items-center p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shrink-0" role="tablist" aria-label="Välj routerperspektiv">
+            <button type="button" data-perspective="enterprise" class="persp-btn px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
+              AS 65001 (Gemensam)
+            </button>
+            <button type="button" data-perspective="R1" class="persp-btn px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              R1 (1.1.1.1)
+            </button>
+            <button type="button" data-perspective="R2" class="persp-btn px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+              R2 (2.2.2.2)
+            </button>
+          </div>
+        </div>
+
+        <!-- SVG Canvas -->
+        <div class="relative rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden bg-slate-50 dark:bg-slate-950 flex-1 flex items-center justify-center">
+          <svg id="bgp-topology-svg" viewBox="0 0 980 510" class="w-full h-auto block select-none" role="img" aria-label="BGP nätverkstopologi mellan AS 65001, AS 100, AS 200, AS 300 och AS 400">
+            <defs>
+              <pattern id="topo-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+                <path d="M 28 0 L 0 0 0 28" fill="none" stroke="var(--svg-grid)" stroke-width="0.75" opacity="0.6"></path>
+              </pattern>
+              <marker id="arrow-return" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--svg-ret-stroke)"></path>
+              </marker>
+            </defs>
+
+            <!-- Background -->
+            <rect x="0" y="0" width="980" height="510" fill="var(--svg-bg)"></rect>
+            <rect x="0" y="0" width="980" height="510" fill="url(#topo-grid)"></rect>
+
+            <!-- AS 65001 Container (Enterprise) -->
+            <g id="svg-as65001-zone" class="router-clickable" data-click-perspective="enterprise">
+              <rect id="as65001-box" x="18" y="34" width="278" height="442" rx="14" fill="var(--svg-as-ent-fill)" stroke="var(--svg-as-ent-stroke)" stroke-width="2.5"></rect>
+              <text x="34" y="60" font-size="13" font-weight="700" fill="var(--svg-text-primary)">AS 65001 · Vårt Företag</text>
+              <text x="34" y="77" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">Enterprise · 10.10.10.0/24</text>
+            </g>
+
+            <!-- AS 100 Container (ISP 1 - Upper) -->
+            <g id="svg-as100-zone">
+              <rect x="364" y="34" width="250" height="196" rx="14" fill="var(--svg-as-a-fill)" stroke="var(--svg-as-a-stroke)" stroke-width="2"></rect>
+              <text x="380" y="60" font-size="13" font-weight="700" fill="var(--svg-path-a)">AS 100 · ISP 1 (Övre väg A)</text>
+              <text x="380" y="77" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">Direkt peering mot AS 400</text>
+            </g>
+
+            <!-- AS 200 & AS 300 Container (ISP 2 - Lower) -->
+            <g id="svg-as200-zone">
+              <rect id="as200-box" x="358" y="276" width="164" height="200" rx="14" fill="var(--svg-as-b-fill)" stroke="var(--svg-as-b-stroke)" stroke-width="2"></rect>
+              <text x="372" y="302" font-size="13" font-weight="700" fill="var(--svg-path-b)">AS 200 · ISP 2</text>
+              <text x="372" y="319" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">Undre väg B</text>
+            </g>
+
+            <!-- AS 300 Transit Box (Optional / Toggleable) -->
+            <g id="svg-as300-zone" style="opacity: 1;">
+              <rect id="as300-box" x="548" y="276" width="158" height="200" rx="14" fill="var(--svg-as-b-fill)" stroke="var(--svg-as-b-stroke)" stroke-width="2" stroke-dasharray="6 4"></rect>
+              <text x="562" y="302" font-size="13" font-weight="700" fill="var(--svg-path-b)">AS 300 · Transit</text>
+              <text id="as300-sublabel" x="562" y="319" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">Extra AS-hopp (+1)</text>
+            </g>
+
+            <!-- AS 400 Container (Destination Content Provider) -->
+            <g id="svg-as400-zone">
+              <rect x="752" y="96" width="210" height="318" rx="14" fill="var(--svg-as-dst-fill)" stroke="var(--svg-as-dst-stroke)" stroke-width="2"></rect>
+              <text x="768" y="122" font-size="13" font-weight="700" fill="var(--svg-win-stroke)">AS 400 · Mål (Internet)</text>
+              <text x="768" y="139" font-size="11" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">Content Provider</text>
+            </g>
+
+            <!-- PHYSICAL LINKS LAYER (High-contrast crisp physical SVG lines - NO SVG filters) -->
+            <g id="svg-links-layer">
+              <!-- LAN to R1 & R2 -->
+              <path id="link-lan-r1" d="M 88 228 L 88 152 L 194 152" fill="none" stroke="var(--svg-link-base)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path id="link-lan-r2" d="M 88 282 L 88 378 L 194 378" fill="none" stroke="var(--svg-link-base)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>
+
+              <!-- iBGP Link between R1 and R2 -->
+              <line id="link-ibgp-halo" x1="224" y1="184" x2="224" y2="346" stroke="var(--svg-win-halo)" stroke-width="11" opacity="0.5" stroke-linecap="round"></line>
+              <line id="link-ibgp" x1="224" y1="184" x2="224" y2="346" stroke="var(--svg-win-stroke)" stroke-width="4.5" stroke-dasharray="7 5" stroke-linecap="round"></line>
+
+              <!-- R1 to ISP1 (eBGP Upper) -->
+              <line id="link-r1-isp1-halo" x1="254" y1="152" x2="454" y2="152" stroke="var(--svg-win-halo)" stroke-width="12" opacity="0.55" stroke-linecap="round" style="display: inline;"></line>
+              <line id="link-r1-isp1" x1="254" y1="152" x2="454" y2="152" stroke="var(--svg-win-stroke)" stroke-width="5" stroke-linecap="round"></line>
+
+              <!-- ISP1 to AS400 -->
+              <path id="link-isp1-as400-halo" d="M 526 152 L 664 152 L 798 232" fill="none" stroke="var(--svg-win-halo)" stroke-width="12" opacity="0.55" stroke-linecap="round" stroke-linejoin="round" style="display: inline;"></path>
+              <path id="link-isp1-as400" d="M 526 152 L 664 152 L 798 232" fill="none" stroke="var(--svg-win-stroke)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+
+              <!-- R2 to ISP2 (eBGP Lower) -->
+              <line id="link-r2-isp2-halo" x1="254" y1="378" x2="414" y2="378" stroke="var(--svg-win-halo)" stroke-width="12" opacity="0" stroke-linecap="round"></line>
+              <line id="link-r2-isp2" x1="254" y1="378" x2="414" y2="378" stroke="var(--svg-link-base)" stroke-width="3.5" stroke-linecap="round"></line>
+
+              <!-- ISP2 to AS300 (when Transit active) -->
+              <line id="link-isp2-as300-halo" x1="484" y1="378" x2="594" y2="378" stroke="var(--svg-win-halo)" stroke-width="12" opacity="0" stroke-linecap="round"></line>
+              <line id="link-isp2-as300" x1="484" y1="378" x2="594" y2="378" stroke="var(--svg-link-base)" stroke-width="3.5" stroke-linecap="round" style="display: inline;"></line>
+
+              <!-- AS300 to AS400 (when Transit active) -->
+              <path id="link-as300-as400-halo" d="M 660 378 L 716 378 L 798 282" fill="none" stroke="var(--svg-win-halo)" stroke-width="12" opacity="0" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path id="link-as300-as400" d="M 660 378 L 716 378 L 798 282" fill="none" stroke="var(--svg-link-base)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" style="display: inline;"></path>
+
+              <!-- ISP2 DIRECT to AS400 (when Transit bypassed) -->
+              <path id="link-isp2-direct-halo" d="M 484 378 L 716 378 L 798 282" fill="none" stroke="var(--svg-win-halo)" stroke-width="12" opacity="0" stroke-linecap="round" stroke-linejoin="round" style="display: none;"></path>
+              <path id="link-isp2-direct" d="M 484 378 L 716 378 L 798 282" fill="none" stroke="var(--svg-link-base)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="display: none;"></path>
+
+              <!-- Return Path Overlay Indicator (dashed violet line showing AS 400 -> 10.10.10.0/24 return path) -->
+              <path id="link-return-overlay" d="M 794 242 L 660 165 L 492 165 L 260 165" fill="none" stroke="var(--svg-ret-stroke)" stroke-width="2.5" stroke-dasharray="6 5" opacity="0.9" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-return)"></path>
+            </g>
+
+            <!-- LINK LABELS -->
+            <g font-family="JetBrains Mono, monospace" font-size="10.5">
+              <!-- iBGP Label -->
+              <rect x="158" y="247" width="132" height="36" rx="6" fill="var(--svg-pill-bg)" stroke="var(--svg-pill-stroke)" stroke-width="1"></rect>
+              <text x="224" y="262" text-anchor="middle" font-weight="700" fill="var(--svg-text-primary)">iBGP (AS 65001)</text>
+              <text id="svg-ibgp-status" x="224" y="276" text-anchor="middle" font-size="9.5" fill="var(--svg-text-muted)">R2 → R1 via iBGP</text>
+
+              <!-- eBGP R1-ISP1 Label -->
+              <rect x="266" y="104" width="178" height="36" rx="6" fill="var(--svg-pill-bg)" stroke="var(--svg-pill-stroke)" stroke-width="1"></rect>
+              <text x="355" y="119" text-anchor="middle" font-weight="700" fill="var(--svg-path-a)">eBGP · Peer 192.0.2.1</text>
+              <text id="svg-path-a-badge" x="355" y="133" text-anchor="middle" font-size="9.5" fill="var(--svg-text-muted)">AS-Path: 100 400 (2)</text>
+
+              <!-- eBGP R2-ISP2 Label -->
+              <rect x="252" y="422" width="178" height="36" rx="6" fill="var(--svg-pill-bg)" stroke="var(--svg-pill-stroke)" stroke-width="1"></rect>
+              <text x="341" y="437" text-anchor="middle" font-weight="700" fill="var(--svg-path-b)">eBGP · Peer 198.51.100.1</text>
+              <text id="svg-path-b-badge" x="341" y="451" text-anchor="middle" font-size="9.5" fill="var(--svg-text-muted)">AS-Path: 200 300 400 (3)</text>
+
+              <!-- Direct vs Transit indicator pill -->
+              <rect id="svg-direct-label-bg" x="556" y="346" width="146" height="24" rx="6" fill="var(--svg-pill-bg)" stroke="var(--svg-path-b)" stroke-width="1" class="hidden"></rect>
+              <text id="svg-direct-label-text" x="629" y="362" text-anchor="middle" font-weight="700" font-size="10" fill="var(--svg-path-b)" class="hidden">Direktlänk (ej AS 300)</text>
+            </g>
+
+            <!-- NODES LAYER -->
+            <!-- Internal LAN Node (10.10.10.0/24) -->
+            <g>
+              <rect x="34" y="226" width="106" height="58" rx="10" fill="var(--svg-node-fill)" stroke="var(--svg-node-stroke)" stroke-width="2"></rect>
+              <text x="87" y="249" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--svg-text-primary)">Internt LAN</text>
+              <text x="87" y="266" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="600" fill="var(--svg-path-a)">10.10.10.0/24</text>
+            </g>
+
+            <!-- Router R1 (Clickable) -->
+            <g id="node-r1" class="router-clickable" data-click-perspective="R1">
+              <circle id="node-r1-ring" cx="224" cy="152" r="36" fill="none" stroke="var(--svg-path-a)" stroke-width="3" opacity="0"></circle>
+              <circle cx="224" cy="152" r="30" fill="var(--svg-node-fill)" stroke="var(--svg-path-a)" stroke-width="2.5"></circle>
+              <text x="224" y="149" text-anchor="middle" font-size="14" font-weight="700" fill="var(--svg-text-primary)">R1</text>
+              <text x="224" y="164" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">1.1.1.1</text>
+              <!-- Attribute readout under R1 -->
+              <text id="svg-r1-attrs" x="224" y="106" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" font-weight="600" fill="var(--svg-path-a)">W:0 LP:100</text>
+            </g>
+
+            <!-- Router R2 (Clickable) -->
+            <g id="node-r2" class="router-clickable" data-click-perspective="R2">
+              <circle id="node-r2-ring" cx="224" cy="378" r="36" fill="none" stroke="var(--svg-path-b)" stroke-width="3" opacity="0"></circle>
+              <circle cx="224" cy="378" r="30" fill="var(--svg-node-fill)" stroke="var(--svg-path-b)" stroke-width="2.5"></circle>
+              <text x="224" y="375" text-anchor="middle" font-size="14" font-weight="700" fill="var(--svg-text-primary)">R2</text>
+              <text x="224" y="390" text-anchor="middle" font-size="9.5" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">2.2.2.2</text>
+              <!-- Attribute readout under R2 -->
+              <text id="svg-r2-attrs" x="224" y="426" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" font-weight="600" fill="var(--svg-path-b)">W:0 LP:100</text>
+            </g>
+
+            <!-- ISP 1 Node (AS 100) -->
+            <g id="node-isp1">
+              <rect x="454" y="122" width="76" height="60" rx="12" fill="var(--svg-node-fill)" stroke="var(--svg-path-a)" stroke-width="2.5"></rect>
+              <text x="492" y="148" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text-primary)">ISP 1</text>
+              <text x="492" y="165" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="var(--svg-path-a)">AS 100</text>
+              <text id="svg-isp1-med" x="492" y="200" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">MED:0 · Orig:i</text>
+            </g>
+
+            <!-- ISP 2 Node (AS 200) -->
+            <g id="node-isp2">
+              <rect x="414" y="348" width="70" height="60" rx="12" fill="var(--svg-node-fill)" stroke="var(--svg-path-b)" stroke-width="2.5"></rect>
+              <text x="449" y="374" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text-primary)">ISP 2</text>
+              <text x="449" y="391" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="var(--svg-path-b)">AS 200</text>
+              <text id="svg-isp2-med" x="449" y="338" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="var(--svg-text-muted)">MED:0 · Orig:i</text>
+            </g>
+
+            <!-- Transit Node (AS 300) -->
+            <g id="node-as300" style="opacity: 1;">
+              <rect x="594" y="348" width="66" height="60" rx="12" fill="var(--svg-node-fill)" stroke="var(--svg-path-b)" stroke-width="2.5"></rect>
+              <text x="627" y="374" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--svg-text-primary)">Transit</text>
+              <text x="627" y="391" text-anchor="middle" font-size="10" font-family="JetBrains Mono, monospace" fill="var(--svg-path-b)">AS 300</text>
+            </g>
+
+            <!-- Destination Node (AS 400 / 8.8.8.0/24) -->
+            <g id="node-as400">
+              <rect x="794" y="204" width="144" height="106" rx="12" fill="var(--svg-node-fill)" stroke="var(--svg-win-stroke)" stroke-width="2.5"></rect>
+              <text x="866" y="232" text-anchor="middle" font-size="13" font-weight="700" fill="var(--svg-text-primary)">AS 400 Core</text>
+              <text x="866" y="253" text-anchor="middle" font-size="13" font-family="JetBrains Mono, monospace" font-weight="700" fill="var(--svg-win-stroke)">8.8.8.0/24</text>
+              <line x1="810" y1="266" x2="922" y2="266" stroke="var(--svg-pill-stroke)" stroke-width="1"></line>
+              <text x="866" y="282" text-anchor="middle" font-size="9.5" fill="var(--svg-text-muted)">Returväg mot 10.10.10.0/24:</text>
+              <text id="svg-return-winner-label" x="866" y="298" text-anchor="middle" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="var(--svg-ret-stroke)">Via ISP 1 (Längd 2)</text>
+            </g>
+
+            <!-- Dynamic Animation Layer (cleared on download) -->
+            <g id="svg-anim-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Topology Legend & Live Narration Bar -->
+        <div class="mt-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600 dark:text-slate-400">
+            <div class="flex flex-wrap items-center gap-4">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-5 h-1 rounded bg-emerald-600 dark:bg-emerald-500 inline-block"></span>
+                <span>Vinnande utgående väg (8.8.8.0/24)</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-5 h-0.5 border-t-2 border-dashed border-violet-600 dark:border-violet-400 inline-block"></span>
+                <span>AS 400:s returväg (10.10.10.0/24)</span>
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-5 h-0.5 border-t-2 border-dashed border-slate-500 inline-block"></span>
+                <span>iBGP inom AS 65001</span>
+              </span>
+            </div>
+            <div id="symmetry-indicator" class="font-mono font-semibold text-emerald-700 dark:text-emerald-400">Symmetrisk routing (ISP 1 ut &amp; in)</div>
+          </div>
+
+          <div id="anim-narration-box" class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-3.5 py-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-300 flex items-center justify-between gap-3">
+            <span id="anim-narration-text">Trafikflöde klart · SYMMETRISK ROUTING: Både utgående och inkommande returtrafik gick via ISP 1 (Väg A).</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: BGP-Domaren 7-Step Tie-Breaker Ladder -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900 dark:text-white">BGP-Domaren · Best Path Algorithm</h2>
+            <p id="judge-perspective-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Utvärderar delade attribut ur AS 65001:s gemensamma perspektiv (Väg A vs Väg B).</p>
+          </div>
+        </div>
+
+        <!-- Split Decision Alert Banner (shown when R1 and R2 disagree!) -->
+        <div id="split-decision-banner" class="hidden mb-3 rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200">
+          <div class="font-bold mb-0.5">R1 och R2 väljer olika vägar!</div>
+          <div id="split-decision-detail"></div>
+        </div>
+
+        <!-- Winner Summary Box -->
+        <div id="judge-summary-box" class="mb-3 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span id="judge-winner-title" class="text-sm font-bold text-emerald-800 dark:text-emerald-300">Vinnare: Väg A (via R1 / ISP 1)</span>
+            <span id="judge-winner-step" class="text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400">Avgjort i Steg 3</span>
+          </div>
+          <p id="judge-winner-reason" class="text-xs text-emerald-800/90 dark:text-emerald-200/90 mt-1">Väg A vinner på Kortast AS-Path (2 &lt; 3 hopp)</p>
+        </div>
+
+        <!-- 7 Steps Container -->
+        <div id="bgp-ladder-container" class="space-y-2 flex-1">
+              <div class="rounded-lg border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5 transition-all">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">1</span>
+                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Högst Weight</span>
+                  </div>
+                  <span class="text-[11px] font-mono font-semibold text-amber-800 dark:text-amber-300 shrink-0">LIKA (0 vs 0) → Gå till nästa steg ↓</span>
+                </div>
+              </div>
+            
+              <div class="rounded-lg border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5 transition-all">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">2</span>
+                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">Högst Local Preference</span>
+                  </div>
+                  <span class="text-[11px] font-mono font-semibold text-amber-800 dark:text-amber-300 shrink-0">LIKA (100 vs 100) → Gå till nästa steg ↓</span>
+                </div>
+              </div>
+            
+              <div class="rounded-lg border border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 p-3 ring-1 ring-emerald-500/30 transition-all">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-md bg-emerald-600 text-white font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">3</span>
+                    <div>
+                      <div class="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-200">Kortast AS-Path</div>
+                      <div class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">Färst antal AS-hopp vinner</div>
+                    </div>
+                  </div>
+                  <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                  </svg>
+                </div>
+                <div class="mt-2 grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums">
+                  <div class="rounded px-2 py-1 bg-emerald-600 text-white font-bold">
+                    A: 2 hopp (100 400)
+                  </div>
+                  <div class="rounded px-2 py-1 bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400">
+                    B: 3 hopp (200 300 400)
+                  </div>
+                </div>
+                <div class="mt-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  AVGÖRANDE STEG! Väg A vinner på Kortast AS-Path (2 &lt; 3 hopp)!
+                </div>
+              </div>
+            
+            <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 opacity-55 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">4</span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Lägst Origin Code</span>
+                </div>
+                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">Ignoreras (Redan avgjort i Steg 3)</span>
+              </div>
+              <div class="mt-1 pl-7 text-[10.5px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                A: i (IGP) · B: i (IGP)
+              </div>
+            </div>
+          
+            <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 opacity-55 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">5</span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Lägst MED (Metric)</span>
+                </div>
+                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">Ignoreras (Redan avgjort i Steg 3)</span>
+              </div>
+              <div class="mt-1 pl-7 text-[10.5px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                A: 0 · B: 0
+              </div>
+            </div>
+          
+            <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 opacity-55 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">6</span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">eBGP före iBGP</span>
+                </div>
+                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">Ignoreras (Redan avgjort i Steg 3)</span>
+              </div>
+              <div class="mt-1 pl-7 text-[10.5px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                A: eBGP (R1→ISP1) · B: eBGP (R2→ISP2)
+              </div>
+            </div>
+          
+            <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 opacity-55 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">7</span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">Lägst BGP Router-ID / Neighbor IP</span>
+                </div>
+                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">Ignoreras (Redan avgjort i Steg 3)</span>
+              </div>
+              <div class="mt-1 pl-7 text-[10.5px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                A: 1.1.1.1 / 192.0.2.1 · B: 2.2.2.2 / 198.51.100.1
+              </div>
+            </div>
+          </div>
+      </div>
+    </section>
+
+    <!-- Interactive Control Panel for BGP Attributes -->
+    <section id="sektion-attribut" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-white">Kontrollpanel för BGP-Attribut (Målnät 8.8.8.0/24 &amp; Returtrafik 10.10.10.0/24)</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Manipulera attributen på Övre väg (Väg A via R1 / ISP 1) och Undre väg (Väg B via R2 / ISP 2) för att se realtidseffekten i BGP-Domaren och Cisco CLI.
+          </p>
+        </div>
+
+        <!-- AS 300 Transit Toggle + Reset -->
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button id="btn-toggle-as300" type="button" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-amber-900/50 transition-colors whitespace-nowrap shrink-0">
+            <span id="as300-toggle-text">ISP 2 väg: Via Transit AS 300 (200 300 400)</span>
+          </button>
+          <button id="btn-reset-defaults" type="button" class="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0">
+            Återställ standardvärden
+          </button>
+        </div>
+      </div>
+
+      <!-- Dual Column Controls: Path A vs Path B -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-5">
+
+        <!-- Path A Controls (Upper: R1 / ISP 1 / AS 100) -->
+        <div class="rounded-xl border border-sky-200 dark:border-sky-900/80 bg-sky-50/40 dark:bg-sky-950/20 p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-sky-200/70 dark:border-sky-900/60">
+            <div>
+              <h3 class="text-sm font-bold text-sky-900 dark:text-sky-300">Väg A · Övre väg (R1 ↔ ISP 1 / AS 100)</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 font-mono">Router-ID 1.1.1.1 · eBGP Peer 192.0.2.1</p>
+            </div>
+            <span id="ctrl-path-a-summary" class="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 tabular-nums">AS-Path: 100 400</span>
+          </div>
+
+          <!-- 1. Weight A -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-weight-a" class="font-semibold text-slate-800 dark:text-slate-200">1. Weight <span class="font-normal text-slate-500 dark:text-slate-400">(Cisco-specifikt, endast lokalt på R1 · Högst vinner)</span></label>
+              <span id="val-weight-a" class="font-mono font-bold text-sky-700 dark:text-sky-300 tabular-nums">0</span>
+            </div>
+            <input id="slider-weight-a" type="range" min="0" max="500" step="10" value="0" class="w-full bg-sky-200 dark:bg-sky-900">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+              <span>0 (Std)</span><span>100</span><span>250</span><span>500</span>
+            </div>
+          </div>
+
+          <!-- 2. Local Preference A -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-lp-a" class="font-semibold text-slate-800 dark:text-slate-200">2. Local Preference <span class="font-normal text-slate-500 dark:text-slate-400">(Delas i hela AS 65001 via iBGP · Högst vinner)</span></label>
+              <span id="val-lp-a" class="font-mono font-bold text-sky-700 dark:text-sky-300 tabular-nums">100</span>
+            </div>
+            <input id="slider-lp-a" type="range" min="50" max="300" step="10" value="100" class="w-full bg-sky-200 dark:bg-sky-900">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+              <span>50</span><span>100 (Std)</span><span>200</span><span>300</span>
+            </div>
+          </div>
+
+          <!-- 3. AS-Path Prepending A (Inbound + Outbound) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-2">
+              <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">3a. Inkommande Prepend (8.8.8.0/24)</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Förlänger AS-Path från ISP 1 (styr utgående trafik).</p>
+              <div class="flex items-center justify-between gap-2">
+                <span id="val-prepend-in-a" class="text-xs font-mono font-semibold text-sky-700 dark:text-sky-300 tabular-nums">100 400 (2)</span>
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" id="btn-prepend-in-a-minus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Minska inkommande prepend på väg A">−</button>
+                  <button type="button" id="btn-prepend-in-a-plus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Öka inkommande prepend på väg A">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-2">
+              <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">3b. Utgående Prepend (10.10.10.0/24)</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">R1 lägger på extra 65001 (styr inkommande returtrafik!).</p>
+              <div class="flex items-center justify-between gap-2">
+                <span id="val-prepend-out-a" class="text-xs font-mono font-semibold text-violet-700 dark:text-violet-300 tabular-nums">100 65001 (2)</span>
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" id="btn-prepend-out-a-minus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Minska utgående prepend på R1">−</button>
+                  <button type="button" id="btn-prepend-out-a-plus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Öka utgående prepend på R1">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Origin & 5. MED A -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div class="space-y-1.5">
+              <label for="select-origin-a" class="block text-xs font-semibold text-slate-800 dark:text-slate-200">4. Origin Code <span class="font-normal text-slate-500 dark:text-slate-400">(i &lt; e &lt; ?)</span></label>
+              <select id="select-origin-a" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+                <option value="i">i (IGP · network-kommandot)</option>
+                <option value="e">e (EGP · historisk)</option>
+                <option value="?">? (Incomplete · redistribute)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="slider-med-a" class="font-semibold text-slate-800 dark:text-slate-200">5. MED / Metric <span class="font-semibold text-rose-600 dark:text-rose-400">(LÄGST vinner!)</span></label>
+                <span id="val-med-a" class="font-mono font-bold text-sky-700 dark:text-sky-300 tabular-nums">0</span>
+              </div>
+              <input id="slider-med-a" type="range" min="0" max="200" step="10" value="0" class="w-full bg-sky-200 dark:bg-sky-900">
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+                <span>0 (Bäst)</span><span>100</span><span>200</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Path B Controls (Lower: R2 / ISP 2 / AS 200 [+ AS 300]) -->
+        <div class="rounded-xl border border-amber-200 dark:border-amber-900/80 bg-amber-50/40 dark:bg-amber-950/20 p-4 space-y-4">
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-amber-200/70 dark:border-amber-900/60">
+            <div>
+              <h3 class="text-sm font-bold text-amber-900 dark:text-amber-300">Väg B · Undre väg (R2 ↔ ISP 2 / AS 200)</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 font-mono">Router-ID 2.2.2.2 · eBGP Peer 198.51.100.1</p>
+            </div>
+            <span id="ctrl-path-b-summary" class="text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">AS-Path: 200 300 400</span>
+          </div>
+
+          <!-- 1. Weight B -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-weight-b" class="font-semibold text-slate-800 dark:text-slate-200">1. Weight <span class="font-normal text-slate-500 dark:text-slate-400">(Cisco-specifikt, endast lokalt på R2 · Högst vinner)</span></label>
+              <span id="val-weight-b" class="font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums">0</span>
+            </div>
+            <input id="slider-weight-b" type="range" min="0" max="500" step="10" value="0" class="w-full bg-amber-200 dark:bg-amber-900">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+              <span>0 (Std)</span><span>100</span><span>250</span><span>500</span>
+            </div>
+          </div>
+
+          <!-- 2. Local Preference B -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <label for="slider-lp-b" class="font-semibold text-slate-800 dark:text-slate-200">2. Local Preference <span class="font-normal text-slate-500 dark:text-slate-400">(Delas i hela AS 65001 via iBGP · Högst vinner)</span></label>
+              <span id="val-lp-b" class="font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums">100</span>
+            </div>
+            <input id="slider-lp-b" type="range" min="50" max="300" step="10" value="100" class="w-full bg-amber-200 dark:bg-amber-900">
+            <div class="flex justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+              <span>50</span><span>100 (Std)</span><span>200</span><span>300</span>
+            </div>
+          </div>
+
+          <!-- 3. AS-Path Prepending B (Inbound + Outbound) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-2">
+              <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">3a. Inkommande Prepend (8.8.8.0/24)</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Förlänger AS-Path från ISP 2 (styr utgående trafik).</p>
+              <div class="flex items-center justify-between gap-2">
+                <span id="val-prepend-in-b" class="text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 tabular-nums">200 300 400 (3)</span>
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" id="btn-prepend-in-b-minus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Minska inkommande prepend på väg B">−</button>
+                  <button type="button" id="btn-prepend-in-b-plus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Öka inkommande prepend på väg B">+</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-2">
+              <div class="text-xs font-semibold text-slate-800 dark:text-slate-200">3b. Utgående Prepend (10.10.10.0/24)</div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">R2 lägger på extra 65001 (styr inkommande returtrafik!).</p>
+              <div class="flex items-center justify-between gap-2">
+                <span id="val-prepend-out-b" class="text-xs font-mono font-semibold text-violet-700 dark:text-violet-300 tabular-nums">300 200 65001 (3)</span>
+                <div class="inline-flex items-center gap-1">
+                  <button type="button" id="btn-prepend-out-b-minus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Minska utgående prepend på R2">−</button>
+                  <button type="button" id="btn-prepend-out-b-plus" class="w-7 h-7 rounded border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-sm" aria-label="Öka utgående prepend på R2">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. Origin & 5. MED B -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+            <div class="space-y-1.5">
+              <label for="select-origin-b" class="block text-xs font-semibold text-slate-800 dark:text-slate-200">4. Origin Code <span class="font-normal text-slate-500 dark:text-slate-400">(i &lt; e &lt; ?)</span></label>
+              <select id="select-origin-b" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500">
+                <option value="i">i (IGP · network-kommandot)</option>
+                <option value="e">e (EGP · historisk)</option>
+                <option value="?">? (Incomplete · redistribute)</option>
+              </select>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <label for="slider-med-b" class="font-semibold text-slate-800 dark:text-slate-200">5. MED / Metric <span class="font-semibold text-rose-600 dark:text-rose-400">(LÄGST vinner!)</span></label>
+                <span id="val-med-b" class="font-mono font-bold text-amber-700 dark:text-amber-300 tabular-nums">0</span>
+              </div>
+              <input id="slider-med-b" type="range" min="0" max="200" step="10" value="0" class="w-full bg-amber-200 dark:bg-amber-900">
+              <div class="flex justify-between text-[11px] font-mono text-slate-400 tabular-nums">
+                <span>0 (Bäst)</span><span>100</span><span>200</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pedagogical Note on MED & Inbound vs Outbound -->
+      <div class="mt-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 px-4 py-3 text-xs text-slate-600 dark:text-slate-400 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <strong class="text-slate-800 dark:text-slate-200">CCNP-minnesregel:</strong>
+          Weight &amp; Local Preference = <strong>HÖGST vinner</strong> (styr <em>utgående</em> trafik). MED (Metric) &amp; AS-Path = <strong>LÄGST/KORTAST vinner</strong>. I labben är <code class="font-mono text-slate-800 dark:text-slate-200">bgp always-compare-med</code> aktiverat så MED kan jämföras mellan AS 100 och AS 200.
+        </div>
+        <div id="return-path-summary-pill" class="font-mono text-xs text-violet-700 dark:text-violet-300 shrink-0">AS 400 retur: 100 65001 (2) vs 300 200 65001 (3) → Väg A (ISP 1)</div>
+      </div>
+    </section>
+
+    <!-- Realistic Cisco IOS CLI Terminal -->
+    <section id="sektion-cli" class="rounded-xl border border-slate-800 bg-[#0B1120] text-slate-100 overflow-hidden shadow-sm">
+      <!-- Terminal Header Bar -->
+      <div class="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-sm font-bold text-white font-mono">Cisco IOS-XE CLI</span>
+          <span class="text-slate-600" aria-hidden="true">|</span>
+          <!-- Router Toggle -->
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800" role="tablist" aria-label="Välj Cisco-router">
+            <button type="button" data-cli-router="R1" class="cli-router-btn px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-sky-600 text-white">
+              R1 (1.1.1.1)
+            </button>
+            <button type="button" data-cli-router="R2" class="cli-router-btn px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-white">
+              R2 (2.2.2.2)
+            </button>
+          </div>
+        </div>
+
+        <!-- CLI Command Tabs (Left Tab: show ip bgp, Right Tab: show running-config) -->
+        <div class="flex items-center gap-2">
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800" role="tablist" aria-label="Välj CLI-kommando">
+            <button type="button" data-cli-tab="bgp" class="cli-tab-btn px-3 py-1.5 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-slate-700 text-white">
+              show ip bgp
+            </button>
+            <button type="button" data-cli-tab="config" class="cli-tab-btn px-3 py-1.5 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-400 hover:text-white">
+              show running-config (BGP &amp; Route-Maps)
+            </button>
+          </div>
+          <button id="btn-copy-cli" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors whitespace-nowrap shrink-0">
+            Kopiera
+          </button>
+        </div>
+      </div>
+
+      <!-- Terminal Body -->
+      <div class="p-4 sm:p-5 cli-scroll overflow-x-auto">
+        <pre id="cli-output" class="font-mono text-xs sm:text-[13px] leading-relaxed tabular-nums whitespace-pre text-slate-200"><span class="text-sky-400 font-semibold">R1# show ip bgp</span>
+BGP table version is 24, local router ID is 1.1.1.1
+Status codes: s suppressed, d damped, h history, * valid, &gt; best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
+    Network          Next Hop         Metric LocPrf Weight Path
+<span class="text-emerald-400 font-bold">*&gt;  8.8.8.0/24       192.0.2.1             0    100      0 100 400 i</span>
+<span class="text-slate-400">* i                  10.0.0.2              0    100      0 200 300 400 i</span>
+<span class="text-slate-300">*&gt;  10.10.10.0/24    0.0.0.0               0         32768 i</span>
+
+<span class="text-slate-500">! Sammanfattning (show ip bgp 8.8.8.0/24):</span>
+<span class="text-emerald-400">  Bästa väg (*&gt;) på R1: Väg A (Next-Hop 192.0.2.1)</span>
+<span class="text-amber-300">  Orsak (Steg 3): Väg A vinner på Kortast AS-Path (2 &lt; 3 hopp)</span></pre>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-800 mt-4">
+    <span>BGP Path Selection Simulator · CCNP Enterprise / Service Provider Labbverktyg</span>
+    <span class="font-mono">AS 65001 (10.10.10.0/24) ↔ AS 100 / AS 200 / AS 300 ↔ AS 400 (8.8.8.0/24)</span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. APPLICATION STATE
+      // ============================================================
+      const state = {
+        perspective: 'enterprise', // 'enterprise' | 'R1' | 'R2'
+        cliRouter: 'R1',           // 'R1' | 'R2'
+        cliTab: 'bgp',             // 'bgp' | 'config'
+        useTransit300: true,
+        activeScenario: 1,
+        pathA: {
+          weight: 0,
+          localPref: 100,
+          prependIn: 0,
+          prependOut: 0,
+          origin: 'i',
+          med: 0
+        },
+        pathB: {
+          weight: 0,
+          localPref: 100,
+          prependIn: 0,
+          prependOut: 0,
+          origin: 'i',
+          med: 0
+        }
+      };
+
+      const ORIGIN_RANK = { 'i': 0, 'e': 1, '?': 2 };
+      const ORIGIN_LABEL = { 'i': 'i (IGP)', 'e': 'e (EGP)', '?': '? (Incomplete)' };
+
+      let animController = { running: false, cancelToken: 0 };
+
+      // ============================================================
+      // 2. BGP COMPUTATION ENGINE (CCNP RFC 4271 + Cisco IOS)
+      // ============================================================
+      function buildInboundAsPathA() {
+        const hops = [];
+        for (let i = 0; i < state.pathA.prependIn; i++) hops.push(100);
+        hops.push(100, 400);
+        return hops;
+      }
+
+      function buildInboundAsPathB() {
+        const hops = [];
+        for (let i = 0; i < state.pathB.prependIn; i++) hops.push(200);
+        hops.push(200);
+        if (state.useTransit300) hops.push(300);
+        hops.push(400);
+        return hops;
+      }
+
+      function buildOutboundAsPathA() {
+        const hops = [100, 65001];
+        for (let i = 0; i < state.pathA.prependOut; i++) hops.push(65001);
+        return hops;
+      }
+
+      function buildOutboundAsPathB() {
+        const hops = state.useTransit300 ? [300, 200, 65001] : [200, 65001];
+        for (let i = 0; i < state.pathB.prependOut; i++) hops.push(65001);
+        return hops;
+      }
+
+      function evaluateReturnPath() {
+        const pathA = buildOutboundAsPathA();
+        const pathB = buildOutboundAsPathB();
+        let winner = 'A';
+        let reason = '';
+
+        if (pathA.length < pathB.length) {
+          winner = 'A';
+          reason = `AS 400 väljer ISP 1 (${pathA.length} AS-hopp < ${pathB.length} AS-hopp)`;
+        } else if (pathB.length < pathA.length) {
+          winner = 'B';
+          reason = `AS 400 väljer ISP 2 (${pathB.length} AS-hopp < ${pathA.length} AS-hopp)`;
+        } else {
+          winner = 'A';
+          reason = `Lika AS-Path (${pathA.length} vs ${pathB.length}) → AS 400 väljer lägst grann-AS (ISP 1 / AS 100)`;
+        }
+
+        return { pathA, pathB, winner, reason };
+      }
+
+      /**
+       * Evaluates the 7-step Cisco BGP Best Path Selection for a specific router ('R1' or 'R2').
+       * Crucially models that Weight is strictly local (0 on iBGP-learned routes) while Local Preference
+       * propagates over iBGP, and Step 6 prefers eBGP over iBGP.
+       */
+      function evaluateRouter(routerId) {
+        const asPathA = buildInboundAsPathA();
+        const asPathB = buildInboundAsPathB();
+
+        const isR1 = routerId === 'R1';
+        const routeA = {
+          id: 'A',
+          label: isR1 ? 'Väg A (eBGP via ISP 1)' : 'Väg A (iBGP via R1)',
+          weight: isR1 ? state.pathA.weight : 0,
+          localPref: state.pathA.localPref,
+          asPath: asPathA,
+          asLen: asPathA.length,
+          origin: state.pathA.origin,
+          originRank: ORIGIN_RANK[state.pathA.origin],
+          med: state.pathA.med,
+          type: isR1 ? 'eBGP' : 'iBGP',
+          typeRank: isR1 ? 0 : 1,
+          nextHop: isR1 ? '192.0.2.1' : '10.0.0.1',
+          peerId: isR1 ? '192.0.2.1 (R1: 1.1.1.1)' : '10.0.0.1 (RID 1.1.1.1)',
+          ridNum: isR1 ? 1001001 : 1000001
+        };
+
+        const routeB = {
+          id: 'B',
+          label: isR1 ? 'Väg B (iBGP via R2)' : 'Väg B (eBGP via ISP 2)',
+          weight: isR1 ? 0 : state.pathB.weight,
+          localPref: state.pathB.localPref,
+          asPath: asPathB,
+          asLen: asPathB.length,
+          origin: state.pathB.origin,
+          originRank: ORIGIN_RANK[state.pathB.origin],
+          med: state.pathB.med,
+          type: isR1 ? 'iBGP' : 'eBGP',
+          typeRank: isR1 ? 1 : 0,
+          nextHop: isR1 ? '10.0.0.2' : '198.51.100.1',
+          peerId: isR1 ? '10.0.0.2 (RID 2.2.2.2)' : '198.51.100.1 (R2: 2.2.2.2)',
+          ridNum: isR1 ? 2000002 : 2002002
+        };
+
+        const rawSteps = [
+          {
+            num: 1,
+            name: 'Högst Weight',
+            hint: 'Cisco-specifikt · Lokalt på ' + routerId,
+            valA: String(routeA.weight) + (isR1 ? '' : ' (iBGP)'),
+            valB: String(routeB.weight) + (isR1 ? ' (iBGP)' : ''),
+            compare: () => routeA.weight === routeB.weight ? 0 : (routeA.weight > routeB.weight ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Högst Weight (${routeA.weight} > ${routeB.weight})`
+              : `Väg B vinner på Högst Weight (${routeB.weight} > ${routeA.weight})`
+          },
+          {
+            num: 2,
+            name: 'Högst Local Preference',
+            hint: 'Delas i hela AS 65001 via iBGP',
+            valA: String(routeA.localPref),
+            valB: String(routeB.localPref),
+            compare: () => routeA.localPref === routeB.localPref ? 0 : (routeA.localPref > routeB.localPref ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Högst Local Preference (${routeA.localPref} > ${routeB.localPref})`
+              : `Väg B vinner på Högst Local Preference (${routeB.localPref} > ${routeA.localPref})`
+          },
+          {
+            num: 3,
+            name: 'Kortast AS-Path',
+            hint: 'Färst antal AS-hopp vinner',
+            valA: `${routeA.asLen} hopp (${routeA.asPath.join(' ')})`,
+            valB: `${routeB.asLen} hopp (${routeB.asPath.join(' ')})`,
+            compare: () => routeA.asLen === routeB.asLen ? 0 : (routeA.asLen < routeB.asLen ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Kortast AS-Path (${routeA.asLen} < ${routeB.asLen} hopp)`
+              : `Väg B vinner på Kortast AS-Path (${routeB.asLen} < ${routeA.asLen} hopp)`
+          },
+          {
+            num: 4,
+            name: 'Lägst Origin Code',
+            hint: 'i (IGP) < e (EGP) < ? (Incomplete)',
+            valA: ORIGIN_LABEL[routeA.origin],
+            valB: ORIGIN_LABEL[routeB.origin],
+            compare: () => routeA.originRank === routeB.originRank ? 0 : (routeA.originRank < routeB.originRank ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Lägst Origin (${routeA.origin} före ${routeB.origin})`
+              : `Väg B vinner på Lägst Origin (${routeB.origin} före ${routeA.origin})`
+          },
+          {
+            num: 5,
+            name: 'Lägst MED (Metric)',
+            hint: 'Lägst värde vinner (always-compare-med)',
+            valA: String(routeA.med),
+            valB: String(routeB.med),
+            compare: () => routeA.med === routeB.med ? 0 : (routeA.med < routeB.med ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Lägst MED (${routeA.med} < ${routeB.med})`
+              : `Väg B vinner på Lägst MED (${routeB.med} < ${routeA.med})`
+          },
+          {
+            num: 6,
+            name: 'eBGP före iBGP',
+            hint: 'Direkt eBGP-granne föredras på ' + routerId,
+            valA: routeA.type,
+            valB: routeB.type,
+            compare: () => routeA.typeRank === routeB.typeRank ? 0 : (routeA.typeRank < routeB.typeRank ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på eBGP före iBGP (R1 går direkt till ISP 1)`
+              : `Väg B vinner på eBGP före iBGP (R2 går direkt till ISP 2)`
+          },
+          {
+            num: 7,
+            name: 'Lägst BGP Router-ID / Neighbor IP',
+            hint: 'Sista utvägen vid totalt oavgjort',
+            valA: '1.1.1.1 / 192.0.2.1',
+            valB: '2.2.2.2 / 198.51.100.1',
+            compare: () => -1,
+            winText: () => 'Väg A vinner på Lägst Router-ID (1.1.1.1 < 2.2.2.2)'
+          }
+        ];
+
+        return finalizeLadder(rawSteps, routeA, routeB);
+      }
+
+      /**
+       * Evaluates the Enterprise-wide (AS 65001) perspective comparing Väg A (R1/ISP 1) vs Väg B (R2/ISP 2).
+       */
+      function evaluateEnterprise(r1Eval, r2Eval) {
+        const asPathA = buildInboundAsPathA();
+        const asPathB = buildInboundAsPathB();
+
+        const r1Weight = state.pathA.weight;
+        const r2Weight = state.pathB.weight;
+        const weightDiffers = r1Weight !== r2Weight;
+        const splitDecision = r1Eval.winner !== r2Eval.winner;
+
+        const rawSteps = [
+          {
+            num: 1,
+            name: 'Högst Weight',
+            hint: 'Lokalt per router · Sprids EJ via iBGP',
+            valA: `R1: ${r1Weight}`,
+            valB: `R2: ${r2Weight}`,
+            isLocalSplit: weightDiffers && splitDecision,
+            compare: () => {
+              // If Weight does not unify AS 65001, it only affects its local router.
+              // If both routers still agree because of Weight (impossible unless both agreed anyway), treat as tie for AS-wide propagation
+              if (weightDiffers) return 0;
+              return 0;
+            },
+            customTieLabel: weightDiffers
+              ? `LOKALT (R1:${r1Weight} / R2:${r2Weight}) → Sprids ej i AS 65001 ↓`
+              : `LIKA (${r1Weight} vs ${r2Weight}) → Gå till nästa steg ↓`,
+            winText: () => ''
+          },
+          {
+            num: 2,
+            name: 'Högst Local Preference',
+            hint: 'Delas i hela AS 65001 via iBGP',
+            valA: String(state.pathA.localPref),
+            valB: String(state.pathB.localPref),
+            compare: () => state.pathA.localPref === state.pathB.localPref ? 0 : (state.pathA.localPref > state.pathB.localPref ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner i hela AS 65001 på Högst Local Preference (${state.pathA.localPref} > ${state.pathB.localPref})`
+              : `Väg B vinner i hela AS 65001 på Högst Local Preference (${state.pathB.localPref} > ${state.pathA.localPref})`
+          },
+          {
+            num: 3,
+            name: 'Kortast AS-Path',
+            hint: 'Färst antal AS-hopp vinner',
+            valA: `${asPathA.length} hopp (${asPathA.join(' ')})`,
+            valB: `${asPathB.length} hopp (${asPathB.join(' ')})`,
+            compare: () => asPathA.length === asPathB.length ? 0 : (asPathA.length < asPathB.length ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Kortast AS-Path (${asPathA.length} < ${asPathB.length} hopp)`
+              : `Väg B vinner på Kortast AS-Path (${asPathB.length} < ${asPathA.length} hopp)`
+          },
+          {
+            num: 4,
+            name: 'Lägst Origin Code',
+            hint: 'i (IGP) < e (EGP) < ? (Incomplete)',
+            valA: ORIGIN_LABEL[state.pathA.origin],
+            valB: ORIGIN_LABEL[state.pathB.origin],
+            compare: () => ORIGIN_RANK[state.pathA.origin] === ORIGIN_RANK[state.pathB.origin] ? 0 : (ORIGIN_RANK[state.pathA.origin] < ORIGIN_RANK[state.pathB.origin] ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Lägst Origin (${state.pathA.origin} före ${state.pathB.origin})`
+              : `Väg B vinner på Lägst Origin (${state.pathB.origin} före ${state.pathA.origin})`
+          },
+          {
+            num: 5,
+            name: 'Lägst MED (Metric)',
+            hint: 'Lägst värde vinner (always-compare-med)',
+            valA: String(state.pathA.med),
+            valB: String(state.pathB.med),
+            compare: () => state.pathA.med === state.pathB.med ? 0 : (state.pathA.med < state.pathB.med ? -1 : 1),
+            winText: (w) => w === 'A'
+              ? `Väg A vinner på Lägst MED (${state.pathA.med} < ${state.pathB.med})`
+              : `Väg B vinner på Lägst MED (${state.pathB.med} < ${state.pathA.med})`
+          },
+          {
+            num: 6,
+            name: 'eBGP före iBGP',
+            hint: 'Både R1 och R2 har var sin eBGP-länk',
+            valA: 'eBGP (R1→ISP1)',
+            valB: 'eBGP (R2→ISP2)',
+            compare: () => 0,
+            customTieLabel: 'LIKA (eBGP vs eBGP · Hot-Potato per router) → Gå till nästa steg ↓',
+            winText: () => ''
+          },
+          {
+            num: 7,
+            name: 'Lägst BGP Router-ID / Neighbor IP',
+            hint: 'Lägst Router-ID / Grann-IP vinner',
+            valA: '1.1.1.1 / 192.0.2.1',
+            valB: '2.2.2.2 / 198.51.100.1',
+            compare: () => -1,
+            winText: () => 'Väg A vinner på Lägst Router-ID (1.1.1.1 < 2.2.2.2) & Peer IP (192.0.2.1 < 198.51.100.1)'
+          }
+        ];
+
+        const result = finalizeLadder(rawSteps, null, null);
+        result.splitDecision = splitDecision;
+        result.r1Winner = r1Eval.winner;
+        result.r2Winner = r2Eval.winner;
+        return result;
+      }
+
+      function finalizeLadder(rawSteps, routeA, routeB) {
+        let decidedStep = null;
+        let winner = 'A';
+        let winReason = '';
+
+        const steps = rawSteps.map((s) => {
+          if (decidedStep !== null) {
+            return {
+              ...s,
+              status: 'ignored',
+              decidedIn: decidedStep
+            };
+          }
+          const cmp = s.compare();
+          if (cmp === 0) {
+            return {
+              ...s,
+              status: 'tied',
+              tieLabel: s.customTieLabel || `LIKA (${s.valA} vs ${s.valB}) → Gå till nästa steg ↓`
+            };
+          }
+          decidedStep = s.num;
+          winner = cmp < 0 ? 'A' : 'B';
+          winReason = s.winText(winner);
+          return {
+            ...s,
+            status: 'winner',
+            winner,
+            winReason
+          };
+        });
+
+        return {
+          steps,
+          decidedStep,
+          winner,
+          winReason,
+          routeA,
+          routeB
+        };
+      }
+
+      // ============================================================
+      // 3. UI RENDERING
+      // ============================================================
+      function updateAll() {
+        const r1Eval = evaluateRouter('R1');
+        const r2Eval = evaluateRouter('R2');
+        const entEval = evaluateEnterprise(r1Eval, r2Eval);
+        const retEval = evaluateReturnPath();
+
+        const activeEval = state.perspective === 'R1'
+          ? r1Eval
+          : (state.perspective === 'R2' ? r2Eval : entEval);
+
+        renderPerspectiveButtons();
+        renderScenarioButtons();
+        renderControlValues(retEval);
+        renderTopologySVG(r1Eval, r2Eval, entEval, retEval);
+        renderLadder(activeEval, r1Eval, r2Eval);
+        renderCLI(r1Eval, r2Eval);
+      }
+
+      function renderPerspectiveButtons() {
+        document.querySelectorAll('.persp-btn').forEach((btn) => {
+          const isActive = btn.dataset.perspective === state.perspective;
+          btn.className = 'persp-btn px-2.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ' + (
+            isActive
+              ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+          );
+        });
+      }
+
+      function renderScenarioButtons() {
+        document.querySelectorAll('.scenario-btn').forEach((btn) => {
+          const num = Number(btn.dataset.scenario);
+          const isActive = state.activeScenario === num;
+          btn.className = 'scenario-btn text-left px-3 py-2.5 rounded-lg border text-xs font-medium transition-colors ' + (
+            isActive
+              ? 'border-sky-600 dark:border-sky-400 bg-sky-50 dark:bg-sky-950/60 text-sky-900 dark:text-sky-200 font-semibold'
+              : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 hover:border-sky-500 dark:hover:border-sky-400 text-slate-800 dark:text-slate-100'
+          );
+        });
+      }
+
+      function renderControlValues(retEval) {
+        const asA = buildInboundAsPathA();
+        const asB = buildInboundAsPathB();
+        const outA = retEval.pathA;
+        const outB = retEval.pathB;
+
+        // Sliders & Selects
+        document.getElementById('slider-weight-a').value = state.pathA.weight;
+        document.getElementById('val-weight-a').textContent = state.pathA.weight;
+        document.getElementById('slider-lp-a').value = state.pathA.localPref;
+        document.getElementById('val-lp-a').textContent = state.pathA.localPref;
+        document.getElementById('select-origin-a').value = state.pathA.origin;
+        document.getElementById('slider-med-a').value = state.pathA.med;
+        document.getElementById('val-med-a').textContent = state.pathA.med;
+
+        document.getElementById('slider-weight-b').value = state.pathB.weight;
+        document.getElementById('val-weight-b').textContent = state.pathB.weight;
+        document.getElementById('slider-lp-b').value = state.pathB.localPref;
+        document.getElementById('val-lp-b').textContent = state.pathB.localPref;
+        document.getElementById('select-origin-b').value = state.pathB.origin;
+        document.getElementById('slider-med-b').value = state.pathB.med;
+        document.getElementById('val-med-b').textContent = state.pathB.med;
+
+        // Prepending displays
+        document.getElementById('val-prepend-in-a').textContent = `${asA.join(' ')} (${asA.length})`;
+        document.getElementById('val-prepend-in-b').textContent = `${asB.join(' ')} (${asB.length})`;
+        document.getElementById('val-prepend-out-a').textContent = `${outA.join(' ')} (${outA.length})`;
+        document.getElementById('val-prepend-out-b').textContent = `${outB.join(' ')} (${outB.length})`;
+
+        document.getElementById('ctrl-path-a-summary').textContent = `AS-Path: ${asA.join(' ')}`;
+        document.getElementById('ctrl-path-b-summary').textContent = `AS-Path: ${asB.join(' ')}`;
+
+        // AS 300 Toggle text
+        document.getElementById('as300-toggle-text').textContent = state.useTransit300
+          ? 'ISP 2 väg: Via Transit AS 300 (200 300 400)'
+          : 'ISP 2 väg: Direkt till AS 400 (200 400)';
+
+        document.getElementById('return-path-summary-pill').textContent =
+          `AS 400 retur: ${outA.join(' ')} (${outA.length}) vs ${outB.join(' ')} (${outB.length}) → ${retEval.winner === 'A' ? 'Väg A (ISP 1)' : 'Väg B (ISP 2)'}`;
+      }
+
+      function renderTopologySVG(r1Eval, r2Eval, entEval, retEval) {
+        const asA = buildInboundAsPathA();
+        const asB = buildInboundAsPathB();
+
+        // Update SVG text labels
+        document.getElementById('svg-path-a-badge').textContent = `AS-Path: ${asA.join(' ')} (${asA.length})`;
+        document.getElementById('svg-path-b-badge').textContent = `AS-Path: ${asB.join(' ')} (${asB.length})`;
+        document.getElementById('svg-r1-attrs').textContent = `W:${state.pathA.weight} LP:${state.pathA.localPref}`;
+        document.getElementById('svg-r2-attrs').textContent = `W:${state.pathB.weight} LP:${state.pathB.localPref}`;
+        document.getElementById('svg-isp1-med').textContent = `MED:${state.pathA.med} · Orig:${state.pathA.origin}`;
+        document.getElementById('svg-isp2-med').textContent = `MED:${state.pathB.med} · Orig:${state.pathB.origin}`;
+
+        // Toggle AS 300 visuals
+        const as300Zone = document.getElementById('svg-as300-zone');
+        const nodeAs300 = document.getElementById('node-as300');
+        const linkIsp2As300 = document.getElementById('link-isp2-as300');
+        const linkAs300As400 = document.getElementById('link-as300-as400');
+        const linkIsp2Direct = document.getElementById('link-isp2-direct');
+        const directBg = document.getElementById('svg-direct-label-bg');
+        const directText = document.getElementById('svg-direct-label-text');
+
+        if (state.useTransit300) {
+          as300Zone.style.opacity = '1';
+          nodeAs300.style.opacity = '1';
+          linkIsp2As300.style.display = 'inline';
+          linkAs300As400.style.display = 'inline';
+          linkIsp2Direct.style.display = 'none';
+          document.getElementById('link-isp2-direct-halo').style.display = 'none';
+          directBg.classList.add('hidden');
+          directText.classList.add('hidden');
+        } else {
+          as300Zone.style.opacity = '0.22';
+          nodeAs300.style.opacity = '0.22';
+          linkIsp2As300.style.display = 'none';
+          document.getElementById('link-isp2-as300-halo').style.display = 'none';
+          linkAs300As400.style.display = 'none';
+          document.getElementById('link-as300-as400-halo').style.display = 'none';
+          linkIsp2Direct.style.display = 'inline';
+          document.getElementById('link-isp2-direct-halo').style.display = 'inline';
+          directBg.classList.remove('hidden');
+          directText.classList.remove('hidden');
+        }
+
+        // Perspective focus rings on R1 / R2 / AS 65001
+        const r1Ring = document.getElementById('node-r1-ring');
+        const r2Ring = document.getElementById('node-r2-ring');
+        const as65001Box = document.getElementById('as65001-box');
+        r1Ring.setAttribute('opacity', state.perspective === 'R1' ? '1' : '0');
+        r2Ring.setAttribute('opacity', state.perspective === 'R2' ? '1' : '0');
+        as65001Box.setAttribute('stroke-width', state.perspective === 'enterprise' ? '2.5' : '1.5');
+
+        // Determine which physical segments are active/winning in current perspective
+        let winA = false;
+        let winB = false;
+        let useIbgp = false;
+        let ibgpNote = 'Delar Local Pref';
+
+        if (state.perspective === 'R1') {
+          if (r1Eval.winner === 'A') {
+            winA = true;
+            ibgpNote = 'R1 går direkt eBGP';
+          } else {
+            winB = true;
+            useIbgp = true;
+            ibgpNote = 'R1 → R2 via iBGP!';
+          }
+        } else if (state.perspective === 'R2') {
+          if (r2Eval.winner === 'B') {
+            winB = true;
+            ibgpNote = 'R2 går direkt eBGP';
+          } else {
+            winA = true;
+            useIbgp = true;
+            ibgpNote = 'R2 → R1 via iBGP!';
+          }
+        } else {
+          // Enterprise view
+          if (r1Eval.winner === 'A' && r2Eval.winner === 'A') {
+            winA = true;
+            useIbgp = true;
+            ibgpNote = 'R2 → R1 via iBGP';
+          } else if (r1Eval.winner === 'B' && r2Eval.winner === 'B') {
+            winB = true;
+            useIbgp = true;
+            ibgpNote = 'R1 → R2 via iBGP';
+          } else {
+            // Split decision: R1 picks A, R2 picks B (or vice versa)
+            winA = true;
+            winB = true;
+            useIbgp = false;
+            ibgpNote = 'Delat val (R1≠R2)';
+          }
+        }
+
+        document.getElementById('svg-ibgp-status').textContent = ibgpNote;
+
+        // Helper to set high-contrast physical SVG stroke without buggy filters
+        function setLinkStyle(id, isActive, colorVar) {
+          const line = document.getElementById(id);
+          const halo = document.getElementById(id + '-halo');
+          if (!line) return;
+          if (isActive) {
+            line.setAttribute('stroke', `var(${colorVar})`);
+            line.setAttribute('stroke-width', '5');
+            if (halo) {
+              halo.style.display = line.style.display === 'none' ? 'none' : 'inline';
+              halo.setAttribute('opacity', '0.55');
+            }
+          } else {
+            line.setAttribute('stroke', 'var(--svg-link-base)');
+            line.setAttribute('stroke-width', '3.5');
+            if (halo) halo.setAttribute('opacity', '0');
+          }
+        }
+
+        const isSplit = state.perspective === 'enterprise' && r1Eval.winner !== r2Eval.winner;
+        const colorA = isSplit ? '--svg-path-a' : '--svg-win-stroke';
+        const colorB = isSplit ? '--svg-path-b' : '--svg-win-stroke';
+
+        setLinkStyle('link-r1-isp1', winA, colorA);
+        setLinkStyle('link-isp1-as400', winA, colorA);
+        setLinkStyle('link-r2-isp2', winB, colorB);
+
+        if (state.useTransit300) {
+          setLinkStyle('link-isp2-as300', winB, colorB);
+          setLinkStyle('link-as300-as400', winB, colorB);
+        } else {
+          setLinkStyle('link-isp2-direct', winB, colorB);
+        }
+
+        // iBGP link highlight
+        const ibgpLine = document.getElementById('link-ibgp');
+        const ibgpHalo = document.getElementById('link-ibgp-halo');
+        if (useIbgp) {
+          ibgpLine.setAttribute('stroke', 'var(--svg-win-stroke)');
+          ibgpLine.setAttribute('stroke-width', '4.5');
+          ibgpHalo.setAttribute('opacity', '0.5');
+        } else {
+          ibgpLine.setAttribute('stroke', 'var(--svg-link-ibgp)');
+          ibgpLine.setAttribute('stroke-width', '3');
+          ibgpHalo.setAttribute('opacity', '0');
+        }
+
+        // Return path dashed violet overlay (offset slightly by +12px so it never hides the outbound green line)
+        const retOverlay = document.getElementById('link-return-overlay');
+        if (retEval.winner === 'A') {
+          retOverlay.setAttribute('d', 'M 794 242 L 660 165 L 492 165 L 260 165');
+          document.getElementById('svg-return-winner-label').textContent = `Via ISP 1 (Längd ${retEval.pathA.length})`;
+        } else {
+          retOverlay.setAttribute('d', 'M 794 294 L 716 392 L 449 392 L 260 392');
+          document.getElementById('svg-return-winner-label').textContent = `Via ISP 2 (Längd ${retEval.pathB.length})`;
+        }
+
+        // Symmetry status indicator
+        const outWinner = state.perspective === 'R1'
+          ? r1Eval.winner
+          : (state.perspective === 'R2' ? r2Eval.winner : entEval.winner);
+        const symEl = document.getElementById('symmetry-indicator');
+
+        if (isSplit) {
+          symEl.textContent = `Delat utgående val (R1→ISP 1, R2→ISP 2) · Retur via ${retEval.winner === 'A' ? 'ISP 1' : 'ISP 2'}`;
+          symEl.className = 'font-mono font-semibold text-amber-700 dark:text-amber-400';
+        } else if (outWinner === retEval.winner) {
+          const ispName = outWinner === 'A' ? 'ISP 1' : 'ISP 2';
+          symEl.textContent = `Symmetrisk routing (${ispName} ut & in)`;
+          symEl.className = 'font-mono font-semibold text-emerald-700 dark:text-emerald-400';
+        } else {
+          const outIsp = outWinner === 'A' ? 'ISP 1' : 'ISP 2';
+          const retIsp = retEval.winner === 'A' ? 'ISP 1' : 'ISP 2';
+          symEl.textContent = `Asymmetrisk routing (Ut: ${outIsp} · Retur: ${retIsp})`;
+          symEl.className = 'font-mono font-semibold text-violet-700 dark:text-violet-400';
+        }
+      }
+
+      function renderLadder(activeEval, r1Eval, r2Eval) {
+        const subtitleEl = document.getElementById('judge-perspective-subtitle');
+        const splitBanner = document.getElementById('split-decision-banner');
+        const splitDetail = document.getElementById('split-decision-detail');
+        const winTitle = document.getElementById('judge-winner-title');
+        const winStep = document.getElementById('judge-winner-step');
+        const winReason = document.getElementById('judge-winner-reason');
+
+        if (state.perspective === 'R1') {
+          subtitleEl.textContent = 'Utvärderar uppifrån och ner ur R1:s perspektiv (1.1.1.1 · eBGP till ISP 1, iBGP till R2).';
+        } else if (state.perspective === 'R2') {
+          subtitleEl.textContent = 'Utvärderar uppifrån och ner ur R2:s perspektiv (2.2.2.2 · eBGP till ISP 2, iBGP till R1).';
+        } else {
+          subtitleEl.textContent = 'Utvärderar delade attribut ur AS 65001:s gemensamma perspektiv (Väg A vs Väg B).';
+        }
+
+        // Split decision banner (when R1 and R2 disagree)
+        if (r1Eval.winner !== r2Eval.winner) {
+          splitBanner.classList.remove('hidden');
+          const r1Path = r1Eval.winner === 'A' ? 'Väg A (ISP 1)' : 'Väg B (ISP 2)';
+          const r2Path = r2Eval.winner === 'A' ? 'Väg A (ISP 1)' : 'Väg B (ISP 2)';
+          splitDetail.textContent = `R1 väljer ${r1Path} (Steg ${r1Eval.decidedStep}) medan R2 väljer ${r2Path} (Steg ${r2Eval.decidedStep}). Klicka på "R1" respektive "R2" ovan för att se exakt varför!`;
+        } else {
+          splitBanner.classList.add('hidden');
+        }
+
+        const winPathName = activeEval.winner === 'A' ? 'Väg A (via R1 / ISP 1)' : 'Väg B (via R2 / ISP 2)';
+        winTitle.textContent = `Vinnare: ${winPathName}`;
+        winStep.textContent = `Avgjort i Steg ${activeEval.decidedStep}`;
+        winReason.textContent = activeEval.winReason;
+
+        const container = document.getElementById('bgp-ladder-container');
+        container.innerHTML = activeEval.steps.map((step) => {
+          if (step.status === 'winner') {
+            return `
+              <div class="rounded-lg border border-emerald-500 dark:border-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 p-3 ring-1 ring-emerald-500/30 transition-all">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-md bg-emerald-600 text-white font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">${step.num}</span>
+                    <div>
+                      <div class="text-xs sm:text-sm font-bold text-emerald-950 dark:text-emerald-200">${step.name}</div>
+                      <div class="text-[11px] text-emerald-800/80 dark:text-emerald-300/80">${step.hint}</div>
+                    </div>
+                  </div>
+                  <svg class="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                  </svg>
+                </div>
+                <div class="mt-2 grid grid-cols-2 gap-2 text-[11px] font-mono tabular-nums">
+                  <div class="rounded px-2 py-1 ${step.winner === 'A' ? 'bg-emerald-600 text-white font-bold' : 'bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400'}">
+                    A: ${escapeHtml(step.valA)}
+                  </div>
+                  <div class="rounded px-2 py-1 ${step.winner === 'B' ? 'bg-emerald-600 text-white font-bold' : 'bg-white/80 dark:bg-slate-900/70 text-slate-600 dark:text-slate-400'}">
+                    B: ${escapeHtml(step.valB)}
+                  </div>
+                </div>
+                <div class="mt-2 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  AVGÖRANDE STEG! ${escapeHtml(step.winReason)}!
+                </div>
+              </div>
+            `;
+          }
+
+          if (step.status === 'tied') {
+            return `
+              <div class="rounded-lg border border-amber-300/80 dark:border-amber-800/70 bg-amber-50/50 dark:bg-amber-950/20 px-3 py-2.5 transition-all">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-800 dark:text-amber-300 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">${step.num}</span>
+                    <span class="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">${step.name}</span>
+                  </div>
+                  <span class="text-[11px] font-mono font-semibold text-amber-800 dark:text-amber-300 shrink-0">${escapeHtml(step.tieLabel)}</span>
+                </div>
+              </div>
+            `;
+          }
+
+          // Ignored step (below deciding step)
+          return `
+            <div class="rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 opacity-55 transition-all">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-xs font-bold inline-flex items-center justify-center shrink-0">${step.num}</span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 truncate">${step.name}</span>
+                </div>
+                <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0">Ignoreras (Redan avgjort i Steg ${step.decidedIn})</span>
+              </div>
+              <div class="mt-1 pl-7 text-[10.5px] font-mono text-slate-400 dark:text-slate-500 tabular-nums">
+                A: ${escapeHtml(step.valA)} · B: ${escapeHtml(step.valB)}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ============================================================
+      // 4. REALISTIC CISCO IOS CLI GENERATOR
+      // ============================================================
+      function renderCLI(r1Eval, r2Eval) {
+        // Update router & tab button styles
+        document.querySelectorAll('.cli-router-btn').forEach((btn) => {
+          const active = btn.dataset.cliRouter === state.cliRouter;
+          btn.className = 'cli-router-btn px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ' + (
+            active ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-white'
+          );
+        });
+        document.querySelectorAll('.cli-tab-btn').forEach((btn) => {
+          const active = btn.dataset.cliTab === state.cliTab;
+          btn.className = 'cli-tab-btn px-3 py-1.5 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ' + (
+            active ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+          );
+        });
+
+        const evalObj = state.cliRouter === 'R1' ? r1Eval : r2Eval;
+        const outputEl = document.getElementById('cli-output');
+
+        if (state.cliTab === 'bgp') {
+          outputEl.innerHTML = buildShowIpBgpHtml(state.cliRouter, evalObj);
+        } else {
+          outputEl.innerHTML = buildRunningConfigHtml(state.cliRouter);
+        }
+      }
+
+      function padRight(str, len) {
+        const s = String(str);
+        return s.length >= len ? s : s + ' '.repeat(len - s.length);
+      }
+
+      function padLeft(str, len) {
+        const s = String(str);
+        return s.length >= len ? s : ' '.repeat(len - s.length) + s;
+      }
+
+      function buildShowIpBgpHtml(routerName, ev) {
+        const rid = routerName === 'R1' ? '1.1.1.1' : '2.2.2.2';
+        const rA = ev.routeA;
+        const rB = ev.routeB;
+
+        const isAWin = ev.winner === 'A';
+        const isBWin = ev.winner === 'B';
+
+        const codeA = (isAWin ? '*>' : '* ') + (rA.type === 'iBGP' ? 'i' : ' ');
+        const codeB = (isBWin ? '*>' : '* ') + (rB.type === 'iBGP' ? 'i' : ' ');
+
+        const lineA = `${codeA} ${padRight('8.8.8.0/24', 16)} ${padRight(rA.nextHop, 16)} ${padLeft(rA.med, 6)} ${padLeft(rA.localPref, 6)} ${padLeft(rA.weight, 6)} ${rA.asPath.join(' ')} ${rA.origin}`;
+        const lineB = `${codeB} ${padRight('', 16)} ${padRight(rB.nextHop, 16)} ${padLeft(rB.med, 6)} ${padLeft(rB.localPref, 6)} ${padLeft(rB.weight, 6)} ${rB.asPath.join(' ')} ${rB.origin}`;
+        const lineLocal = `*>  ${padRight('10.10.10.0/24', 16)} ${padRight('0.0.0.0', 16)} ${padLeft('0', 6)} ${padLeft('', 6)} ${padLeft('32768', 6)} i`;
+
+        const spanA = isAWin
+          ? `<span class="text-emerald-400 font-bold">${escapeHtml(lineA)}</span>`
+          : `<span class="text-slate-400">${escapeHtml(lineA)}</span>`;
+        const spanB = isBWin
+          ? `<span class="text-emerald-400 font-bold">${escapeHtml(lineB)}</span>`
+          : `<span class="text-slate-400">${escapeHtml(lineB)}</span>`;
+
+        const bestLabel = isAWin ? 'Väg A (Next-Hop ' + rA.nextHop + ')' : 'Väg B (Next-Hop ' + rB.nextHop + ')';
+
+        return `<span class="text-sky-400 font-semibold">${routerName}# show ip bgp</span>
+BGP table version is 24, local router ID is ${rid}
+Status codes: s suppressed, d damped, h history, * valid, &gt; best, i - internal,
+              r RIB-failure, S Stale, m multipath, b backup-path, f RT-Filter
+Origin codes: i - IGP, e - EGP, ? - incomplete
+
+    Network          Next Hop         Metric LocPrf Weight Path
+${spanA}
+${spanB}
+<span class="text-slate-300">${escapeHtml(lineLocal)}</span>
+
+<span class="text-slate-500">! Sammanfattning (show ip bgp 8.8.8.0/24):</span>
+<span class="text-emerald-400">  Bästa väg (*&gt;) på ${routerName}: ${escapeHtml(bestLabel)}</span>
+<span class="text-amber-300">  Orsak (Steg ${ev.decidedStep}): ${escapeHtml(ev.winReason)}</span>`;
+      }
+
+      function buildRunningConfigHtml(routerName) {
+        const isR1 = routerName === 'R1';
+        const rid = isR1 ? '1.1.1.1' : '2.2.2.2';
+        const ibgpPeer = isR1 ? '10.0.0.2' : '10.0.0.1';
+        const ebgpPeer = isR1 ? '192.0.2.1' : '198.51.100.1';
+        const remoteAs = isR1 ? '100' : '200';
+        const ispTag = isR1 ? 'ISP1' : 'ISP2';
+        const cfg = isR1 ? state.pathA : state.pathB;
+
+        const hasInRm = cfg.weight !== 0 || cfg.localPref !== 100 || cfg.origin !== 'i';
+        const hasOutRm = cfg.prependOut > 0;
+
+        let lines = [];
+        lines.push(`${routerName}# show running-config | section router bgp|route-map`);
+        lines.push(`!`);
+        lines.push(`router bgp 65001`);
+        lines.push(` bgp router-id ${rid}`);
+        lines.push(` bgp log-neighbor-changes`);
+        lines.push(` bgp always-compare-med`);
+        lines.push(` network 10.10.10.0 mask 255.255.255.0`);
+        lines.push(` !`);
+        lines.push(` ! iBGP-granne inom AS 65001`);
+        lines.push(` neighbor ${ibgpPeer} remote-as 65001`);
+        lines.push(` neighbor ${ibgpPeer} update-source Loopback0`);
+        lines.push(` neighbor ${ibgpPeer} next-hop-self`);
+        lines.push(` !`);
+        lines.push(` ! eBGP-granne mot ${ispTag} (AS ${remoteAs})`);
+        lines.push(` neighbor ${ebgpPeer} remote-as ${remoteAs}`);
+        if (hasInRm) {
+          lines.push(` neighbor ${ebgpPeer} route-map RM_${ispTag}_IN in`);
+        }
+        if (hasOutRm) {
+          lines.push(` neighbor ${ebgpPeer} route-map RM_${ispTag}_OUT out`);
+        }
+        lines.push(`!`);
+
+        if (hasInRm) {
+          lines.push(`! Inkommande Route-Map (styr utgående trafik mot 8.8.8.0/24)`);
+          lines.push(`route-map RM_${ispTag}_IN permit 10`);
+          if (cfg.weight !== 0) {
+            lines.push(` set weight ${cfg.weight}              ! Lokalt endast på ${routerName}`);
+          }
+          if (cfg.localPref !== 100) {
+            lines.push(` set local-preference ${cfg.localPref}   ! Sprids till ${isR1 ? 'R2' : 'R1'} via iBGP`);
+          }
+          if (cfg.origin !== 'i') {
+            const origCmd = cfg.origin === 'e' ? 'egp 400' : 'incomplete';
+            lines.push(` set origin ${origCmd}`);
+          }
+          lines.push(`!`);
+        } else {
+          lines.push(`! Ingen inkommande route-map aktiv (Standard: Weight 0, LocPrf 100, Origin i)`);
+          lines.push(`!`);
+        }
+
+        if (hasOutRm) {
+          const prepStr = Array(cfg.prependOut).fill('65001').join(' ');
+          lines.push(`! Utgående Route-Map (styr inkommande returtrafik till 10.10.10.0/24)`);
+          lines.push(`route-map RM_${ispTag}_OUT permit 10`);
+          lines.push(` set as-path prepend ${prepStr}`);
+          lines.push(`!`);
+        } else {
+          lines.push(`! Ingen utgående AS-Path Prepending konfigurerad på ${routerName} mot ${ispTag}`);
+          lines.push(`!`);
+        }
+
+        // Note about ISP-side attributes (MED & Inbound Prepending)
+        if (cfg.med > 0 || cfg.prependIn > 0) {
+          lines.push(`! --- Annonserat från ${ispTag} (AS ${remoteAs}) mot ${routerName} ---`);
+          if (cfg.med > 0) {
+            lines.push(`!   ${ispTag}: set metric ${cfg.med} (MED)`);
+          }
+          if (cfg.prependIn > 0) {
+            const ispPrep = Array(cfg.prependIn).fill(remoteAs).join(' ');
+            lines.push(`!   ${ispTag}: set as-path prepend ${ispPrep}`);
+          }
+        }
+
+        return lines.map((line) => {
+          const esc = escapeHtml(line);
+          if (line.startsWith(routerName + '#')) return `<span class="text-sky-400 font-semibold">${esc}</span>`;
+          if (line.trim().startsWith('!')) return `<span class="text-slate-500">${esc}</span>`;
+          if (line.includes('set weight') || line.includes('set local-preference') || line.includes('set as-path') || line.includes('set origin')) {
+            return `<span class="text-emerald-400 font-semibold">${esc}</span>`;
+          }
+          if (line.includes('route-map')) return `<span class="text-amber-300">${esc}</span>`;
+          return `<span class="text-slate-200">${esc}</span>`;
+        }).join('\n');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // ============================================================
+      // 5. SLOW ANIMATIONS (~2.4 SECONDS PER HOP)
+      // ============================================================
+      const NODES = {
+        LAN:   { x: 88,  y: 255 },
+        R1:    { x: 224, y: 152 },
+        R2:    { x: 224, y: 378 },
+        ISP1:  { x: 492, y: 152 },
+        ISP2:  { x: 449, y: 378 },
+        AS300: { x: 627, y: 378 },
+        AS400: { x: 866, y: 257 }
+      };
+
+      function clearAnimLayer() {
+        const layer = document.getElementById('svg-anim-layer');
+        while (layer.firstChild) layer.removeChild(layer.firstChild);
+      }
+
+      function setNarration(text) {
+        document.getElementById('anim-narration-text').textContent = text;
+      }
+
+      function setAnimRunning(running) {
+        animController.running = running;
+        document.getElementById('btn-anim-stop').classList.toggle('hidden', !running);
+        document.getElementById('btn-anim-update').disabled = running;
+        document.getElementById('btn-anim-traffic').disabled = running;
+        document.getElementById('btn-anim-update').classList.toggle('opacity-60', running);
+        document.getElementById('btn-anim-traffic').classList.toggle('opacity-60', running);
+      }
+
+      function stopAnimation() {
+        animController.cancelToken++;
+        setAnimRunning(false);
+        clearAnimLayer();
+        setNarration('Animering stoppad. Klicka på en animeringsknapp eller justera BGP-attributen.');
+      }
+
+      function createSvgEl(tag, attrs) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, String(v));
+        }
+        return el;
+      }
+
+      function createPacketBadge(title, subtitle, fillColor, strokeColor) {
+        const g = createSvgEl('g', {});
+        const w = Math.max(118, Math.max(title.length, subtitle.length) * 6.8 + 18);
+        const h = 36;
+        const rect = createSvgEl('rect', {
+          x: -w / 2,
+          y: -h / 2,
+          width: w,
+          height: h,
+          rx: 7,
+          fill: fillColor,
+          stroke: strokeColor,
+          'stroke-width': 2
+        });
+        const t1 = createSvgEl('text', {
+          x: 0,
+          y: -3,
+          'text-anchor': 'middle',
+          'font-size': 10,
+          'font-weight': 700,
+          'font-family': 'JetBrains Mono, monospace',
+          fill: '#FFFFFF'
+        });
+        t1.textContent = title;
+
+        const t2 = createSvgEl('text', {
+          x: 0,
+          y: 11,
+          'text-anchor': 'middle',
+          'font-size': 9.5,
+          'font-weight': 600,
+          'font-family': 'JetBrains Mono, monospace',
+          fill: '#F1F5F9'
+        });
+        t2.textContent = subtitle;
+
+        g.appendChild(rect);
+        g.appendChild(t1);
+        g.appendChild(t2);
+        return g;
+      }
+
+      function animateHop(packetEl, fromPt, toPt, durationMs, token) {
+        return new Promise((resolve) => {
+          const start = performance.now();
+          function frame(now) {
+            if (token !== animController.cancelToken) {
+              resolve(false);
+              return;
+            }
+            const t = Math.min(1, (now - start) / durationMs);
+            // Smooth cubic ease in-out
+            const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            const x = fromPt.x + (toPt.x - fromPt.x) * ease;
+            const y = fromPt.y + (toPt.y - fromPt.y) * ease;
+            packetEl.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)})`);
+            if (t < 1) {
+              requestAnimationFrame(frame);
+            } else {
+              resolve(true);
+            }
+          }
+          requestAnimationFrame(frame);
+        });
+      }
+
+      function sleep(ms, token) {
+        return new Promise((resolve) => {
+          setTimeout(() => resolve(token === animController.cancelToken), ms);
+        });
+      }
+
+      // Animation 1: BGP UPDATE Messages (~2.4s per hop)
+      async function runBgpUpdateAnimation() {
+        if (animController.running) return;
+        const token = ++animController.cancelToken;
+        setAnimRunning(true);
+        clearAnimLayer();
+        const layer = document.getElementById('svg-anim-layer');
+
+        const HOP_MS = 2300;
+        const asA = buildInboundAsPathA();
+        const asB = buildInboundAsPathB();
+
+        // Step 1: AS 400 originates 8.8.8.0/24 towards ISP 1 and (AS 300 or ISP 2)
+        setNarration('Steg 1/4 · AS 400 annonserar 8.8.8.0/24 med AS-PATH [400] ut mot både ISP 1 (övre) och ' + (state.useTransit300 ? 'AS 300 (undre).' : 'ISP 2 direkt (undre).'));
+
+        const pktA1 = createPacketBadge('UPDATE 8.8.8.0/24', 'AS_PATH: 400', '#0284C7', '#E0F2FE');
+        const pktB1 = createPacketBadge('UPDATE 8.8.8.0/24', 'AS_PATH: 400', '#D97706', '#FEF3C7');
+        layer.appendChild(pktA1);
+        layer.appendChild(pktB1);
+
+        const nextBNode = state.useTransit300 ? NODES.AS300 : NODES.ISP2;
+        const ok1 = await Promise.all([
+          animateHop(pktA1, NODES.AS400, NODES.ISP1, HOP_MS, token),
+          animateHop(pktB1, NODES.AS400, nextBNode, HOP_MS, token)
+        ]);
+        if (!ok1[0]) return;
+
+        // If AS 300 is active, show AS 300 stamping 300 -> ISP 2 while ISP 1 waits briefly
+        if (state.useTransit300) {
+          layer.removeChild(pktB1);
+          const pktBTransit = createPacketBadge('UPDATE 8.8.8.0/24', 'AS_PATH: 300 400', '#D97706', '#FEF3C7');
+          layer.appendChild(pktBTransit);
+          setNarration('Steg 2/4 · Transit AS 300 stämplar på sitt eget AS-nummer → AS-PATH blir [300 400] på väg mot ISP 2.');
+          const okT = await animateHop(pktBTransit, NODES.AS300, NODES.ISP2, HOP_MS, token);
+          if (!okT) return;
+          layer.removeChild(pktBTransit);
+        } else {
+          layer.removeChild(pktB1);
+        }
+        layer.removeChild(pktA1);
+
+        // Step 3: ISP 1 -> R1 and ISP 2 -> R2 (stamping 100 and 200 + any inbound prepends + MED)
+        const labelA2 = `PATH:${asA.join(' ')} MED:${state.pathA.med}`;
+        const labelB2 = `PATH:${asB.join(' ')} MED:${state.pathB.med}`;
+        setNarration(`Steg 3/4 · ISP 1 stämplar [100] (${asA.join(' ')}) → R1 och ISP 2 stämplar [200] (${asB.join(' ')}) → R2.`);
+
+        const pktA2 = createPacketBadge('eBGP UPDATE', labelA2, '#0284C7', '#E0F2FE');
+        const pktB2 = createPacketBadge('eBGP UPDATE', labelB2, '#D97706', '#FEF3C7');
+        layer.appendChild(pktA2);
+        layer.appendChild(pktB2);
+
+        const ok2 = await Promise.all([
+          animateHop(pktA2, NODES.ISP1, NODES.R1, HOP_MS, token),
+          animateHop(pktB2, NODES.ISP2, NODES.R2, HOP_MS, token)
+        ]);
+        if (!ok2[0]) return;
+        layer.removeChild(pktA2);
+        layer.removeChild(pktB2);
+
+        // Route-map flash on R1 and R2
+        const rmA = createPacketBadge('R1 Route-Map IN', `W:${state.pathA.weight} LP:${state.pathA.localPref} Orig:${state.pathA.origin}`, '#0F172A', '#38BDF8');
+        rmA.setAttribute('transform', `translate(${NODES.R1.x}, ${NODES.R1.y - 46})`);
+        const rmB = createPacketBadge('R2 Route-Map IN', `W:${state.pathB.weight} LP:${state.pathB.localPref} Orig:${state.pathB.origin}`, '#0F172A', '#FBBF24');
+        rmB.setAttribute('transform', `translate(${NODES.R2.x}, ${NODES.R2.y + 48})`);
+        layer.appendChild(rmA);
+        layer.appendChild(rmB);
+
+        setNarration(`Route-Maps tillämpas vid ankomst! R1 sätter Weight=${state.pathA.weight}, LocPrf=${state.pathA.localPref}. R2 sätter Weight=${state.pathB.weight}, LocPrf=${state.pathB.localPref}.`);
+        if (!(await sleep(1700, token))) return;
+
+        // Step 4: iBGP Exchange between R1 and R2 (Local Pref travels, Weight stays local = 0!)
+        setNarration('Steg 4/4 · iBGP mellan R1 ↔ R2: Local Preference delas inom AS 65001, men Weight stannar alltid lokalt (blir 0 på grannen)!');
+        const pktIbgpDown = createPacketBadge('iBGP R1 → R2', `LP:${state.pathA.localPref} (W:0 lokalt)`, '#059669', '#D1FAE5');
+        const pktIbgpUp = createPacketBadge('iBGP R2 → R1', `LP:${state.pathB.localPref} (W:0 lokalt)`, '#059669', '#D1FAE5');
+        layer.appendChild(pktIbgpDown);
+        layer.appendChild(pktIbgpUp);
+
+        const ok3 = await Promise.all([
+          animateHop(pktIbgpDown, { x: NODES.R1.x - 42, y: NODES.R1.y + 18 }, { x: NODES.R2.x - 42, y: NODES.R2.y - 18 }, HOP_MS, token),
+          animateHop(pktIbgpUp, { x: NODES.R2.x + 42, y: NODES.R2.y - 18 }, { x: NODES.R1.x + 42, y: NODES.R1.y + 18 }, HOP_MS, token)
+        ]);
+        if (!ok3[0]) return;
+
+        if (!(await sleep(900, token))) return;
+        clearAnimLayer();
+        setAnimRunning(false);
+
+        const r1Eval = evaluateRouter('R1');
+        const r2Eval = evaluateRouter('R2');
+        setNarration(`BGP-konvergens klar! R1 valde Väg ${r1Eval.winner} (Steg ${r1Eval.decidedStep}) och R2 valde Väg ${r2Eval.winner} (Steg ${r2Eval.decidedStep}).`);
+      }
+
+      // Animation 2: Data Traffic (Outbound + Inbound Return)
+      async function runTrafficAnimation() {
+        if (animController.running) return;
+        const token = ++animController.cancelToken;
+        setAnimRunning(true);
+        clearAnimLayer();
+        const layer = document.getElementById('svg-anim-layer');
+
+        const HOP_MS = 1900;
+        const r1Eval = evaluateRouter('R1');
+        const r2Eval = evaluateRouter('R2');
+        const entEval = evaluateEnterprise(r1Eval, r2Eval);
+        const retEval = evaluateReturnPath();
+
+        // Build Outbound Hop Sequence based on current perspective
+        let outHops = [];
+        let outDesc = '';
+        let outExit = 'A';
+
+        if (state.perspective === 'R1') {
+          outExit = r1Eval.winner;
+          if (r1Eval.winner === 'A') {
+            outHops = [NODES.LAN, NODES.R1, NODES.ISP1, NODES.AS400];
+            outDesc = 'R1 skickar utgående trafik direkt via ISP 1 (Väg A) till 8.8.8.0/24.';
+          } else {
+            outHops = state.useTransit300
+              ? [NODES.LAN, NODES.R1, NODES.R2, NODES.ISP2, NODES.AS300, NODES.AS400]
+              : [NODES.LAN, NODES.R1, NODES.R2, NODES.ISP2, NODES.AS400];
+            outDesc = 'R1 skickar trafiken via iBGP ned till R2 och vidare ut genom ISP 2 (Väg B)!';
+          }
+        } else if (state.perspective === 'R2') {
+          outExit = r2Eval.winner;
+          if (r2Eval.winner === 'B') {
+            outHops = state.useTransit300
+              ? [NODES.LAN, NODES.R2, NODES.ISP2, NODES.AS300, NODES.AS400]
+              : [NODES.LAN, NODES.R2, NODES.ISP2, NODES.AS400];
+            outDesc = 'R2 skickar utgående trafik direkt via ISP 2 (Väg B) till 8.8.8.0/24.';
+          } else {
+            outHops = [NODES.LAN, NODES.R2, NODES.R1, NODES.ISP1, NODES.AS400];
+            outDesc = 'R2 skickar trafiken via iBGP upp till R1 och vidare ut genom ISP 1 (Väg A)!';
+          }
+        } else {
+          outExit = entEval.winner;
+          if (entEval.winner === 'A') {
+            outHops = [NODES.LAN, NODES.R1, NODES.ISP1, NODES.AS400];
+            outDesc = 'Utgående trafik från 10.10.10.0/24 tar den vinnande vägen via R1 → ISP 1 → AS 400.';
+          } else {
+            outHops = state.useTransit300
+              ? [NODES.LAN, NODES.R2, NODES.ISP2, NODES.AS300, NODES.AS400]
+              : [NODES.LAN, NODES.R2, NODES.ISP2, NODES.AS400];
+            outDesc = 'Utgående trafik från 10.10.10.0/24 tar den vinnande vägen via R2 → ISP 2 ' + (state.useTransit300 ? '→ AS 300 ' : '') + '→ AS 400.';
+          }
+        }
+
+        // Phase 1: Outbound Packet
+        setNarration('Fas 1 (Utgående) · ' + outDesc);
+        const outPkt = createPacketBadge('DATA Utgående →', '10.10.10.50 → 8.8.8.8', '#059669', '#D1FAE5');
+        layer.appendChild(outPkt);
+
+        for (let i = 0; i < outHops.length - 1; i++) {
+          const ok = await animateHop(outPkt, outHops[i], outHops[i + 1], HOP_MS, token);
+          if (!ok) return;
+        }
+        layer.removeChild(outPkt);
+
+        // Pause at AS 400 to announce Return Path evaluation
+        setNarration(`AS 400 mottog paketet! Nu väljer AS 400 returväg tillbaka till 10.10.10.0/24: ${retEval.reason}.`);
+        if (!(await sleep(1400, token))) return;
+
+        // Phase 2: Inbound Return Packet
+        const retHops = retEval.winner === 'A'
+          ? [NODES.AS400, NODES.ISP1, NODES.R1, NODES.LAN]
+          : (state.useTransit300
+              ? [NODES.AS400, NODES.AS300, NODES.ISP2, NODES.R2, NODES.LAN]
+              : [NODES.AS400, NODES.ISP2, NODES.R2, NODES.LAN]);
+
+        const retPathStr = retEval.winner === 'A' ? retEval.pathA.join(' ') : retEval.pathB.join(' ');
+        setNarration(`Fas 2 (Inkommande Retur) · AS 400 svarar via ${retEval.winner === 'A' ? 'ISP 1 (R1)' : 'ISP 2 (R2)'} (AS-Path: ${retPathStr}).`);
+
+        const retPkt = createPacketBadge('← RETUR Svar', '8.8.8.8 → 10.10.10.50', '#7C3AED', '#EDE9FE');
+        layer.appendChild(retPkt);
+
+        for (let i = 0; i < retHops.length - 1; i++) {
+          const ok = await animateHop(retPkt, retHops[i], retHops[i + 1], HOP_MS, token);
+          if (!ok) return;
+        }
+
+        if (!(await sleep(700, token))) return;
+        clearAnimLayer();
+        setAnimRunning(false);
+
+        if (outExit === retEval.winner) {
+          const isp = outExit === 'A' ? 'ISP 1 (Väg A)' : 'ISP 2 (Väg B)';
+          setNarration(`Trafikflöde klart · SYMMETRISK ROUTING: Både utgående och inkommande returtrafik gick via ${isp}.`);
+        } else {
+          const outIsp = outExit === 'A' ? 'ISP 1 (Väg A)' : 'ISP 2 (Väg B)';
+          const inIsp = retEval.winner === 'A' ? 'ISP 1 (Väg A)' : 'ISP 2 (Väg B)';
+          setNarration(`Trafikflöde klart · ASYMMETRISK ROUTING: Utgående gick via ${outIsp}, men returtrafiken kom tillbaka via ${inIsp}! Testa utgående AS-Path Prepending för att styra returen.`);
+        }
+      }
+
+      // ============================================================
+      // 6. PRESET SCENARIOS
+      // ============================================================
+      function applyScenario(num) {
+        if (animController.running) stopAnimation();
+        state.activeScenario = num;
+
+        // Reset base
+        state.useTransit300 = true;
+        state.pathA = { weight: 0, localPref: 100, prependIn: 0, prependOut: 0, origin: 'i', med: 0 };
+        state.pathB = { weight: 0, localPref: 100, prependIn: 0, prependOut: 0, origin: 'i', med: 0 };
+
+        if (num === 1) {
+          state.perspective = 'enterprise';
+          state.cliRouter = 'R1';
+          setNarration('Scenario 1: Standardläge. Weight och Local Pref är lika → Kortast AS-Path (100 400 vs 200 300 400) avgör i Steg 3!');
+        } else if (num === 2) {
+          state.perspective = 'enterprise';
+          state.cliRouter = 'R1';
+          state.pathB.localPref = 200;
+          setNarration('Scenario 2: Local Preference 200 på Väg B tvingar HELA AS 65001 (både R1 och R2!) över den längre vägen (AS 200 → AS 300 → AS 400). Steg 3 ignoreras helt!');
+        } else if (num === 3) {
+          state.perspective = 'enterprise';
+          state.cliRouter = 'R2';
+          state.pathB.weight = 300;
+          setNarration('Scenario 3: Weight 300 satt på R2. Eftersom Weight INTE delas via iBGP väljer R2 Väg B (Steg 1), men R1 väljer Väg A (Steg 3)! Klicka mellan R1 och R2 för att se skillnaden.');
+        } else if (num === 4) {
+          state.perspective = 'enterprise';
+          state.cliRouter = 'R1';
+          state.useTransit300 = false;
+          state.pathA.med = 50;
+          state.pathB.med = 20;
+          setNarration('Scenario 4: AS 300 bortkopplad (lika AS-Path: 2 vs 2). Lägst MED vinner (20 < 50)! Sätt båda MED till 0 för att se Steg 6 (eBGP) och Steg 7 (Router-ID) avgöra.');
+        } else if (num === 5) {
+          state.perspective = 'enterprise';
+          state.cliRouter = 'R1';
+          state.pathA.prependOut = 2;
+          setNarration('Scenario 5: R1 lägger till extra 65001 utåt mot ISP 1 (100 65001 65001 65001). Utgående trafik går fortfarande via ISP 1, men AS 400 skickar returtrafiken via ISP 2 (Asymmetrisk routing)!');
+        }
+
+        updateAll();
+      }
+
+      // ============================================================
+      // 7. THEME TOGGLE & TEACHER SELF-DOWNLOAD
+      // ============================================================
+      function syncThemeUI() {
+        const isDark = document.documentElement.classList.contains('dark');
+        document.getElementById('theme-icon-moon').classList.toggle('hidden', isDark);
+        document.getElementById('theme-icon-sun').classList.toggle('hidden', !isDark);
+        document.getElementById('theme-toggle-label').textContent = isDark ? 'Ljust läge' : 'Mörkt läge';
+      }
+
+      function toggleTheme() {
+        document.documentElement.classList.toggle('dark');
+        syncThemeUI();
+      }
+
+      function downloadStandaloneHtml() {
+        // Clone the complete HTML document
+        const clone = document.documentElement.cloneNode(true);
+
+        // 1. Remove the teacher download button from the clone
+        const dlBtn = clone.querySelector('#download-teacher-btn');
+        if (dlBtn) dlBtn.remove();
+
+        // 2. Remove any dev-server injected scripts (e.g., Vite client) if present
+        clone.querySelectorAll('script[src*="@vite"], script[src*="/src/"], script[type="module"]').forEach((el) => el.remove());
+
+        // 3. Remove Tailwind Play CDN's dynamically generated runtime <style> tags (keep #bgp-custom-styles)
+        clone.querySelectorAll('head style').forEach((styleEl) => {
+          if (styleEl.id !== 'bgp-custom-styles') {
+            styleEl.remove();
+          }
+        });
+
+        // 4. Clean transient animation overlay elements in the clone
+        const animLayer = clone.querySelector('#svg-anim-layer');
+        if (animLayer) animLayer.innerHTML = '';
+
+        // 5. Serialize and download as index.html
+        const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        const lbl = document.getElementById('download-teacher-label');
+        const orig = lbl.textContent;
+        lbl.textContent = 'index.html nedladdad!';
+        setTimeout(() => { lbl.textContent = orig; }, 2200);
+      }
+
+      // ============================================================
+      // 8. EVENT LISTENERS
+      // ============================================================
+      function bindEvents() {
+        // Theme & Teacher Download
+        document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+        const dlBtn = document.getElementById('download-teacher-btn');
+        if (dlBtn) dlBtn.addEventListener('click', downloadStandaloneHtml);
+
+        // Perspective buttons & clickable SVG nodes
+        document.querySelectorAll('.persp-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.perspective = btn.dataset.perspective;
+            if (state.perspective === 'R1' || state.perspective === 'R2') {
+              state.cliRouter = state.perspective;
+            }
+            updateAll();
+          });
+        });
+
+        document.querySelectorAll('[data-click-perspective]').forEach((el) => {
+          el.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.perspective = el.dataset.clickPerspective;
+            if (state.perspective === 'R1' || state.perspective === 'R2') {
+              state.cliRouter = state.perspective;
+            }
+            updateAll();
+          });
+        });
+
+        // Scenario buttons
+        document.querySelectorAll('.scenario-btn').forEach((btn) => {
+          btn.addEventListener('click', () => applyScenario(Number(btn.dataset.scenario)));
+        });
+
+        // AS 300 Transit toggle & Reset
+        document.getElementById('btn-toggle-as300').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.useTransit300 = !state.useTransit300;
+          updateAll();
+        });
+
+        document.getElementById('btn-reset-defaults').addEventListener('click', () => {
+          applyScenario(1);
+        });
+
+        // Path A controls
+        document.getElementById('slider-weight-a').addEventListener('input', (e) => {
+          state.activeScenario = null;
+          state.pathA.weight = Number(e.target.value);
+          updateAll();
+        });
+        document.getElementById('slider-lp-a').addEventListener('input', (e) => {
+          state.activeScenario = null;
+          state.pathA.localPref = Number(e.target.value);
+          updateAll();
+        });
+        document.getElementById('select-origin-a').addEventListener('change', (e) => {
+          state.activeScenario = null;
+          state.pathA.origin = e.target.value;
+          updateAll();
+        });
+        document.getElementById('slider-med-a').addEventListener('input', (e) => {
+          state.activeScenario = null;
+          state.pathA.med = Number(e.target.value);
+          updateAll();
+        });
+
+        // Path A Prepending
+        document.getElementById('btn-prepend-in-a-plus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathA.prependIn = Math.min(4, state.pathA.prependIn + 1);
+          updateAll();
+        });
+        document.getElementById('btn-prepend-in-a-minus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathA.prependIn = Math.max(0, state.pathA.prependIn - 1);
+          updateAll();
+        });
+        document.getElementById('btn-prepend-out-a-plus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathA.prependOut = Math.min(4, state.pathA.prependOut + 1);
+          updateAll();
+        });
+        document.getElementById('btn-prepend-out-a-minus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathA.prependOut = Math.max(0, state.pathA.prependOut - 1);
+          updateAll();
+        });
+
+        // Path B controls
+        document.getElementById('slider-weight-b').addEventListener('input', (e) => {
+          state.activeScenario = null;
+          state.pathB.weight = Number(e.target.value);
+          updateAll();
+        });
+        document.getElementById('slider-lp-b').addEventListener('input', (e) => {
+          state.activeScenario = null;
+          state.pathB.localPref = Number(e.target.value);
+          updateAll();
+        });
+        document.getElementById('select-origin-b').addEventListener('change', (e) => {
+          state.activeScenario = null;
+          state.pathB.origin = e.target.value;
+          updateAll();
+        });
+        document.getElementById('slider-med-b').addEventListener('input', (e) => {
+          state.activeScenario = null;
+          state.pathB.med = Number(e.target.value);
+          updateAll();
+        });
+
+        // Path B Prepending
+        document.getElementById('btn-prepend-in-b-plus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathB.prependIn = Math.min(4, state.pathB.prependIn + 1);
+          updateAll();
+        });
+        document.getElementById('btn-prepend-in-b-minus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathB.prependIn = Math.max(0, state.pathB.prependIn - 1);
+          updateAll();
+        });
+        document.getElementById('btn-prepend-out-b-plus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathB.prependOut = Math.min(4, state.pathB.prependOut + 1);
+          updateAll();
+        });
+        document.getElementById('btn-prepend-out-b-minus').addEventListener('click', () => {
+          state.activeScenario = null;
+          state.pathB.prependOut = Math.max(0, state.pathB.prependOut - 1);
+          updateAll();
+        });
+
+        // Animations
+        document.getElementById('btn-anim-update').addEventListener('click', runBgpUpdateAnimation);
+        document.getElementById('btn-anim-traffic').addEventListener('click', runTrafficAnimation);
+        document.getElementById('btn-anim-stop').addEventListener('click', stopAnimation);
+
+        // CLI Router & Tabs
+        document.querySelectorAll('.cli-router-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cliRouter = btn.dataset.cliRouter;
+            updateAll();
+          });
+        });
+        document.querySelectorAll('.cli-tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.cliTab = btn.dataset.cliTab;
+            updateAll();
+          });
+        });
+
+        // Copy CLI
+        document.getElementById('btn-copy-cli').addEventListener('click', () => {
+          const text = document.getElementById('cli-output').textContent;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              const btn = document.getElementById('btn-copy-cli');
+              btn.textContent = 'Kopierat!';
+              setTimeout(() => { btn.textContent = 'Kopiera'; }, 1600);
+            });
+          }
+        });
+      }
+
+      // Initialize
+      bindEvents();
+      syncThemeUI();
+      applyScenario(1);
+    })();
+  </script>
+
+
+</body></html>
