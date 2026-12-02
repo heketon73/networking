@@ -1,0 +1,2674 @@
+<!DOCTYPE html>
+<html lang="sv" class="scroll-smooth"><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NAT &amp; PAT – Paketkirurgen</title>
+  <meta name="description" content="Interaktiv CCNA-simulator på svenska för PAT/NAT Overload, Dynamic NAT, Static NAT/Port Forwarding och Ciscos fyra NAT-begrepp.">
+  <meta property="og:title" content="NAT &amp; PAT – Paketkirurgen">
+  <meta property="og:description" content="Interaktiv CCNA-simulator på svenska för PAT/NAT Overload, Dynamic NAT, Static NAT/Port Forwarding och Ciscos fyra NAT-begrepp.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Google Fonts: Plus Jakarta Sans (Display & Body) + IBM Plex Mono (Data, IPs, CLI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style id="app-styles">
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --border-hairline: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      /* SVG Palette - Light Mode */
+      --svg-bg: #ffffff;
+      --svg-inside-fill: #f0f9ff;
+      --svg-inside-stroke: #bae6fd;
+      --svg-inside-label: #0369a1;
+      --svg-outside-fill: #ecfdf5;
+      --svg-outside-stroke: #a7f3d0;
+      --svg-outside-label: #047857;
+      --svg-cable: #475569;
+      --svg-cable-active-in: #0284c7;
+      --svg-cable-active-out: #059669;
+      --svg-cable-active-drop: #dc2626;
+      --svg-node-fill: #ffffff;
+      --svg-node-stroke: #334155;
+      --svg-node-text: #0f172a;
+      --svg-node-subtext: #475569;
+      --svg-router-fill: #0284c7;
+      --svg-router-stroke: #0369a1;
+      --svg-table-bg: #fffbeb;
+      --svg-table-stroke: #d97706;
+    }
+
+    html.dark {
+      --bg-canvas: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #1e293b;
+      --border-hairline: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+
+      /* SVG Palette - Dark Mode (High Contrast Solid Strokes) */
+      --svg-bg: #0f172a;
+      --svg-inside-fill: #0c1f35;
+      --svg-inside-stroke: #1e3a5f;
+      --svg-inside-label: #38bdf8;
+      --svg-outside-fill: #08241d;
+      --svg-outside-stroke: #134e4a;
+      --svg-outside-label: #34d399;
+      --svg-cable: #94a3b8;
+      --svg-cable-active-in: #38bdf8;
+      --svg-cable-active-out: #34d399;
+      --svg-cable-active-drop: #f87171;
+      --svg-node-fill: #1e293b;
+      --svg-node-stroke: #94a3b8;
+      --svg-node-text: #f8fafc;
+      --svg-node-subtext: #cbd5e1;
+      --svg-router-fill: #0369a1;
+      --svg-router-stroke: #38bdf8;
+      --svg-table-bg: #1e1b14;
+      --svg-table-stroke: #f59e0b;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    html.dark body {
+      letter-spacing: 0.01em;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Tooltip Trigger Cursor & Floating Tooltip */
+    .nat-th {
+      cursor: help;
+    }
+    #nat-floating-tooltip {
+      position: fixed;
+      z-index: 90;
+      max-width: 280px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      background-color: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 150ms cubic-bezier(0.16, 1, 0.3, 1), transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #nat-floating-tooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    html.dark #nat-floating-tooltip {
+      background-color: #f8fafc;
+      color: #0f172a;
+      border-color: #cbd5e1;
+    }
+
+    /* NAT Table Row Flash Animations */
+    @keyframes rowFlashNew {
+      0% { background-color: rgba(245, 158, 11, 0.38); }
+      45% { background-color: rgba(245, 158, 11, 0.24); }
+      100% { background-color: rgba(245, 158, 11, 0.12); }
+    }
+    @keyframes rowFlashMatch {
+      0% { background-color: rgba(16, 185, 129, 0.42); }
+      50% { background-color: rgba(16, 185, 129, 0.28); }
+      100% { background-color: rgba(16, 185, 129, 0.16); }
+    }
+    .row-highlight-new {
+      animation: rowFlashNew 900ms ease forwards;
+      box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.55);
+    }
+    .row-highlight-match {
+      animation: rowFlashMatch 900ms ease forwards;
+      box-shadow: inset 0 0 0 1px rgba(5, 150, 105, 0.65);
+    }
+
+    /* Operationsbordet Surgery Animations */
+    @keyframes strikeDraw {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    @keyframes popInNew {
+      0% { opacity: 0; transform: translateY(-6px) scale(0.95); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes dropShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-pop-in {
+      animation: popInNew 380ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-drop-shake {
+      animation: dropShake 420ms ease-in-out;
+    }
+
+    /* Custom Range Slider */
+    input[type="range"].speed-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+    }
+    input[type="range"].speed-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0284c7;
+      border: 2px solid #ffffff;
+      cursor: pointer;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+    }
+    html.dark input[type="range"].speed-slider::-webkit-slider-thumb {
+      background: #38bdf8;
+      border-color: #0f172a;
+    }
+
+    /* Subtle Scrollbar for Logs & CLI */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 3px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.6);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script></head>
+<body class="min-h-screen antialiased selection:bg-sky-200 selection:text-slate-900 dark:selection:bg-sky-800 dark:selection:text-white">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-40 border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-slate-950/95 backdrop-blur-sm">
+    <div class="max-w-[1400px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Zone 1: Brand Title (single line) -->
+      <div class="flex items-center gap-3 min-w-0">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" class="shrink-0">
+          <circle cx="14" cy="14" r="12.5" class="fill-sky-600 dark:fill-sky-500"></circle>
+          <path d="M8 10.5H19M19 10.5L16 7.5M19 10.5L16 13.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+          <path d="M20 17.5H9M9 17.5L12 14.5M9 17.5L12 20.5" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+        </svg>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50 whitespace-nowrap truncate">
+          NAT &amp; PAT – Paketkirurgen
+        </h1>
+      </div>
+
+      <!-- Zone 2: Quick Section Anchor Links (Desktop) -->
+      <nav aria-label="Sektioner" class="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#topologi-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">Topologi &amp; Operationsbord</a>
+        <a href="#nat-tabell-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">Live NAT-tabell</a>
+        <a href="#journal-cli-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">Kirurg-journal &amp; CLI</a>
+        <a href="#begrepp-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">Ciscos 4 begrepp</a>
+      </nav>
+
+      <!-- Zone 3: Theme Toggle + Teacher Self-Download Button -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="btn-theme-toggle" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-500" aria-label="Växla ljust eller mörkt tema">
+          <svg id="icon-sun" class="hidden w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          <svg id="icon-moon" class="w-4 h-4 text-slate-600 dark:text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          <span id="label-theme">Mörkt läge</span>
+        </button>
+
+        
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- CONTROL DECK: NAT MODE & SCENARIOS -->
+    <section aria-label="NAT-läge och scenarier" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">Välj NAT-läge på Router R1</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Växla metod för att se skillnaden i översättningstabellen, paket-kirurgin och Cisco IOS-konfigurationen.</p>
+        </div>
+
+        <!-- 3 Segmented Mode Tabs -->
+        <div role="tablist" aria-label="NAT-lägen" class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+          <button type="button" role="tab" data-mode="pat" aria-selected="false" class="mode-tab px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            1. PAT / NAT Overload
+          </button>
+          <button type="button" role="tab" data-mode="dynamic" aria-selected="true" class="mode-tab px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-sm">
+            2. Dynamic NAT (Pool: 2 IP)
+          </button>
+          <button type="button" role="tab" data-mode="static" aria-selected="false" class="mode-tab px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            3. Static NAT / Port Forwarding
+          </button>
+        </div>
+      </div>
+
+      <div class="h-px bg-slate-200 dark:bg-slate-800"></div>
+
+      <!-- MODE 1 CONTROLS: PAT / NAT OVERLOAD -->
+      <div id="controls-pat" class="mode-panel flex flex-col xl:flex-row xl:items-end justify-between gap-4 hidden">
+        <div class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="pat-src-device" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Käll-enhet (Inside)</label>
+            <select id="pat-src-device" class="h-10 px-3 rounded-lg text-sm font-mono border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="PC1">PC1 (192.168.1.10)</option>
+              <option value="PC2">PC2 (192.168.1.11)</option>
+              <option value="SRV1">SRV1 (192.168.1.50)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="pat-src-port" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Käll-port (1024–65535)</label>
+            <div class="flex items-center gap-1.5">
+              <input id="pat-src-port" type="number" min="1024" max="65535" value="1025" class="w-28 h-10 px-3 rounded-lg text-sm font-mono tabular-nums border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <button type="button" data-quick-port="1025" class="quick-port-btn h-10 px-2.5 rounded-lg text-xs font-mono border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">:1025</button>
+              <button type="button" data-quick-port="50000" class="quick-port-btn h-10 px-2.5 rounded-lg text-xs font-mono border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700">:50000</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="pat-dst-service" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Mål på Internet (Outside)</label>
+            <select id="pat-dst-service" class="h-10 px-3 rounded-lg text-sm font-mono border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="https">8.8.8.8:443 (TCP / HTTPS)</option>
+              <option value="dns">8.8.8.8:53 (UDP / DNS)</option>
+            </select>
+          </div>
+
+          <button id="btn-pat-send" type="button" class="h-10 px-4 rounded-lg text-sm font-semibold bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0">
+            Skicka paket
+          </button>
+        </div>
+
+        <div class="flex items-center">
+          <button id="btn-scenario-collision" type="button" class="h-10 px-4 rounded-lg text-xs sm:text-sm font-semibold border border-amber-500/70 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors whitespace-nowrap shrink-0">
+            Simulera Port-krock: PC1 &amp; PC2 använder båda källport 1025!
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE 2 CONTROLS: DYNAMIC NAT -->
+      <div id="controls-dynamic" class="mode-panel flex flex-col xl:flex-row xl:items-end justify-between gap-4">
+        <div class="flex flex-wrap items-end gap-3">
+          <div>
+            <label for="dyn-src-device" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Käll-enhet (Inside)</label>
+            <select id="dyn-src-device" class="h-10 px-3 rounded-lg text-sm font-mono border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500">
+              <option value="PC1">PC1 (192.168.1.10)</option>
+              <option value="PC2">PC2 (192.168.1.11)</option>
+              <option value="SRV1">SRV1 (192.168.1.50)</option>
+            </select>
+          </div>
+
+          <button id="btn-dyn-send" type="button" class="h-10 px-4 rounded-lg text-sm font-semibold bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0">
+            Skicka paket (1-till-1 IP)
+          </button>
+
+          <div class="text-xs font-mono text-slate-600 dark:text-slate-300 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 tabular-nums">
+            <span class="font-sans font-semibold text-slate-800 dark:text-slate-200 mr-2">Publik IP-pool:</span>
+            <span id="pool-status-text">203.0.113.5 (Upptagen av 192.168.1.10) · 203.0.113.6 (Upptagen av 192.168.1.11)</span>
+          </div>
+        </div>
+
+        <div class="flex items-center">
+          <button id="btn-scenario-exhaustion" type="button" class="h-10 px-4 rounded-lg text-xs sm:text-sm font-semibold border border-red-500/70 bg-red-50 dark:bg-red-950/50 text-red-900 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/60 transition-colors whitespace-nowrap shrink-0">
+            Simulera Pool-utmattning (3 enheter vill ut, bara 2 IP i poolen)
+          </button>
+        </div>
+      </div>
+
+      <!-- MODE 3 CONTROLS: STATIC NAT / PORT FORWARDING -->
+      <div id="controls-static" class="mode-panel hidden flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-4">
+          <button id="btn-toggle-portfwd" type="button" role="switch" aria-checked="false" class="inline-flex items-center gap-3 h-11 px-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700/80 transition-colors text-left">
+            <span id="toggle-track" class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-slate-300 dark:bg-slate-600 transition-colors">
+              <span id="toggle-knob" class="inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform translate-x-1"></span>
+            </span>
+            <span class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">
+              Aktivera Port Forwarding (Port 80 → SRV1 192.168.1.50:80)
+            </span>
+            <span id="toggle-state-text" class="text-xs font-mono font-semibold text-red-700 dark:text-red-400">AV</span>
+          </button>
+        </div>
+
+        <div class="flex items-center">
+          <button id="btn-scenario-external" type="button" class="h-10 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white dark:text-slate-950 transition-colors whitespace-nowrap shrink-0">
+            Extern användare på Internet surfar till http://203.0.113.5:80
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN STAGE: TOPOLOGY SVG + OPERATIONSBORDET + PLAYBACK CONTROLS -->
+    <section id="topologi-sektion" aria-label="Nätverkstopologi och Operationsbordet" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+
+      <!-- Playback & Speed Control Bar -->
+      <div class="px-4 sm:px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-step-back" type="button" class="h-9 px-3 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0">
+            ← Stega bakåt
+          </button>
+          <button id="btn-play-pause" type="button" class="h-9 px-4 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 hover:bg-slate-800 dark:hover:bg-sky-400 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0">Spela</button>
+          <button id="btn-step-forward" type="button" class="h-9 px-3 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0" disabled="">
+            Stega framåt steg-för-steg →
+          </button>
+          <button id="btn-reset-sim" type="button" class="h-9 px-3 rounded-lg text-xs sm:text-sm font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0">
+            Återställ
+          </button>
+        </div>
+
+        <!-- Step Counter + Current Phase Label -->
+        <div class="flex items-center gap-4 text-xs sm:text-sm">
+          <div class="font-mono tabular-nums text-slate-700 dark:text-slate-200">
+            <span id="step-counter">Steg 14 av 14</span>
+            <span class="text-slate-400 mx-1.5">·</span>
+            <span id="step-phase-label" class="font-sans font-medium text-slate-600 dark:text-slate-300">[3/3 SRV1] POOLEN SLUT! Paketet från SRV1 DROPPAS</span>
+          </div>
+        </div>
+
+        <!-- Speed Slider -->
+        <div class="flex items-center gap-2.5">
+          <label for="speed-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">
+            Animationshastighet:
+          </label>
+          <input id="speed-slider" type="range" min="0.5" max="3" step="0.25" value="1" class="speed-slider w-28">
+          <span id="speed-value" class="font-mono text-xs font-semibold tabular-nums text-sky-700 dark:text-sky-400 w-9 text-right">1.0x</span>
+        </div>
+      </div>
+
+      <!-- OPERATIONSBORDET (Magnified Live Packet Surgery Inspection Box above R1) -->
+      <div class="px-4 sm:px-5 pt-4 pb-2 bg-white dark:bg-slate-900">
+        <div id="operations-table" class="rounded-xl border-2 border-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/35 p-4 transition-colors animate-drop-shake">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path><path d="M11 8v6"></path><path d="M8 11h6"></path></svg>
+              <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100">Operationsbordet inne i NAT-Router R1 (Närbild av pakethuvudet)</span>
+            </div>
+            <span id="op-status-label" class="text-xs font-mono font-bold text-red-700 dark:text-red-400">DROP! NAT-poolen är helt uttömd (0/2 lediga)</span>
+          </div>
+
+          <!-- Packet Surgery Visual Grid (Fixed heights to prevent any vertical layout shift) -->
+          <div id="op-body" class="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3">
+            <!-- Source Box -->
+            <div id="op-src-box" class="h-[92px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 leading-tight">
+                Käll-IP : Käll-Port <span id="op-src-role" class="font-semibold text-sky-700 dark:text-sky-400">(Ingen publik IP kvar!)</span>
+              </div>
+              <div id="op-src-value" class="font-mono text-sm sm:text-base font-semibold tabular-nums line-through decoration-red-600 text-red-800 dark:text-red-300 leading-tight">192.168.1.50:49155</div>
+              <div id="op-src-new" class="h-6 mt-1 font-mono text-sm sm:text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400 leading-6 invisible" aria-hidden="true"></div>
+            </div>
+
+            <!-- Center Arrow / Protocol -->
+            <div class="flex flex-col items-center justify-center px-2">
+              <span id="op-proto-label" class="font-mono text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">TCP</span>
+              <svg class="w-10 h-5 text-slate-500 dark:text-slate-400 rotate-90 md:rotate-0" viewBox="0 0 40 20" fill="none">
+                <line x1="2" y1="10" x2="34" y2="10" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></line>
+                <polyline points="28,4 35,10 28,16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+              </svg>
+            </div>
+
+            <!-- Destination Box -->
+            <div id="op-dst-box" class="h-[92px] rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-4 py-2.5 flex flex-col items-center justify-center text-center">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1 leading-tight">
+                Mål-IP : Mål-Port <span id="op-dst-role" class="font-semibold text-emerald-700 dark:text-emerald-400">(Avbruten)</span>
+              </div>
+              <div id="op-dst-value" class="font-mono text-sm sm:text-base font-semibold tabular-nums line-through decoration-red-600 text-red-800 dark:text-red-300 leading-tight">8.8.8.8:443</div>
+              <div id="op-dst-new" class="h-6 mt-1 font-mono text-sm sm:text-base font-bold tabular-nums text-sky-700 dark:text-sky-400 leading-6 invisible" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <!-- Dynamic Pedagogical Banner inside Operationsbordet (Fixed min-height so lower sections never jump) -->
+          <div id="op-message" class="mt-3 px-3 py-2 rounded-lg bg-red-100 dark:bg-red-950/70 border border-red-300 dark:border-red-800 min-h-[72px] flex items-center text-xs sm:text-sm font-semibold text-red-950 dark:text-red-200 leading-relaxed transition-colors">POOL-UTMATTNING! Både 203.0.113.5 (PC1) och 203.0.113.6 (PC2) är redan upptagna. Vanlig Dynamic NAT (1-till-1) kan inte dela en publik IP mellan flera enheter — därför tog IPv4-adresserna slut och PAT (overload) uppfanns för att rädda Internet!</div>
+        </div>
+      </div>
+
+      <!-- SVG NETWORK TOPOLOGY (Solid Lines Only, Crisp in Light & Dark Mode) -->
+      <div class="px-2 sm:px-4 pb-4 bg-white dark:bg-slate-900">
+        <div class="w-full overflow-x-auto">
+          <svg id="topology-svg" viewBox="0 0 1200 430" class="w-full min-w-[820px] h-auto select-none" role="img" aria-label="Nätverkstopologi med INSIDE LAN, NAT-Router R1 i mitten och OUTSIDE Internet till höger">
+            <!-- Zone Backgrounds -->
+            <!-- LEFT ZONE: INSIDE LAN -->
+            <rect x="16" y="18" width="404" height="394" rx="14" style="fill: var(--svg-inside-fill); stroke: var(--svg-inside-stroke);" stroke-width="1.5"></rect>
+            <text x="34" y="46" font-size="13" font-weight="700" style="fill: var(--svg-inside-label);">INSIDE · Privat LAN (192.168.1.0/24)</text>
+            <text x="34" y="64" font-size="11" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-subtext);">RFC 1918 · Privata adresser (Inside Local)</text>
+
+            <!-- RIGHT ZONE: OUTSIDE INTERNET -->
+            <rect x="780" y="18" width="404" height="394" rx="14" style="fill: var(--svg-outside-fill); stroke: var(--svg-outside-stroke);" stroke-width="1.5"></rect>
+            <text x="798" y="46" font-size="13" font-weight="700" style="fill: var(--svg-outside-label);">OUTSIDE · Internet (Publikt nät)</text>
+            <text x="798" y="64" font-size="11" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-subtext);">Globalt routbara adresser (Outside Global)</text>
+
+            <!-- Magnifier connector dashed lines from R1 up to Operationsbordet -->
+            <line x1="560" y1="158" x2="500" y2="12" style="stroke: var(--svg-table-stroke);" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65"></line>
+            <line x1="640" y1="158" x2="700" y2="12" style="stroke: var(--svg-table-stroke);" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65"></line>
+
+            <!-- SOLID CABLES (No SVG filters so every horizontal & vertical cable renders sharply in Light & Dark Mode) -->
+            <g id="cables-base" stroke-linecap="round" stroke-linejoin="round" fill="none">
+              <!-- PC1 to LAN Switch/Hub Junction (340, 225) -->
+              <polyline id="cable-pc1" points="210,125 340,125 340,225" style="stroke: var(--svg-cable);" stroke-width="3"></polyline>
+              <!-- PC2 to LAN Switch/Hub Junction -->
+              <line id="cable-pc2" x1="210" y1="225" x2="340" y2="225" style="stroke: var(--svg-cable);" stroke-width="3"></line>
+              <!-- SRV1 to LAN Switch/Hub Junction -->
+              <polyline id="cable-srv1" points="210,325 340,325 340,225" style="stroke: var(--svg-cable);" stroke-width="3"></polyline>
+              <!-- LAN Switch/Hub Junction to Router R1 Gi0/0 -->
+              <line id="cable-lan-r1" x1="340" y1="225" x2="546" y2="225" style="stroke: var(--svg-cable);" stroke-width="3.5"></line>
+
+              <!-- Router R1 Gi0/1 to Internet Junction (850, 225) -->
+              <line id="cable-r1-wan" x1="654" y1="225" x2="850" y2="225" style="stroke: var(--svg-cable);" stroke-width="3.5"></line>
+              <!-- Internet Junction to Public DNS/Web Server (8.8.8.8) -->
+              <polyline id="cable-web" points="850,225 850,150 924,150" style="stroke: var(--svg-cable);" stroke-width="3"></polyline>
+              <!-- Internet Junction to External User (198.51.100.99) -->
+              <polyline id="cable-ext" points="850,225 850,305 924,305" style="stroke: var(--svg-cable);" stroke-width="3"></polyline>
+            </g>
+
+            <!-- Active Cable Highlight Overlay -->
+            <polyline id="active-cable-overlay" points="" fill="none" stroke="var(--svg-cable-active-in)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+
+            <!-- LAN Switch Junction Dot -->
+            <g transform="translate(340, 225)">
+              <rect x="-18" y="-14" width="36" height="28" rx="6" style="fill: var(--svg-node-fill); stroke: var(--svg-node-stroke);" stroke-width="2"></rect>
+              <line x1="-10" y1="-4" x2="10" y2="-4" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <line x1="-10" y1="4" x2="10" y2="4" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <text x="0" y="29" text-anchor="middle" font-size="10" font-weight="600" style="fill: var(--svg-node-subtext);">SW1</text>
+            </g>
+
+            <!-- Internet Cloud Junction Node -->
+            <g transform="translate(850, 225)">
+              <circle cx="0" cy="0" r="16" style="fill: var(--svg-node-fill); stroke: var(--svg-outside-label);" stroke-width="2"></circle>
+              <text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700" style="fill: var(--svg-outside-label);">ISP</text>
+            </g>
+
+            <!-- LEFT NODES: PC1, PC2, SRV1 -->
+            <!-- PC1 -->
+            <g id="node-PC1" class="cursor-pointer" transform="translate(46, 86)" data-select-device="PC1">
+              <rect x="0" y="0" width="164" height="78" rx="10" style="fill: var(--svg-node-fill); stroke: var(--svg-inside-label);" stroke-width="3"></rect>
+              <!-- Monitor icon -->
+              <rect x="14" y="18" width="30" height="22" rx="3" fill="none" style="stroke: var(--svg-inside-label);" stroke-width="2"></rect>
+              <line x1="22" y1="46" x2="36" y2="46" style="stroke: var(--svg-inside-label);" stroke-width="2" stroke-linecap="round"></line>
+              <line x1="29" y1="40" x2="29" y2="46" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <text x="54" y="29" font-size="13" font-weight="700" style="fill: var(--svg-node-text);">PC1 (Klient)</text>
+              <text x="54" y="47" font-size="12" font-family="IBM Plex Mono, monospace" font-weight="600" style="fill: var(--svg-inside-label);">192.168.1.10</text>
+              <text x="54" y="63" font-size="10" style="fill: var(--svg-node-subtext);">GW: 192.168.1.1</text>
+            </g>
+
+            <!-- PC2 -->
+            <g id="node-PC2" class="cursor-pointer" transform="translate(46, 186)" data-select-device="PC2">
+              <rect x="0" y="0" width="164" height="78" rx="10" style="fill: var(--svg-node-fill); stroke: var(--svg-node-stroke);" stroke-width="2"></rect>
+              <rect x="14" y="18" width="30" height="22" rx="3" fill="none" style="stroke: var(--svg-inside-label);" stroke-width="2"></rect>
+              <line x1="22" y1="46" x2="36" y2="46" style="stroke: var(--svg-inside-label);" stroke-width="2" stroke-linecap="round"></line>
+              <line x1="29" y1="40" x2="29" y2="46" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <text x="54" y="29" font-size="13" font-weight="700" style="fill: var(--svg-node-text);">PC2 (Klient)</text>
+              <text x="54" y="47" font-size="12" font-family="IBM Plex Mono, monospace" font-weight="600" style="fill: var(--svg-inside-label);">192.168.1.11</text>
+              <text x="54" y="63" font-size="10" style="fill: var(--svg-node-subtext);">GW: 192.168.1.1</text>
+            </g>
+
+            <!-- SRV1 -->
+            <g id="node-SRV1" class="cursor-pointer" transform="translate(46, 286)" data-select-device="SRV1">
+              <rect x="0" y="0" width="164" height="78" rx="10" style="fill: var(--svg-node-fill); stroke: var(--svg-node-stroke);" stroke-width="2"></rect>
+              <!-- Server rack icon -->
+              <rect x="16" y="16" width="26" height="42" rx="3" fill="none" style="stroke: var(--svg-inside-label);" stroke-width="2"></rect>
+              <line x1="20" y1="26" x2="38" y2="26" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <line x1="20" y1="36" x2="38" y2="36" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <line x1="20" y1="46" x2="38" y2="46" style="stroke: var(--svg-inside-label);" stroke-width="2"></line>
+              <text x="52" y="28" font-size="12.5" font-weight="700" style="fill: var(--svg-node-text);">SRV1 (Webb)</text>
+              <text x="52" y="46" font-size="12" font-family="IBM Plex Mono, monospace" font-weight="600" style="fill: var(--svg-inside-label);">192.168.1.50</text>
+              <text x="52" y="63" font-size="10.5" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-subtext);">HTTP · Port :80</text>
+            </g>
+
+            <!-- CENTER: NAT-ROUTER R1 ("Paketkirurgen") -->
+            <g id="node-R1" transform="translate(600, 225)">
+              <!-- Outer halo ring (highlights during surgery) -->
+              <circle id="r1-halo" cx="0" cy="0" r="64" fill="none" stroke="transparent" stroke-width="4"></circle>
+              <!-- Router Body -->
+              <circle cx="0" cy="0" r="54" style="fill: var(--svg-router-fill); stroke: var(--svg-router-stroke);" stroke-width="3"></circle>
+              <!-- Cisco Router Directional Arrows -->
+              <path d="M-24,-14 L-6,-14 M-11,-19 L-6,-14 L-11,-9" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M24,14 L6,14 M11,9 L6,14 L11,19" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M6,-14 L24,-14 M19,-19 L24,-14 L19,-9" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+              <path d="M-6,14 L-24,14 M-19,9 L-24,14 L-19,19" stroke="#ffffff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+              <text x="0" y="34" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">R1</text>
+
+              <!-- Router Title & Role Below -->
+              <text x="0" y="76" text-anchor="middle" font-size="13" font-weight="700" style="fill: var(--svg-node-text);">NAT-Router R1</text>
+              <text x="0" y="93" text-anchor="middle" font-size="11" font-weight="600" style="fill: var(--svg-table-stroke);">"Paketkirurgen"</text>
+              <text id="svg-r1-mode-badge" x="0" y="112" text-anchor="middle" font-size="11" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-subtext);">Dynamic NAT (Pool)</text>
+            </g>
+
+            <!-- Interface Callout Labels on Left (Gi0/0) and Right (Gi0/1) of R1 -->
+            <g id="if-gi00" transform="translate(432, 165)">
+              <rect x="0" y="0" width="108" height="46" rx="6" style="fill: var(--svg-node-fill); stroke: var(--svg-inside-label);" stroke-width="1.5"></rect>
+              <text x="54" y="17" text-anchor="middle" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-inside-label);">Gi0/0 (inside)</text>
+              <text x="54" y="35" text-anchor="middle" font-size="11.5" font-weight="600" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-text);">192.168.1.1</text>
+            </g>
+
+            <g id="if-gi01" transform="translate(660, 165)">
+              <rect x="0" y="0" width="118" height="46" rx="6" style="fill: var(--svg-node-fill); stroke: var(--svg-outside-label);" stroke-width="1.5"></rect>
+              <text x="59" y="17" text-anchor="middle" font-size="11" font-weight="700" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-outside-label);">Gi0/1 (outside)</text>
+              <text id="svg-gi01-ip" x="59" y="35" text-anchor="middle" font-size="11.5" font-weight="600" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-text);">203.0.113.5–.6</text>
+            </g>
+
+            <!-- Dynamic Pool Indicator under Gi0/1 (shown only in Dynamic NAT mode) -->
+            <g id="svg-pool-box" transform="translate(658, 250)" style="display: block;">
+              <rect x="0" y="0" width="124" height="44" rx="6" style="fill: var(--svg-table-bg); stroke: var(--svg-table-stroke);" stroke-width="1.5"></rect>
+              <text x="62" y="17" text-anchor="middle" font-size="10" font-weight="700" style="fill: var(--svg-table-stroke);">NAT-POOL (2 IP)</text>
+              <text x="62" y="34" text-anchor="middle" font-size="10.5" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-text);">.5 &amp; .6</text>
+            </g>
+
+            <!-- RIGHT NODES: Google/Web Server & External User -->
+            <!-- Public DNS/Web Server -->
+            <g id="node-WEB" transform="translate(924, 108)">
+              <rect x="0" y="0" width="244" height="84" rx="10" style="fill: var(--svg-node-fill); stroke: var(--svg-node-stroke);" stroke-width="2"></rect>
+              <!-- Globe icon -->
+              <circle cx="30" cy="42" r="15" fill="none" style="stroke: var(--svg-outside-label);" stroke-width="2"></circle>
+              <ellipse cx="30" cy="42" rx="7" ry="15" fill="none" style="stroke: var(--svg-outside-label);" stroke-width="1.5"></ellipse>
+              <line x1="15" y1="42" x2="45" y2="42" style="stroke: var(--svg-outside-label);" stroke-width="1.5"></line>
+              <text x="56" y="29" font-size="12.5" font-weight="700" style="fill: var(--svg-node-text);">Publik Webb / DNS</text>
+              <text x="56" y="48" font-size="12.5" font-family="IBM Plex Mono, monospace" font-weight="600" style="fill: var(--svg-outside-label);">8.8.8.8</text>
+              <text x="56" y="66" font-size="10.5" font-family="IBM Plex Mono, monospace" style="fill: var(--svg-node-subtext);">Port :443 HTTPS · :53 DNS</text>
+            </g>
+
+            <!-- External Internet User -->
+            <g id="node-EXT" transform="translate(924, 264)">
+              <rect x="0" y="0" width="244" height="84" rx="10" style="fill: var(--svg-node-fill); stroke: var(--svg-node-stroke);" stroke-width="2"></rect>
+              <!-- User icon -->
+              <circle cx="30" cy="31" r="8" fill="none" style="stroke: var(--svg-outside-label);" stroke-width="2"></circle>
+              <path d="M17,53 C17,44 43,44 43,53" fill="none" style="stroke: var(--svg-outside-label);" stroke-width="2" stroke-linecap="round"></path>
+              <text x="56" y="29" font-size="12.5" font-weight="700" style="fill: var(--svg-node-text);">Extern Användare</text>
+              <text x="56" y="48" font-size="12" font-family="IBM Plex Mono, monospace" font-weight="600" style="fill: var(--svg-outside-label);">198.51.100.99</text>
+              <text x="56" y="66" font-size="10.5" style="fill: var(--svg-node-subtext);">Surfar till 203.0.113.5:80</text>
+            </g>
+
+            <!-- ANIMATED PACKET BRICK (Positioned dynamically via JS transform) -->
+            <g id="packet-brick" style="display: none;" transform="translate(600.0, 157.0)">
+              <rect id="packet-bg" x="-140" y="-32" width="280" height="52" rx="8" fill="#dc2626" stroke="#ffffff" stroke-width="2.5"></rect>
+              <text id="packet-tag" x="0" y="-14" text-anchor="middle" font-size="10" font-weight="700" fill="#e0f2fe">DROP · POOLEN SLUT!</text>
+              <text id="packet-addrs" x="0" y="6" text-anchor="middle" font-size="10.5" font-weight="600" font-family="IBM Plex Mono, monospace" fill="#ffffff">192.168.1.50:49155 → 8.8.8.8:443</text>
+            </g>
+
+            <!-- DROP MARKER OVERLAY AT R1 -->
+            <g id="drop-marker" style="display: none;" transform="translate(600, 225)">
+              <circle cx="0" cy="0" r="34" fill="#dc2626" stroke="#ffffff" stroke-width="3"></circle>
+              <path d="M-12,-12 L12,12 M12,-12 L-12,12" stroke="#ffffff" stroke-width="4" stroke-linecap="round"></path>
+              <rect x="-40" y="38" width="80" height="22" rx="4" fill="#dc2626"></rect>
+              <text x="0" y="53" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">DROP!</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- LIVE NAT TRANSLATION TABLE -->
+    <section id="nat-tabell-sektion" aria-label="Live NAT-översättningstabell" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">
+            Live NAT-tabell <span class="font-mono text-xs sm:text-sm font-medium text-sky-700 dark:text-sky-400 ml-1.5">(show ip nat translations)</span>
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+            Håll muspekaren över kolumnrubrikerna för att läsa förklaringen av Ciscos fyra NAT-begrepp.
+          </p>
+        </div>
+        <button id="btn-clear-nat" type="button" class="h-9 px-3.5 rounded-lg text-xs font-mono font-semibold border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 hover:bg-red-50 hover:text-red-700 hover:border-red-300 dark:hover:bg-red-950/60 dark:hover:text-red-300 dark:hover:border-red-800 transition-colors whitespace-nowrap shrink-0">
+          clear ip nat translation *
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              <th class="nat-th px-4 py-3 whitespace-nowrap" tabindex="0" data-tooltip="Protokoll: Transportprotokoll (tcp, udp eller icmp). Vid vanlig Dynamic NAT (1-till-1 utan PAT) översätts endast IP-adressen och protokollet visas som '---'.">
+                <span class="border-b border-dotted border-slate-400">Protokoll</span>
+              </th>
+              <th class="nat-th px-4 py-3 whitespace-nowrap" tabindex="0" data-tooltip="Inside Global: Vår interna enhets publika IP-adress (och port) så som den syns ute på Internet. Det är denna adress som R1 sätter som avsändare utåt (t.ex. 203.0.113.5:1025).">
+                <span class="border-b border-dotted border-emerald-500 text-emerald-700 dark:text-emerald-400">Inside Global</span>
+              </th>
+              <th class="nat-th px-4 py-3 whitespace-nowrap" tabindex="0" data-tooltip="Inside Local: Enhetens privata IP-adress (och port) inne på vårt lokala nätverk (LAN), t.ex. 192.168.1.10:1025. Kan inte routas direkt på Internet.">
+                <span class="border-b border-dotted border-sky-500 text-sky-700 dark:text-sky-400">Inside Local</span>
+              </th>
+              <th class="nat-th px-4 py-3 whitespace-nowrap" tabindex="0" data-tooltip="Outside Local: Målserverns IP-adress (och port) så som den ser ut från vårt interna LAN. I de flesta vanliga nätverk är denna identisk med Outside Global (t.ex. 8.8.8.8:443).">
+                <span class="border-b border-dotted border-slate-400">Outside Local</span>
+              </th>
+              <th class="nat-th px-4 py-3 whitespace-nowrap" tabindex="0" data-tooltip="Outside Global: Målserverns riktiga, publika IP-adress (och port) ute på Internet (t.ex. 8.8.8.8:443).">
+                <span class="border-b border-dotted border-slate-400">Outside Global</span>
+              </th>
+              <th class="nat-th px-4 py-3 whitespace-nowrap text-right" tabindex="0" data-tooltip="TTL / Status: Hur länge den dynamiska NAT-översättningen ligger kvar i routerns minne innan den rensas automatiskt. Statiska regler (Port Forwarding) har ingen utgångstid.">
+                <span class="border-b border-dotted border-slate-400">TTL / Status</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="nat-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono text-xs sm:text-sm tabular-nums"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TWO-COLUMN PEDAGOGICAL LOG & LIVE CISCO IOS CLI -->
+    <section id="journal-cli-sektion" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+      <!-- LEFT: Kirurg-journalen (Step-by-step pedagogical log) -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100">Kirurg-journalen</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Steg-för-steg-förklaring av varje paketoperation. Klicka på ett steg för att hoppa dit.</p>
+          </div>
+          <span id="log-count" class="font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">14 steg</span>
+        </div>
+        <div id="surgeon-log-list" class="p-4 space-y-2.5 max-h-[380px] overflow-y-auto custom-scroll flex-1"></div>
+      </div>
+
+      <!-- RIGHT: Live Cisco IOS CLI Panel -->
+      <div class="rounded-xl border border-slate-800 bg-slate-950 text-slate-100 flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 bg-slate-900 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-xs sm:text-sm font-semibold text-emerald-400">R1#</span>
+            <h2 class="text-xs sm:text-sm font-semibold text-slate-100">Live Cisco IOS CLI</h2>
+          </div>
+          <div role="tablist" aria-label="CLI-vyer" class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
+            <button type="button" data-cli-tab="config" class="cli-tab px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800 text-sky-400 whitespace-nowrap">running-config</button>
+            <button type="button" data-cli-tab="translations" class="cli-tab px-2.5 py-1 rounded text-xs font-mono font-medium text-slate-400 hover:text-slate-200 whitespace-nowrap">show ip nat trans</button>
+            <button type="button" data-cli-tab="stats" class="cli-tab px-2.5 py-1 rounded text-xs font-mono font-medium text-slate-400 hover:text-slate-200 whitespace-nowrap">show ip nat stats</button>
+          </div>
+        </div>
+        <pre id="cli-output" class="p-4 font-mono text-xs leading-relaxed text-slate-200 overflow-x-auto overflow-y-auto max-h-[380px] custom-scroll flex-1 whitespace-pre tabular-nums"></pre>
+      </div>
+    </section>
+
+    <!-- CISCO'S FOUR NAT CONCEPTS QUICK REFERENCE -->
+    <section id="begrepp-sektion" aria-label="Ciscos fyra NAT-begrepp" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5">
+      <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mb-3">Snabbguide: Ciscos fyra NAT-begrepp (CCNA)</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
+        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+          <div class="font-mono font-semibold text-sky-700 dark:text-sky-400 mb-1">Inside Local</div>
+          <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Den privata IP-adressen på en dator i vårt lokala LAN (t.ex. <span class="font-mono">192.168.1.10</span>). Syns bara på insidan av R1.</p>
+        </div>
+        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+          <div class="font-mono font-semibold text-emerald-700 dark:text-emerald-400 mb-1">Inside Global</div>
+          <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Vår interna enhets publika IP-adress sedd från Internet (t.ex. <span class="font-mono">203.0.113.5</span>). Skapas av NAT-routern R1.</p>
+        </div>
+        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+          <div class="font-mono font-semibold text-slate-800 dark:text-slate-200 mb-1">Outside Local</div>
+          <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Målserverns IP-adress så som den ser ut från vårt interna nät (t.ex. <span class="font-mono">8.8.8.8</span>). Oftast samma som Outside Global.</p>
+        </div>
+        <div class="p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+          <div class="font-mono font-semibold text-slate-800 dark:text-slate-200 mb-1">Outside Global</div>
+          <p class="text-slate-600 dark:text-slate-300 leading-relaxed">Målserverns riktiga publika IP-adress ute på Internet (t.ex. <span class="font-mono">8.8.8.8</span> eller externa användaren <span class="font-mono">198.51.100.99</span>).</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 border-t border-slate-200 dark:border-slate-800 mt-4 text-xs text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2">
+    <span>NAT &amp; PAT – Paketkirurgen · Interaktivt läromedel för nätverksteknik (CCNA)</span>
+    <span class="font-mono">LAN 192.168.1.0/24 · Publik IP 203.0.113.5–.6</span>
+  </footer>
+
+  <!-- Floating Tooltip for NAT Table Headers (immune to overflow clipping) -->
+  <div id="nat-floating-tooltip" role="tooltip" aria-hidden="true" class="" style="left: 688.792px; top: 412.683px;">Inside Local: Enhetens privata IP-adress (och port) inne på vårt lokala nätverk (LAN), t.ex. 192.168.1.10:1025. Kan inte routas direkt på Internet.</div>
+
+  <!-- COMPLETE APPLICATION LOGIC (VANILLA JAVASCRIPT) -->
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & TOPOLOGY COORDINATES
+      // =========================================================================
+      const DEVICES = {
+        PC1: { name: 'PC1', ip: '192.168.1.10', x: 210, y: 125 },
+        PC2: { name: 'PC2', ip: '192.168.1.11', x: 210, y: 225 },
+        SRV1: { name: 'SRV1', ip: '192.168.1.50', x: 210, y: 325 },
+        WEB: { name: 'Webb/DNS', ip: '8.8.8.8', x: 924, y: 150 },
+        EXT: { name: 'Extern Användare', ip: '198.51.100.99', x: 924, y: 305 },
+      };
+
+      const PUBLIC_IP = '203.0.113.5';
+      const DYNAMIC_POOL = ['203.0.113.5', '203.0.113.6'];
+      const DEFAULT_TTL = 60;
+
+      // Exact SVG cable paths between devices and R1
+      function pathInsideToR1(deviceKey) {
+        if (deviceKey === 'PC1') return [{ x: 210, y: 125 }, { x: 340, y: 125 }, { x: 340, y: 225 }, { x: 546, y: 225 }];
+        if (deviceKey === 'PC2') return [{ x: 210, y: 225 }, { x: 340, y: 225 }, { x: 546, y: 225 }];
+        return [{ x: 210, y: 325 }, { x: 340, y: 325 }, { x: 340, y: 225 }, { x: 546, y: 225 }];
+      }
+
+      function pathR1ToInside(deviceKey) {
+        return pathInsideToR1(deviceKey).slice().reverse();
+      }
+
+      function pathR1ToOutside(targetKey) {
+        if (targetKey === 'WEB') return [{ x: 654, y: 225 }, { x: 850, y: 225 }, { x: 850, y: 150 }, { x: 924, y: 150 }];
+        return [{ x: 654, y: 225 }, { x: 850, y: 225 }, { x: 850, y: 305 }, { x: 924, y: 305 }];
+      }
+
+      function pathOutsideToR1(targetKey) {
+        return pathR1ToOutside(targetKey).slice().reverse();
+      }
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        mode: 'pat', // 'pat' | 'dynamic' | 'static'
+        portForwardEnabled: false,
+        cliTab: 'config', // 'config' | 'translations' | 'stats'
+        speed: 1.0, // 0.5 to 3.0
+
+        // Live NAT Table entries:
+        // { id, proto, insideGlobal, insideLocal, outsideLocal, outsideGlobal, isStatic, ttl, createdAt }
+        natTable: [],
+        nextEntryId: 1,
+
+        // Cisco IOS stats counters
+        stats: {
+          hits: 0,
+          misses: 0,
+          expired: 0,
+        },
+
+        // Playback / Step Engine
+        steps: [],
+        currentStepIndex: -1,
+        isPlaying: false,
+        stepElapsedMs: 0,
+        lastFrameTime: null,
+        rafId: null,
+      };
+
+      // =========================================================================
+      // 3. DOM REFERENCES
+      // =========================================================================
+      const dom = {
+        themeBtn: document.getElementById('btn-theme-toggle'),
+        iconSun: document.getElementById('icon-sun'),
+        iconMoon: document.getElementById('icon-moon'),
+        labelTheme: document.getElementById('label-theme'),
+        downloadBtn: document.getElementById('btn-download-html'),
+
+        modeTabs: document.querySelectorAll('.mode-tab'),
+        panelPat: document.getElementById('controls-pat'),
+        panelDynamic: document.getElementById('controls-dynamic'),
+        panelStatic: document.getElementById('controls-static'),
+
+        patSrcDevice: document.getElementById('pat-src-device'),
+        patSrcPort: document.getElementById('pat-src-port'),
+        patDstService: document.getElementById('pat-dst-service'),
+        btnPatSend: document.getElementById('btn-pat-send'),
+        btnScenarioCollision: document.getElementById('btn-scenario-collision'),
+
+        dynSrcDevice: document.getElementById('dyn-src-device'),
+        btnDynSend: document.getElementById('btn-dyn-send'),
+        poolStatusText: document.getElementById('pool-status-text'),
+        btnScenarioExhaustion: document.getElementById('btn-scenario-exhaustion'),
+
+        btnTogglePortFwd: document.getElementById('btn-toggle-portfwd'),
+        toggleTrack: document.getElementById('toggle-track'),
+        toggleKnob: document.getElementById('toggle-knob'),
+        toggleStateText: document.getElementById('toggle-state-text'),
+        btnScenarioExternal: document.getElementById('btn-scenario-external'),
+
+        btnStepBack: document.getElementById('btn-step-back'),
+        btnPlayPause: document.getElementById('btn-play-pause'),
+        btnStepForward: document.getElementById('btn-step-forward'),
+        btnResetSim: document.getElementById('btn-reset-sim'),
+        stepCounter: document.getElementById('step-counter'),
+        stepPhaseLabel: document.getElementById('step-phase-label'),
+        speedSlider: document.getElementById('speed-slider'),
+        speedValue: document.getElementById('speed-value'),
+
+        opTable: document.getElementById('operations-table'),
+        opStatusLabel: document.getElementById('op-status-label'),
+        opProtoLabel: document.getElementById('op-proto-label'),
+        opSrcRole: document.getElementById('op-src-role'),
+        opSrcValue: document.getElementById('op-src-value'),
+        opSrcNew: document.getElementById('op-src-new'),
+        opDstRole: document.getElementById('op-dst-role'),
+        opDstValue: document.getElementById('op-dst-value'),
+        opDstNew: document.getElementById('op-dst-new'),
+        opMessage: document.getElementById('op-message'),
+
+        svgR1ModeBadge: document.getElementById('svg-r1-mode-badge'),
+        svgGi01Ip: document.getElementById('svg-gi01-ip'),
+        svgPoolBox: document.getElementById('svg-pool-box'),
+        r1Halo: document.getElementById('r1-halo'),
+        activeCableOverlay: document.getElementById('active-cable-overlay'),
+        packetBrick: document.getElementById('packet-brick'),
+        packetBg: document.getElementById('packet-bg'),
+        packetTag: document.getElementById('packet-tag'),
+        packetAddrs: document.getElementById('packet-addrs'),
+        dropMarker: document.getElementById('drop-marker'),
+
+        natTableBody: document.getElementById('nat-table-body'),
+        btnClearNat: document.getElementById('btn-clear-nat'),
+
+        surgeonLogList: document.getElementById('surgeon-log-list'),
+        logCount: document.getElementById('log-count'),
+
+        cliTabs: document.querySelectorAll('.cli-tab'),
+        cliOutput: document.getElementById('cli-output'),
+      };
+
+      // =========================================================================
+      // 4. HELPER UTILITIES
+      // =========================================================================
+      function cloneTable(tbl) {
+        return tbl.map((row) => ({ ...row }));
+      }
+
+      function cloneStats(st) {
+        return { ...st };
+      }
+
+      function formatEndpoint(ip, port) {
+        return port !== null && port !== undefined && port !== '' ? `${ip}:${port}` : ip;
+      }
+
+      function computePolylineLength(points) {
+        let total = 0;
+        for (let i = 1; i < points.length; i++) {
+          const dx = points[i].x - points[i - 1].x;
+          const dy = points[i].y - points[i - 1].y;
+          total += Math.hypot(dx, dy);
+        }
+        return total;
+      }
+
+      function interpolatePolyline(points, t) {
+        if (!points || points.length === 0) return { x: 600, y: 225 };
+        if (points.length === 1 || t <= 0) return points[0];
+        if (t >= 1) return points[points.length - 1];
+
+        const totalLen = computePolylineLength(points);
+        let targetDist = totalLen * t;
+
+        for (let i = 1; i < points.length; i++) {
+          const segLen = Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y);
+          if (targetDist <= segLen || i === points.length - 1) {
+            const ratio = segLen === 0 ? 0 : Math.min(1, Math.max(0, targetDist / segLen));
+            return {
+              x: points[i - 1].x + (points[i].x - points[i - 1].x) * ratio,
+              y: points[i - 1].y + (points[i].y - points[i - 1].y) * ratio,
+            };
+          }
+          targetDist -= segLen;
+        }
+        return points[points.length - 1];
+      }
+
+      function ensureStaticRuleSynced(table) {
+        const idx = table.findIndex((e) => e.isStatic);
+        if (state.portForwardEnabled && idx === -1) {
+          table.unshift({
+            id: 'static-srv1-80',
+            proto: 'tcp',
+            insideGlobal: `${PUBLIC_IP}:80`,
+            insideLocal: '192.168.1.50:80',
+            outsideLocal: '---',
+            outsideGlobal: '---',
+            isStatic: true,
+            ttl: null,
+          });
+        } else if (!state.portForwardEnabled && idx !== -1) {
+          table.splice(idx, 1);
+        }
+      }
+
+      // =========================================================================
+      // 5. SIMULATION STEP BUILDERS (DETERMINISTIC SNAPSHOTS FOR FORWARD & BACK)
+      // =========================================================================
+
+      // Helper to find next free PAT port on 203.0.113.5
+      function allocatePatPort(table, proto, desiredPort) {
+        const usedPorts = new Set(
+          table
+            .filter((e) => e.insideGlobal.startsWith(`${PUBLIC_IP}:`) && (e.proto === proto || e.isStatic))
+            .map((e) => parseInt(e.insideGlobal.split(':')[1], 10))
+        );
+        if (!usedPorts.has(desiredPort)) {
+          return { port: desiredPort, collision: false };
+        }
+        let candidate = desiredPort + 1;
+        while (usedPorts.has(candidate) && candidate < 65535) {
+          candidate++;
+        }
+        return { port: candidate, collision: true };
+      }
+
+      // Build steps for a single PAT / NAT Overload round-trip
+      function appendPatPacketSteps(steps, workingTable, workingStats, opts) {
+        const { deviceKey, srcPort, dstIp, dstPort, proto, labelPrefix = '' } = opts;
+        const dev = DEVICES[deviceKey];
+        const protoUpper = proto.toUpperCase();
+
+        // Check if exact translation already exists
+        let existing = workingTable.find(
+          (e) =>
+            !e.isStatic &&
+            e.proto === proto &&
+            e.insideLocal === `${dev.ip}:${srcPort}` &&
+            e.outsideGlobal === `${dstIp}:${dstPort}`
+        );
+
+        let translatedPort;
+        let isCollision = false;
+        let entryId;
+        const tableBeforeNat = cloneTable(workingTable);
+        const statsBeforeNat = cloneStats(workingStats);
+
+        if (existing) {
+          translatedPort = parseInt(existing.insideGlobal.split(':')[1], 10);
+          entryId = existing.id;
+          existing.ttl = DEFAULT_TTL;
+          workingStats.hits += 1;
+        } else {
+          const alloc = allocatePatPort(workingTable, proto, srcPort);
+          translatedPort = alloc.port;
+          isCollision = alloc.collision;
+          entryId = `nat-${state.nextEntryId++}`;
+          workingTable.push({
+            id: entryId,
+            proto,
+            insideGlobal: `${PUBLIC_IP}:${translatedPort}`,
+            insideLocal: `${dev.ip}:${srcPort}`,
+            outsideLocal: `${dstIp}:${dstPort}`,
+            outsideGlobal: `${dstIp}:${dstPort}`,
+            isStatic: false,
+            ttl: DEFAULT_TTL,
+          });
+          workingStats.misses += 1;
+        }
+
+        const tableAfterNat = cloneTable(workingTable);
+        const statsAfterNat = cloneStats(workingStats);
+
+        // STEP A: Inside LAN -> R1
+        steps.push({
+          phase: 'lan-out',
+          phaseLabel: `${labelPrefix}Utgående på LAN (${dev.name} → R1)`,
+          durationMs: 2600,
+          pathPoints: pathInsideToR1(deviceKey),
+          cableColor: 'in',
+          packet: { proto: protoUpper, srcIp: dev.ip, srcPort, dstIp, dstPort, zone: 'inside', tag: `${protoUpper} · UTGÅENDE LAN` },
+          tableSnapshot: tableBeforeNat,
+          statsSnapshot: statsBeforeNat,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'På väg mot R1 (Gi0/0)',
+            proto: protoUpper,
+            srcBefore: `${dev.ip}:${srcPort}`,
+            srcRole: '(Inside Local)',
+            dstBefore: `${dstIp}:${dstPort}`,
+            dstRole: '(Outside Global)',
+            message: `${dev.name} skickar ett ${protoUpper}-paket med sin privata adress ${dev.ip}:${srcPort} som avsändare till default gateway R1 (192.168.1.1).`,
+          },
+          log: {
+            badge: 'Utgående LAN',
+            badgeTone: 'sky',
+            title: `${labelPrefix}${dev.name} skickar mot ${dstIp}:${dstPort}`,
+            detail: `Källadress (Inside Local): ${dev.ip}:${srcPort} → Mål: ${dstIp}:${dstPort}. Privata adresser kan inte routas på Internet.`,
+          },
+        });
+
+        // STEP B: NAT Operation in R1 (Operationsbordet pause ~2.5s)
+        const collisionMsg = isCollision
+          ? `VARNING! Port ${srcPort} är redan upptagen på ${PUBLIC_IP}! Paketkirurgen tilldelar nästa lediga port: ${translatedPort}!`
+          : `R1 (PAT Overload) byter ut privat Inside Local (${dev.ip}:${srcPort}) mot publik Inside Global (${PUBLIC_IP}:${translatedPort}) och sparar raden i NAT-tabellen.`;
+
+        steps.push({
+          phase: 'nat-out',
+          phaseLabel: isCollision ? `${labelPrefix}PORT-KROCK i R1! Tilldelar :${translatedPort}` : `${labelPrefix}NAT-operation i R1 (PAT)`,
+          durationMs: isCollision ? 3200 : 2500,
+          pathPoints: [{ x: 600, y: 225 }],
+          cableColor: 'none',
+          packet: { proto: protoUpper, srcIp: PUBLIC_IP, srcPort: translatedPort, dstIp, dstPort, zone: 'surgery', tag: isCollision ? 'PORT-KROCK! NY PORT' : 'PAT-OPERATION I R1' },
+          tableSnapshot: tableAfterNat,
+          statsSnapshot: statsAfterNat,
+          highlightRowId: entryId,
+          highlightType: 'new',
+          surgery: {
+            mode: isCollision ? 'collision' : 'translate-src',
+            status: isCollision ? `PORT-KROCK! :${srcPort} → :${translatedPort}` : 'Opererar Käll-IP & Käll-Port',
+            proto: protoUpper,
+            srcBefore: `${dev.ip}:${srcPort}`,
+            srcAfter: `${PUBLIC_IP}:${translatedPort}`,
+            srcRole: '(Inside Local → Inside Global)',
+            dstBefore: `${dstIp}:${dstPort}`,
+            dstRole: '(Oförändrat mål)',
+            message: collisionMsg,
+          },
+          log: {
+            badge: isCollision ? 'VARNING: Port-krock' : 'NAT-operation i R1',
+            badgeTone: isCollision ? 'amber' : 'amber',
+            title: isCollision
+              ? `${labelPrefix}Port ${srcPort} upptagen → R1 byter till port ${translatedPort}`
+              : `${labelPrefix}R1 opererar ${dev.ip}:${srcPort} → ${PUBLIC_IP}:${translatedPort}`,
+            detail: collisionMsg,
+          },
+        });
+
+        // STEP C: R1 -> Internet Server (8.8.8.8)
+        steps.push({
+          phase: 'wan-out',
+          phaseLabel: `${labelPrefix}Ute på Internet (R1 → ${dstIp})`,
+          durationMs: 2600,
+          pathPoints: pathR1ToOutside('WEB'),
+          cableColor: 'out',
+          packet: { proto: protoUpper, srcIp: PUBLIC_IP, srcPort: translatedPort, dstIp, dstPort, zone: 'outside', tag: `${protoUpper} · PUBLIKT INTERNET` },
+          tableSnapshot: tableAfterNat,
+          statsSnapshot: statsAfterNat,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Skickat ut på Internet (Gi0/1)',
+            proto: protoUpper,
+            srcBefore: `${PUBLIC_IP}:${translatedPort}`,
+            srcRole: '(Inside Global)',
+            dstBefore: `${dstIp}:${dstPort}`,
+            dstRole: '(Outside Global)',
+            message: `Paketet reser nu över Internet med vår publika adress ${PUBLIC_IP}:${translatedPort}. Målservern ${dstIp} ser aldrig ${dev.name}:s privata IP-adress.`,
+          },
+          log: {
+            badge: 'Ut på Internet',
+            badgeTone: 'emerald',
+            title: `${labelPrefix}Paketet når ${dstIp}:${dstPort}`,
+            detail: `Avsändare sedd från Internet (Inside Global): ${PUBLIC_IP}:${translatedPort}.`,
+          },
+        });
+
+        return { translatedPort, entryId };
+      }
+
+      // Append Return Reply steps for PAT
+      function appendPatReplySteps(steps, workingTable, workingStats, opts) {
+        const { deviceKey, srcPort, translatedPort, dstIp, dstPort, proto, entryId, labelPrefix = '' } = opts;
+        const dev = DEVICES[deviceKey];
+        const protoUpper = proto.toUpperCase();
+
+        const tableBefore = cloneTable(workingTable);
+        const statsBefore = cloneStats(workingStats);
+
+        workingStats.hits += 1;
+        const tableAfter = cloneTable(workingTable);
+        const statsAfter = cloneStats(workingStats);
+
+        // STEP D: Server Reply -> R1
+        steps.push({
+          phase: 'wan-in',
+          phaseLabel: `${labelPrefix}Svar från ${dstIp} (Internet → R1)`,
+          durationMs: 2600,
+          pathPoints: pathOutsideToR1('WEB'),
+          cableColor: 'out',
+          packet: { proto: protoUpper, srcIp: dstIp, srcPort: dstPort, dstIp: PUBLIC_IP, dstPort: translatedPort, zone: 'outside', tag: `${protoUpper} · SVAR FRÅN INTERNET` },
+          tableSnapshot: tableBefore,
+          statsSnapshot: statsBefore,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Returpaket anländer till Gi0/1',
+            proto: protoUpper,
+            srcBefore: `${dstIp}:${dstPort}`,
+            srcRole: '(Outside Global)',
+            dstBefore: `${PUBLIC_IP}:${translatedPort}`,
+            dstRole: '(Inside Global)',
+            message: `Servern ${dstIp} skickar sitt svar tillbaka till ${PUBLIC_IP}:${translatedPort}. Nu måste R1 lista ut vilken dator på LAN som ska ha svaret.`,
+          },
+          log: {
+            badge: 'Svar från Server',
+            badgeTone: 'emerald',
+            title: `${labelPrefix}Svar från ${dstIp}:${dstPort} → ${PUBLIC_IP}:${translatedPort}`,
+            detail: `Returpaketet når R1:s utsida (Gi0/1) adresserat till port :${translatedPort}.`,
+          },
+        });
+
+        // STEP E: De-NAT Lookup in R1 (Table Row Lights Up GREEN!)
+        steps.push({
+          phase: 'nat-in',
+          phaseLabel: `${labelPrefix}De-NAT i R1 (Matchar :${translatedPort} i tabellen)`,
+          durationMs: 2600,
+          pathPoints: [{ x: 600, y: 225 }],
+          cableColor: 'none',
+          packet: { proto: protoUpper, srcIp: dstIp, srcPort: dstPort, dstIp: dev.ip, dstPort: srcPort, zone: 'surgery', tag: 'DE-NAT · TABELLMATCH' },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsAfter,
+          highlightRowId: entryId,
+          highlightType: 'match',
+          surgery: {
+            mode: 'translate-dst',
+            status: 'Match i NAT-tabellen! Opererar Mål-IP & Port',
+            proto: protoUpper,
+            srcBefore: `${dstIp}:${dstPort}`,
+            srcRole: '(Outside Global)',
+            dstBefore: `${PUBLIC_IP}:${translatedPort}`,
+            dstAfter: `${dev.ip}:${srcPort}`,
+            dstRole: '(Inside Global → Inside Local)',
+            message: `R1 söker upp ${PUBLIC_IP}:${translatedPort} i NAT-tabellen (raden lyser grönt!). Mål-IP och målport återställs till ${dev.ip}:${srcPort} (${dev.name}).`,
+          },
+          log: {
+            badge: 'De-NAT i R1',
+            badgeTone: 'emerald',
+            title: `${labelPrefix}Tabellmatch! ${PUBLIC_IP}:${translatedPort} → ${dev.ip}:${srcPort}`,
+            detail: `Tack vare portnumret :${translatedPort} i NAT-tabellen vet R1 exakt att svaret tillhör ${dev.name} på lokal port :${srcPort}.`,
+          },
+        });
+
+        // STEP F: R1 -> Inside PC
+        steps.push({
+          phase: 'lan-in',
+          phaseLabel: `${labelPrefix}Tillbaka på LAN (R1 → ${dev.name})`,
+          durationMs: 2500,
+          pathPoints: pathR1ToInside(deviceKey),
+          cableColor: 'in',
+          packet: { proto: protoUpper, srcIp: dstIp, srcPort: dstPort, dstIp: dev.ip, dstPort: srcPort, zone: 'inside', tag: `${protoUpper} · TILLBAKA PÅ LAN` },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsAfter,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: `Levererat till ${dev.name}`,
+            proto: protoUpper,
+            srcBefore: `${dstIp}:${dstPort}`,
+            srcRole: '(Outside Local)',
+            dstBefore: `${dev.ip}:${srcPort}`,
+            dstRole: '(Inside Local)',
+            message: `Svaret levereras framgångsrikt till ${dev.name} (${dev.ip}:${srcPort}). Datorn märkte aldrig att NAT-översättningen ägde rum!`,
+          },
+          log: {
+            badge: 'Tillbaka på LAN',
+            badgeTone: 'sky',
+            title: `${labelPrefix}Svar levererat till ${dev.name} (${dev.ip}:${srcPort})`,
+            detail: `Kommunikationen är komplett. ${dev.name} tar emot svaret på sin ursprungliga källport :${srcPort}.`,
+          },
+        });
+      }
+
+      // Build steps for Dynamic NAT (1-to-1 Pool of 2 IPs: .5 and .6)
+      function appendDynamicNatSteps(steps, workingTable, workingStats, deviceKey, labelPrefix = '') {
+        const dev = DEVICES[deviceKey];
+        const dstIp = '8.8.8.8';
+        const dstPort = 443;
+        const srcPort = 49152 + (deviceKey === 'PC1' ? 1 : deviceKey === 'PC2' ? 2 : 3);
+
+        // Check if device already has a dynamic 1-to-1 IP mapping
+        let existing = workingTable.find((e) => !e.isStatic && e.proto === '---' && e.insideLocal === dev.ip);
+        const usedPoolIps = new Set(workingTable.filter((e) => !e.isStatic && e.proto === '---').map((e) => e.insideGlobal));
+        const freeIp = existing ? existing.insideGlobal : DYNAMIC_POOL.find((ip) => !usedPoolIps.has(ip));
+
+        const tableBefore = cloneTable(workingTable);
+        const statsBefore = cloneStats(workingStats);
+
+        // STEP 1: Inside LAN -> R1
+        steps.push({
+          phase: 'lan-out',
+          phaseLabel: `${labelPrefix}Utgående på LAN (${dev.name} → R1)`,
+          durationMs: 2500,
+          pathPoints: pathInsideToR1(deviceKey),
+          cableColor: 'in',
+          packet: { proto: 'TCP', srcIp: dev.ip, srcPort, dstIp, dstPort, zone: 'inside', tag: 'TCP · UTGÅENDE LAN' },
+          tableSnapshot: tableBefore,
+          statsSnapshot: statsBefore,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'På väg mot R1 (Dynamic NAT Pool)',
+            proto: 'TCP',
+            srcBefore: `${dev.ip}:${srcPort}`,
+            srcRole: '(Inside Local)',
+            dstBefore: `${dstIp}:${dstPort}`,
+            dstRole: '(Outside Global)',
+            message: `${dev.name} (${dev.ip}) vill nå ${dstIp}:443. R1 kontrollerar om det finns en ledig publik IP i poolen (203.0.113.5 – 203.0.113.6).`,
+          },
+          log: {
+            badge: 'Utgående LAN',
+            badgeTone: 'sky',
+            title: `${labelPrefix}${dev.name} (${dev.ip}) skickar trafik mot Internet`,
+            detail: `Dynamic NAT kräver en helt egen ledig publik IP-adress ur poolen (1-till-1 översättning utan PAT).`,
+          },
+        });
+
+        // POOL EXHAUSTED -> DROP!
+        if (!freeIp) {
+          workingStats.misses += 1;
+          const statsDrop = cloneStats(workingStats);
+          steps.push({
+            phase: 'drop',
+            phaseLabel: `${labelPrefix}POOLEN SLUT! Paketet från ${dev.name} DROPPAS`,
+            durationMs: 3400,
+            pathPoints: [{ x: 600, y: 225 }],
+            cableColor: 'drop',
+            packet: { proto: 'TCP', srcIp: dev.ip, srcPort, dstIp, dstPort, zone: 'drop', tag: 'DROP · POOLEN SLUT!' },
+            tableSnapshot: tableBefore,
+            statsSnapshot: statsDrop,
+            highlightRowId: null,
+            highlightType: 'none',
+            surgery: {
+              mode: 'drop',
+              status: 'DROP! NAT-poolen är helt uttömd (0/2 lediga)',
+              proto: 'TCP',
+              srcBefore: `${dev.ip}:${srcPort}`,
+              srcRole: '(Ingen publik IP kvar!)',
+              dstBefore: `${dstIp}:${dstPort}`,
+              dstRole: '(Avbruten)',
+              message: `POOL-UTMATTNING! Både 203.0.113.5 (PC1) och 203.0.113.6 (PC2) är redan upptagna. Vanlig Dynamic NAT (1-till-1) kan inte dela en publik IP mellan flera enheter — därför tog IPv4-adresserna slut och PAT (overload) uppfanns för att rädda Internet!`,
+            },
+            log: {
+              badge: 'DROP (Pool slut)',
+              badgeTone: 'red',
+              title: `${labelPrefix}${dev.name} (${dev.ip}) BLOCKED / DROP — Poolen är slut!`,
+              detail: `Alla 2 publika adresser i PUBLIC-POOL (.5 och .6) används redan. Utan PAT (overload) kan inte den tredje enheten nå Internet förrän en adress blir ledig.`,
+            },
+          });
+          return;
+        }
+
+        // ALLOCATE DYNAMIC 1-to-1 IP
+        let entryId;
+        if (existing) {
+          entryId = existing.id;
+          existing.ttl = DEFAULT_TTL;
+          workingStats.hits += 1;
+        } else {
+          entryId = `dyn-${state.nextEntryId++}`;
+          workingTable.push({
+            id: entryId,
+            proto: '---',
+            insideGlobal: freeIp,
+            insideLocal: dev.ip,
+            outsideLocal: '---',
+            outsideGlobal: '---',
+            isStatic: false,
+            ttl: DEFAULT_TTL,
+          });
+          workingStats.misses += 1;
+        }
+        const tableAfter = cloneTable(workingTable);
+        const statsAfter = cloneStats(workingStats);
+
+        // STEP 2: Dynamic NAT Operation in R1
+        steps.push({
+          phase: 'nat-out',
+          phaseLabel: `${labelPrefix}Dynamic NAT i R1 (${dev.ip} → ${freeIp})`,
+          durationMs: 2500,
+          pathPoints: [{ x: 600, y: 225 }],
+          cableColor: 'none',
+          packet: { proto: 'TCP', srcIp: freeIp, srcPort, dstIp, dstPort, zone: 'surgery', tag: 'DYNAMIC NAT (1-TILL-1)' },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsAfter,
+          highlightRowId: entryId,
+          highlightType: 'new',
+          surgery: {
+            mode: 'translate-src',
+            status: `Tilldelade ledig IP från poolen: ${freeIp}`,
+            proto: 'TCP',
+            srcBefore: `${dev.ip}:${srcPort}`,
+            srcAfter: `${freeIp}:${srcPort}`,
+            srcRole: '(Endast IP byts · 1-till-1)',
+            dstBefore: `${dstIp}:${dstPort}`,
+            dstRole: '(Outside Global)',
+            message: `R1 lånar ut den lediga publika adressen ${freeIp} ur PUBLIC-POOL till ${dev.name} (${dev.ip}). Lägg märke till att portnumret :${srcPort} inte används för delning vid ren Dynamic NAT.`,
+          },
+          log: {
+            badge: 'Dynamic NAT i R1',
+            badgeTone: 'amber',
+            title: `${labelPrefix}R1 tilldelar ${freeIp} till ${dev.name} (${dev.ip})`,
+            detail: `1-till-1-översättning skapad i NAT-tabellen. Nu återstår ${DYNAMIC_POOL.length - workingTable.filter((e) => !e.isStatic && e.proto === '---').length} av 2 publika adresser i poolen.`,
+          },
+        });
+
+        // STEP 3: R1 -> Internet
+        steps.push({
+          phase: 'wan-out',
+          phaseLabel: `${labelPrefix}Ute på Internet (R1 → 8.8.8.8)`,
+          durationMs: 2400,
+          pathPoints: pathR1ToOutside('WEB'),
+          cableColor: 'out',
+          packet: { proto: 'TCP', srcIp: freeIp, srcPort, dstIp, dstPort, zone: 'outside', tag: 'TCP · PUBLIKT INTERNET' },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsAfter,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Skickat till 8.8.8.8',
+            proto: 'TCP',
+            srcBefore: `${freeIp}:${srcPort}`,
+            srcRole: '(Inside Global)',
+            dstBefore: `${dstIp}:${dstPort}`,
+            dstRole: '(Outside Global)',
+            message: `Paketet når ${dstIp}:443 med pool-adressen ${freeIp} som avsändare.`,
+          },
+          log: {
+            badge: 'Ut på Internet',
+            badgeTone: 'emerald',
+            title: `${labelPrefix}Paketet från ${freeIp} når 8.8.8.8:443`,
+            detail: `Hela IP-adressen ${freeIp} är nu reserverad för ${dev.name} tills TTL löper ut.`,
+          },
+        });
+
+        // STEP 4: Reply from 8.8.8.8 -> R1
+        steps.push({
+          phase: 'wan-in',
+          phaseLabel: `${labelPrefix}Svar från 8.8.8.8 (Internet → R1)`,
+          durationMs: 2400,
+          pathPoints: pathOutsideToR1('WEB'),
+          cableColor: 'out',
+          packet: { proto: 'TCP', srcIp: dstIp, srcPort: dstPort, dstIp: freeIp, dstPort: srcPort, zone: 'outside', tag: 'TCP · SVAR FRÅN INTERNET' },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsAfter,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Returpaket anländer till Gi0/1',
+            proto: 'TCP',
+            srcBefore: `${dstIp}:${dstPort}`,
+            srcRole: '(Outside Global)',
+            dstBefore: `${freeIp}:${srcPort}`,
+            dstRole: '(Inside Global)',
+            message: `8.8.8.8 svarar till pool-adressen ${freeIp}.`,
+          },
+          log: {
+            badge: 'Svar från Server',
+            badgeTone: 'emerald',
+            title: `${labelPrefix}Svar till ${freeIp} når R1`,
+            detail: `R1 slår upp ${freeIp} i NAT-tabellen för att se vilken intern dator som äger den.`,
+          },
+        });
+
+        // STEP 5: De-NAT in R1
+        workingStats.hits += 1;
+        const statsReply = cloneStats(workingStats);
+        steps.push({
+          phase: 'nat-in',
+          phaseLabel: `${labelPrefix}De-NAT i R1 (${freeIp} → ${dev.ip})`,
+          durationMs: 2400,
+          pathPoints: [{ x: 600, y: 225 }],
+          cableColor: 'none',
+          packet: { proto: 'TCP', srcIp: dstIp, srcPort: dstPort, dstIp: dev.ip, dstPort: srcPort, zone: 'surgery', tag: 'DE-NAT · TABELLMATCH' },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsReply,
+          highlightRowId: entryId,
+          highlightType: 'match',
+          surgery: {
+            mode: 'translate-dst',
+            status: 'Tabellmatch! Översätter tillbaka till intern IP',
+            proto: 'TCP',
+            srcBefore: `${dstIp}:${dstPort}`,
+            srcRole: '(Outside Global)',
+            dstBefore: `${freeIp}:${srcPort}`,
+            dstAfter: `${dev.ip}:${srcPort}`,
+            dstRole: '(Inside Global → Inside Local)',
+            message: `R1 matchar ${freeIp} → ${dev.ip} i tabellen (lyser grönt) och byter mål-IP tillbaka till ${dev.name}.`,
+          },
+          log: {
+            badge: 'De-NAT i R1',
+            badgeTone: 'emerald',
+            title: `${labelPrefix}Tabellmatch: ${freeIp} → ${dev.ip}`,
+            detail: `R1 översätter mål-IP tillbaka till ${dev.name} (${dev.ip}).`,
+          },
+        });
+
+        // STEP 6: R1 -> Inside Device
+        steps.push({
+          phase: 'lan-in',
+          phaseLabel: `${labelPrefix}Tillbaka på LAN (R1 → ${dev.name})`,
+          durationMs: 2200,
+          pathPoints: pathR1ToInside(deviceKey),
+          cableColor: 'in',
+          packet: { proto: 'TCP', srcIp: dstIp, srcPort: dstPort, dstIp: dev.ip, dstPort: srcPort, zone: 'inside', tag: 'TCP · TILLBAKA PÅ LAN' },
+          tableSnapshot: tableAfter,
+          statsSnapshot: statsReply,
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: `Levererat till ${dev.name}`,
+            proto: 'TCP',
+            srcBefore: `${dstIp}:${dstPort}`,
+            srcRole: '(Outside Local)',
+            dstBefore: `${dev.ip}:${srcPort}`,
+            dstRole: '(Inside Local)',
+            message: `${dev.name} tar emot svaret. Adressen ${freeIp} fortsätter att vara uppbokad i NAT-tabellen under TTL-tiden.`,
+          },
+          log: {
+            badge: 'Tillbaka på LAN',
+            badgeTone: 'sky',
+            title: `${labelPrefix}Svar levererat till ${dev.name}`,
+            detail: `${dev.name} behåller sin dynamiska 1-till-1-bindning (${freeIp}) tills timern når 0.`,
+          },
+        });
+      }
+
+      // Build steps for Static NAT / Port Forwarding (External user -> http://203.0.113.5:80)
+      function buildExternalStaticScenarioSteps() {
+        const steps = [];
+        const workingTable = cloneTable(state.natTable);
+        ensureStaticRuleSynced(workingTable);
+        const workingStats = cloneStats(state.stats);
+
+        const extIp = DEVICES.EXT.ip;
+        const extPort = 54321;
+        const srvIp = DEVICES.SRV1.ip;
+
+        // STEP 1: External User -> R1 Gi0/1
+        steps.push({
+          phase: 'wan-in',
+          phaseLabel: 'Inkommande HTTP från Internet (Extern → R1)',
+          durationMs: 2600,
+          pathPoints: pathOutsideToR1('EXT'),
+          cableColor: 'out',
+          packet: { proto: 'TCP', srcIp: extIp, srcPort: extPort, dstIp: PUBLIC_IP, dstPort: 80, zone: 'outside', tag: 'HTTP GET · INKOMMANDE' },
+          tableSnapshot: cloneTable(workingTable),
+          statsSnapshot: cloneStats(workingStats),
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Extern förfrågan anländer till Gi0/1',
+            proto: 'TCP',
+            srcBefore: `${extIp}:${extPort}`,
+            srcRole: '(Extern användare)',
+            dstBefore: `${PUBLIC_IP}:80`,
+            dstRole: '(Vår publika IP:80)',
+            message: `En extern användare (${extIp}) försöker öppna webbsidan http://${PUBLIC_IP}:80. Paketet anländer till R1:s utsida (Gi0/1).`,
+          },
+          log: {
+            badge: 'Inkommande Internet',
+            badgeTone: 'emerald',
+            title: `Extern användare (${extIp}) surfar till http://${PUBLIC_IP}:80`,
+            detail: `Oombedd inkommande trafik når router R1 på port TCP 80.`,
+          },
+        });
+
+        // IF PORT FORWARDING IS OFF -> DROP!
+        if (!state.portForwardEnabled) {
+          workingStats.misses += 1;
+          steps.push({
+            phase: 'drop',
+            phaseLabel: 'DROP! Ingen NAT-matchning (Port Forwarding är AV)',
+            durationMs: 3400,
+            pathPoints: [{ x: 600, y: 225 }],
+            cableColor: 'drop',
+            packet: { proto: 'TCP', srcIp: extIp, srcPort: extPort, dstIp: PUBLIC_IP, dstPort: 80, zone: 'drop', tag: 'DROP · BLOCKERAT AV NAT' },
+            tableSnapshot: cloneTable(workingTable),
+            statsSnapshot: cloneStats(workingStats),
+            highlightRowId: null,
+            highlightType: 'none',
+            surgery: {
+              mode: 'drop',
+              status: 'DROP! Ingen matchning i NAT-tabellen',
+              proto: 'TCP',
+              srcBefore: `${extIp}:${extPort}`,
+              srcRole: '(Extern användare)',
+              dstBefore: `${PUBLIC_IP}:80`,
+              dstRole: '(Saknar statisk regel!)',
+              message: `BLOCKERAT AV NAT! R1 letar efter ${PUBLIC_IP}:80 i NAT-tabellen men hittar ingen statisk regel. Routern vet inte vilken intern dator som ska ta emot paketet och kastar det (DROP). Slå på Port Forwarding och testa igen!`,
+            },
+            log: {
+              badge: 'DROP (Blockerat)',
+              badgeTone: 'red',
+              title: `R1 kastar paketet mot ${PUBLIC_IP}:80 (Port Forwarding AV)`,
+              detail: `Utan en statisk NAT-regel (Port Forwarding) släpper NAT aldrig in oombedda anslutningar utifrån till det privata LAN:et.`,
+            },
+          });
+          return steps;
+        }
+
+        // IF PORT FORWARDING IS ON -> MATCH STATIC RULE & FORWARD TO SRV1!
+        workingStats.hits += 1;
+        const staticEntryId = 'static-srv1-80';
+
+        // STEP 2: Destination NAT in R1
+        steps.push({
+          phase: 'nat-in',
+          phaseLabel: 'Static NAT i R1 (Port Forwarding :80 → SRV1)',
+          durationMs: 2800,
+          pathPoints: [{ x: 600, y: 225 }],
+          cableColor: 'none',
+          packet: { proto: 'TCP', srcIp: extIp, srcPort: extPort, dstIp: srvIp, dstPort: 80, zone: 'surgery', tag: 'STATIC NAT · MÅL-IP BYTS' },
+          tableSnapshot: cloneTable(workingTable),
+          statsSnapshot: cloneStats(workingStats),
+          highlightRowId: staticEntryId,
+          highlightType: 'match',
+          surgery: {
+            mode: 'translate-dst',
+            status: 'Matchar statisk regel! Opererar Mål-IP (Destination)',
+            proto: 'TCP',
+            srcBefore: `${extIp}:${extPort}`,
+            srcRole: '(Oförändrad avsändare)',
+            dstBefore: `${PUBLIC_IP}:80`,
+            dstAfter: `${srvIp}:80`,
+            dstRole: '(Inside Global → Inside Local)',
+            message: `MATCH! R1 hittar den statiska regeln (raden lyser grönt) och opererar om Mål-IP (Destination IP) från ${PUBLIC_IP}:80 till den interna webbservern SRV1 (${srvIp}:80).`,
+          },
+          log: {
+            badge: 'Static NAT i R1',
+            badgeTone: 'indigo',
+            title: `Port Forwarding matchar! Mål-IP ${PUBLIC_IP}:80 → ${srvIp}:80`,
+            detail: `R1 tillämpar regeln "ip nat inside source static tcp 192.168.1.50 80 203.0.113.5 80" och styr trafiken in till SRV1.`,
+          },
+        });
+
+        // STEP 3: R1 -> SRV1
+        steps.push({
+          phase: 'lan-in',
+          phaseLabel: 'Vidarebefordras på LAN (R1 → SRV1)',
+          durationMs: 2500,
+          pathPoints: pathR1ToInside('SRV1'),
+          cableColor: 'in',
+          packet: { proto: 'TCP', srcIp: extIp, srcPort: extPort, dstIp: srvIp, dstPort: 80, zone: 'inside', tag: 'HTTP GET · TILL SRV1' },
+          tableSnapshot: cloneTable(workingTable),
+          statsSnapshot: cloneStats(workingStats),
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Anländer till SRV1 (192.168.1.50:80)',
+            proto: 'TCP',
+            srcBefore: `${extIp}:${extPort}`,
+            srcRole: '(Outside Local)',
+            dstBefore: `${srvIp}:80`,
+            dstRole: '(Inside Local)',
+            message: `Interna webbservern SRV1 (192.168.1.50) tar emot HTTP-förfrågan på port 80 och förbereder webbsidan (HTTP 200 OK).`,
+          },
+          log: {
+            badge: 'Tillbaka på LAN',
+            badgeTone: 'sky',
+            title: `SRV1 (192.168.1.50:80) tar emot HTTP-förfrågan`,
+            detail: `Webbservern på det privata nätverket nås säkert utifrån endast på port 80.`,
+          },
+        });
+
+        // STEP 4: SRV1 Reply -> R1
+        steps.push({
+          phase: 'lan-out',
+          phaseLabel: 'Webbservern SRV1 svarar (SRV1 → R1)',
+          durationMs: 2500,
+          pathPoints: pathInsideToR1('SRV1'),
+          cableColor: 'in',
+          packet: { proto: 'TCP', srcIp: srvIp, srcPort: 80, dstIp: extIp, dstPort: extPort, zone: 'inside', tag: 'HTTP 200 OK · FRÅN SRV1' },
+          tableSnapshot: cloneTable(workingTable),
+          statsSnapshot: cloneStats(workingStats),
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'SRV1 skickar HTTP 200 OK till R1',
+            proto: 'TCP',
+            srcBefore: `${srvIp}:80`,
+            srcRole: '(Inside Local)',
+            dstBefore: `${extIp}:${extPort}`,
+            dstRole: '(Outside Global)',
+            message: `SRV1 svarar tillbaka mot ${extIp}:${extPort} med sin privata IP ${srvIp}:80 som avsändare.`,
+          },
+          log: {
+            badge: 'Utgående LAN',
+            badgeTone: 'sky',
+            title: `SRV1 skickar HTTP 200 OK tillbaka mot ${extIp}`,
+            detail: `Svaret skickas till default gateway R1 för att få sin källadress översatt till vår publika IP.`,
+          },
+        });
+
+        // STEP 5: Static NAT Source Translation Back in R1
+        workingStats.hits += 1;
+        steps.push({
+          phase: 'nat-out',
+          phaseLabel: 'Static NAT i R1 (Käll-IP tillbaka till 203.0.113.5:80)',
+          durationMs: 2600,
+          pathPoints: [{ x: 600, y: 225 }],
+          cableColor: 'none',
+          packet: { proto: 'TCP', srcIp: PUBLIC_IP, srcPort: 80, dstIp: extIp, dstPort: extPort, zone: 'surgery', tag: 'STATIC NAT · KÄLL-IP BYTS' },
+          tableSnapshot: cloneTable(workingTable),
+          statsSnapshot: cloneStats(workingStats),
+          highlightRowId: staticEntryId,
+          highlightType: 'match',
+          surgery: {
+            mode: 'translate-src',
+            status: 'Opererar tillbaka Käll-IP till publik IP',
+            proto: 'TCP',
+            srcBefore: `${srvIp}:80`,
+            srcAfter: `${PUBLIC_IP}:80`,
+            srcRole: '(Inside Local → Inside Global)',
+            dstBefore: `${extIp}:${extPort}`,
+            dstRole: '(Extern användare)',
+            message: `R1 matchar samma statiska regel (lyser grönt) och byter Käll-IP från ${srvIp}:80 tillbaka till ${PUBLIC_IP}:80 så att den externa webbläsaren känner igen svaret.`,
+          },
+          log: {
+            badge: 'Static NAT i R1',
+            badgeTone: 'indigo',
+            title: `R1 översätter käll-IP ${srvIp}:80 → ${PUBLIC_IP}:80`,
+            detail: `Den externa användaren tror att svaret kommer direkt från ${PUBLIC_IP}:80 och ser aldrig serverns privata LAN-adress.`,
+          },
+        });
+
+        // STEP 6: R1 -> External User
+        steps.push({
+          phase: 'wan-out',
+          phaseLabel: 'HTTP-svar ut på Internet (R1 → Extern användare)',
+          durationMs: 2500,
+          pathPoints: pathR1ToOutside('EXT'),
+          cableColor: 'out',
+          packet: { proto: 'TCP', srcIp: PUBLIC_IP, srcPort: 80, dstIp: extIp, dstPort: extPort, zone: 'outside', tag: 'HTTP 200 OK · LEVERERAT' },
+          tableSnapshot: cloneTable(workingTable),
+          statsSnapshot: cloneStats(workingStats),
+          highlightRowId: null,
+          highlightType: 'none',
+          surgery: {
+            mode: 'transit',
+            status: 'Webbsidan laddad hos extern användare!',
+            proto: 'TCP',
+            srcBefore: `${PUBLIC_IP}:80`,
+            srcRole: '(Inside Global)',
+            dstBefore: `${extIp}:${extPort}`,
+            dstRole: '(Outside Global)',
+            message: `Klart! Den externa användaren (${extIp}) tar emot webbsidan från http://${PUBLIC_IP}:80 – serverad i hemlighet av interna SRV1.`,
+          },
+          log: {
+            badge: 'Ut på Internet',
+            badgeTone: 'emerald',
+            title: `Webbsidan (HTTP 200 OK) levererad till ${extIp}`,
+            detail: `Port Forwarding fungerar i båda riktningar via den statiska översättningen i R1.`,
+          },
+        });
+
+        return steps;
+      }
+
+      // =========================================================================
+      // 6. SCENARIO LAUNCHERS
+      // =========================================================================
+      function startSimulation(steps) {
+        stopPlayback();
+        state.steps = steps;
+        state.currentStepIndex = 0;
+        state.stepElapsedMs = 0;
+        state.isPlaying = true;
+        applyStepVisuals(0, 0);
+        updatePlaybackControls();
+        scheduleNextFrame();
+      }
+
+      function launchPatSingle() {
+        setMode('pat', false);
+        const deviceKey = dom.patSrcDevice.value;
+        let srcPort = parseInt(dom.patSrcPort.value, 10);
+        if (isNaN(srcPort) || srcPort < 1024 || srcPort > 65535) {
+          srcPort = 1025;
+          dom.patSrcPort.value = '1025';
+        }
+        const service = dom.patDstService.value;
+        const dstIp = '8.8.8.8';
+        const dstPort = service === 'dns' ? 53 : 443;
+        const proto = service === 'dns' ? 'udp' : 'tcp';
+
+        const steps = [];
+        const workingTable = cloneTable(state.natTable);
+        const workingStats = cloneStats(state.stats);
+
+        const res = appendPatPacketSteps(steps, workingTable, workingStats, {
+          deviceKey,
+          srcPort,
+          dstIp,
+          dstPort,
+          proto,
+        });
+        appendPatReplySteps(steps, workingTable, workingStats, {
+          deviceKey,
+          srcPort,
+          translatedPort: res.translatedPort,
+          dstIp,
+          dstPort,
+          proto,
+          entryId: res.entryId,
+        });
+
+        startSimulation(steps);
+      }
+
+      function launchPortCollisionScenario() {
+        setMode('pat', false);
+        // Start with clean dynamic table so PC1 gets :1025 and PC2 collides -> :1026
+        clearDynamicTranslations(false);
+
+        const steps = [];
+        const workingTable = cloneTable(state.natTable);
+        const workingStats = cloneStats(state.stats);
+
+        // 1. PC1 sends from local port 1025 -> gets 203.0.113.5:1025
+        const r1 = appendPatPacketSteps(steps, workingTable, workingStats, {
+          deviceKey: 'PC1',
+          srcPort: 1025,
+          dstIp: '8.8.8.8',
+          dstPort: 443,
+          proto: 'tcp',
+          labelPrefix: '[PC1] ',
+        });
+
+        // 2. PC2 ALSO sends from local port 1025 -> COLLISION! Gets 203.0.113.5:1026!
+        const r2 = appendPatPacketSteps(steps, workingTable, workingStats, {
+          deviceKey: 'PC2',
+          srcPort: 1025,
+          dstIp: '8.8.8.8',
+          dstPort: 443,
+          proto: 'tcp',
+          labelPrefix: '[PC2] ',
+        });
+
+        // 3. Reply 1 arrives for :1025 -> routed to PC1 (192.168.1.10:1025)
+        appendPatReplySteps(steps, workingTable, workingStats, {
+          deviceKey: 'PC1',
+          srcPort: 1025,
+          translatedPort: r1.translatedPort,
+          dstIp: '8.8.8.8',
+          dstPort: 443,
+          proto: 'tcp',
+          entryId: r1.entryId,
+          labelPrefix: '[Svar PC1] ',
+        });
+
+        // 4. Reply 2 arrives for :1026 -> routed to PC2 (192.168.1.11:1025)
+        appendPatReplySteps(steps, workingTable, workingStats, {
+          deviceKey: 'PC2',
+          srcPort: 1025,
+          translatedPort: r2.translatedPort,
+          dstIp: '8.8.8.8',
+          dstPort: 443,
+          proto: 'tcp',
+          entryId: r2.entryId,
+          labelPrefix: '[Svar PC2] ',
+        });
+
+        startSimulation(steps);
+      }
+
+      function launchDynamicSingle() {
+        setMode('dynamic', false);
+        const deviceKey = dom.dynSrcDevice.value;
+        const steps = [];
+        const workingTable = cloneTable(state.natTable);
+        const workingStats = cloneStats(state.stats);
+        appendDynamicNatSteps(steps, workingTable, workingStats, deviceKey);
+        startSimulation(steps);
+      }
+
+      function launchPoolExhaustionScenario() {
+        setMode('dynamic', false);
+        clearDynamicTranslations(false);
+
+        const steps = [];
+        const workingTable = cloneTable(state.natTable);
+        const workingStats = cloneStats(state.stats);
+
+        appendDynamicNatSteps(steps, workingTable, workingStats, 'PC1', '[1/3 PC1] ');
+        appendDynamicNatSteps(steps, workingTable, workingStats, 'PC2', '[2/3 PC2] ');
+        appendDynamicNatSteps(steps, workingTable, workingStats, 'SRV1', '[3/3 SRV1] ');
+
+        startSimulation(steps);
+      }
+
+      function launchExternalStaticScenario() {
+        setMode('static', false);
+        const steps = buildExternalStaticScenarioSteps();
+        startSimulation(steps);
+      }
+
+      // =========================================================================
+      // 7. ANIMATION LOOP & PLAYBACK CONTROLS
+      // =========================================================================
+      function stopPlayback() {
+        state.isPlaying = false;
+        state.lastFrameTime = null;
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+      }
+
+      function scheduleNextFrame() {
+        if (!state.isPlaying) return;
+        state.rafId = requestAnimationFrame(tickAnimation);
+      }
+
+      function tickAnimation(now) {
+        if (!state.isPlaying) return;
+        if (state.lastFrameTime === null) {
+          state.lastFrameTime = now;
+        }
+        const dt = Math.min(100, now - state.lastFrameTime);
+        state.lastFrameTime = now;
+
+        const step = state.steps[state.currentStepIndex];
+        if (!step) {
+          stopPlayback();
+          updatePlaybackControls();
+          return;
+        }
+
+        const effectiveDuration = step.durationMs / state.speed;
+        state.stepElapsedMs += dt;
+        const progress = Math.min(1, state.stepElapsedMs / effectiveDuration);
+
+        updatePacketPositionOnly(step, progress);
+
+        if (progress >= 1) {
+          if (state.currentStepIndex < state.steps.length - 1) {
+            state.currentStepIndex += 1;
+            state.stepElapsedMs = 0;
+            applyStepVisuals(state.currentStepIndex, 0);
+            updatePlaybackControls();
+          } else {
+            // Reached end of simulation
+            stopPlayback();
+            updatePlaybackControls();
+            return;
+          }
+        }
+
+        scheduleNextFrame();
+      }
+
+      function stepForward() {
+        if (state.steps.length === 0) return;
+        stopPlayback();
+        if (state.currentStepIndex < state.steps.length - 1) {
+          state.currentStepIndex += 1;
+          state.stepElapsedMs = 0;
+          applyStepVisuals(state.currentStepIndex, 1);
+        } else {
+          applyStepVisuals(state.currentStepIndex, 1);
+        }
+        updatePlaybackControls();
+      }
+
+      function stepBackward() {
+        if (state.steps.length === 0) return;
+        stopPlayback();
+        if (state.currentStepIndex > 0) {
+          state.currentStepIndex -= 1;
+          state.stepElapsedMs = 0;
+          applyStepVisuals(state.currentStepIndex, 1);
+        } else {
+          applyStepVisuals(0, 0);
+        }
+        updatePlaybackControls();
+      }
+
+      function togglePlayPause() {
+        if (state.steps.length === 0) return;
+        if (state.isPlaying) {
+          stopPlayback();
+        } else {
+          // If at the very end, restart from step 0
+          if (state.currentStepIndex >= state.steps.length - 1 && state.stepElapsedMs >= (state.steps[state.currentStepIndex].durationMs / state.speed)) {
+            state.currentStepIndex = 0;
+            state.stepElapsedMs = 0;
+            applyStepVisuals(0, 0);
+          }
+          state.isPlaying = true;
+          state.lastFrameTime = null;
+          scheduleNextFrame();
+        }
+        updatePlaybackControls();
+      }
+
+      function resetSimulationVisuals() {
+        stopPlayback();
+        state.steps = [];
+        state.currentStepIndex = -1;
+        state.stepElapsedMs = 0;
+
+        dom.packetBrick.style.display = 'none';
+        dom.dropMarker.style.display = 'none';
+        dom.activeCableOverlay.setAttribute('points', '');
+        dom.r1Halo.setAttribute('stroke', 'transparent');
+
+        dom.stepCounter.textContent = 'Redo';
+        dom.stepPhaseLabel.textContent = 'Välj scenario eller skicka ett paket';
+
+        resetOperationsBoard();
+        renderNatTable(null, 'none');
+        renderLogList();
+        renderCli();
+        updatePoolStatusUI();
+        updatePlaybackControls();
+      }
+
+      // =========================================================================
+      // 8. VISUAL RENDERERS (SVG, OPERATIONSBORDET, NAT TABLE, LOG, CLI)
+      // =========================================================================
+      function applyStepVisuals(index, initialProgress) {
+        const step = state.steps[index];
+        if (!step) return;
+
+        // Sync authoritative live table & stats to this step's snapshot
+        state.natTable = cloneTable(step.tableSnapshot);
+        state.stats = cloneStats(step.statsSnapshot);
+
+        // Update step counter
+        dom.stepCounter.textContent = `Steg ${index + 1} av ${state.steps.length}`;
+        dom.stepPhaseLabel.textContent = step.phaseLabel;
+
+        // Render Operationsbordet
+        renderOperationsBoard(step.surgery);
+
+        // Render SVG Cable & Router Halo & Packet
+        if (step.pathPoints && step.pathPoints.length > 1) {
+          const ptsStr = step.pathPoints.map((p) => `${p.x},${p.y}`).join(' ');
+          dom.activeCableOverlay.setAttribute('points', ptsStr);
+          if (step.cableColor === 'in') {
+            dom.activeCableOverlay.setAttribute('stroke', 'var(--svg-cable-active-in)');
+          } else if (step.cableColor === 'out') {
+            dom.activeCableOverlay.setAttribute('stroke', 'var(--svg-cable-active-out)');
+          } else {
+            dom.activeCableOverlay.setAttribute('stroke', 'var(--svg-cable-active-drop)');
+          }
+        } else {
+          dom.activeCableOverlay.setAttribute('points', '');
+        }
+
+        // Router Halo & Drop Marker
+        if (step.phase === 'drop') {
+          dom.r1Halo.setAttribute('stroke', '#dc2626');
+          dom.dropMarker.style.display = 'block';
+        } else if (step.phase === 'nat-out' || step.phase === 'nat-in') {
+          dom.r1Halo.setAttribute('stroke', '#f59e0b');
+          dom.dropMarker.style.display = 'none';
+        } else {
+          dom.r1Halo.setAttribute('stroke', 'transparent');
+          dom.dropMarker.style.display = 'none';
+        }
+
+        // Packet Brick Styling & Text
+        dom.packetBrick.style.display = 'block';
+        const pkt = step.packet;
+        const srcText = formatEndpoint(pkt.srcIp, pkt.srcPort);
+        const dstText = formatEndpoint(pkt.dstIp, pkt.dstPort);
+        dom.packetTag.textContent = pkt.tag;
+        dom.packetAddrs.textContent = `${srcText} → ${dstText}`;
+
+        if (pkt.zone === 'inside') {
+          dom.packetBg.setAttribute('fill', '#0284c7');
+        } else if (pkt.zone === 'outside') {
+          dom.packetBg.setAttribute('fill', '#059669');
+        } else if (pkt.zone === 'drop') {
+          dom.packetBg.setAttribute('fill', '#dc2626');
+        } else {
+          dom.packetBg.setAttribute('fill', '#d97706');
+        }
+
+        updatePacketPositionOnly(step, initialProgress);
+
+        // Render Live NAT Table, Log, Pool Status & CLI
+        renderNatTable(step.highlightRowId, step.highlightType);
+        renderLogList();
+        renderCli();
+        updatePoolStatusUI();
+      }
+
+      function updatePacketPositionOnly(step, progress) {
+        if (!step) return;
+        const pos = interpolatePolyline(step.pathPoints, progress);
+        // Lift brick slightly above cable so line stays readable
+        const yOffset = step.phase === 'nat-out' || step.phase === 'nat-in' || step.phase === 'drop' ? -68 : -32;
+        dom.packetBrick.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${(pos.y + yOffset).toFixed(1)})`);
+      }
+
+      function resetOperationsBoard() {
+        dom.opTable.className = 'rounded-xl border-2 border-amber-300 dark:border-amber-700/70 bg-amber-50/60 dark:bg-slate-950/90 p-4 transition-colors';
+        dom.opStatusLabel.textContent = 'Väntar på paket...';
+        dom.opStatusLabel.className = 'text-xs font-mono font-semibold text-slate-600 dark:text-slate-400';
+        dom.opProtoLabel.textContent = 'IP / TCP';
+        dom.opSrcRole.textContent = '';
+        dom.opDstRole.textContent = '';
+        dom.opSrcValue.textContent = '— : —';
+        dom.opSrcValue.className = 'font-mono text-sm sm:text-base font-semibold tabular-nums text-slate-800 dark:text-slate-100 leading-tight';
+        dom.opDstValue.textContent = '— : —';
+        dom.opDstValue.className = 'font-mono text-sm sm:text-base font-semibold tabular-nums text-slate-800 dark:text-slate-100 leading-tight';
+        dom.opSrcNew.textContent = '';
+        dom.opSrcNew.className = 'h-6 mt-1 font-mono text-sm sm:text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400 leading-6 invisible';
+        dom.opSrcNew.setAttribute('aria-hidden', 'true');
+        dom.opDstNew.textContent = '';
+        dom.opDstNew.className = 'h-6 mt-1 font-mono text-sm sm:text-base font-bold tabular-nums text-sky-700 dark:text-sky-400 leading-6 invisible';
+        dom.opDstNew.setAttribute('aria-hidden', 'true');
+        dom.opMessage.textContent = 'Skicka ett paket eller starta ett scenario ovan. När paketet når R1 pausas det här på Operationsbordet så att du ser exakt vilken IP-adress och port som byts ut.';
+        dom.opMessage.className = 'mt-3 px-3 py-2 rounded-lg border border-transparent min-h-[72px] flex items-center text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed transition-colors';
+      }
+
+      function renderOperationsBoard(surgery) {
+        if (!surgery) {
+          resetOperationsBoard();
+          return;
+        }
+
+        dom.opProtoLabel.textContent = surgery.proto || 'TCP';
+        dom.opStatusLabel.textContent = surgery.status;
+        dom.opSrcRole.textContent = surgery.srcRole || '';
+        dom.opDstRole.textContent = surgery.dstRole || '';
+
+        // Reset animations/classes while keeping exact fixed slot heights
+        dom.opSrcNew.textContent = '';
+        dom.opSrcNew.className = 'h-6 mt-1 font-mono text-sm sm:text-base font-bold tabular-nums text-emerald-700 dark:text-emerald-400 leading-6 invisible';
+        dom.opSrcNew.setAttribute('aria-hidden', 'true');
+        dom.opDstNew.textContent = '';
+        dom.opDstNew.className = 'h-6 mt-1 font-mono text-sm sm:text-base font-bold tabular-nums text-sky-700 dark:text-sky-400 leading-6 invisible';
+        dom.opDstNew.setAttribute('aria-hidden', 'true');
+
+        dom.opSrcValue.className = 'font-mono text-sm sm:text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100 leading-tight';
+        dom.opDstValue.className = 'font-mono text-sm sm:text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100 leading-tight';
+        dom.opTable.classList.remove('animate-drop-shake');
+
+        dom.opSrcValue.textContent = surgery.srcBefore;
+        dom.opDstValue.textContent = surgery.dstBefore;
+
+        if (surgery.mode === 'translate-src' || surgery.mode === 'collision') {
+          dom.opTable.className =
+            surgery.mode === 'collision'
+              ? 'rounded-xl border-2 border-amber-500 dark:border-amber-400 bg-amber-50 dark:bg-amber-950/30 p-4 transition-colors'
+              : 'rounded-xl border-2 border-amber-400 dark:border-amber-500 bg-amber-50/90 dark:bg-slate-950 p-4 transition-colors';
+          dom.opStatusLabel.className = 'text-xs font-mono font-bold text-amber-800 dark:text-amber-300';
+
+          // Strike out old source and animate new translated source in the reserved slot
+          dom.opSrcValue.className = 'font-mono text-sm sm:text-base font-medium tabular-nums line-through decoration-2 decoration-red-500 text-slate-500 dark:text-slate-400 leading-tight';
+          dom.opSrcNew.textContent = `→ ${surgery.srcAfter}`;
+          dom.opSrcNew.className = 'h-6 mt-1 font-mono text-base sm:text-lg font-bold tabular-nums text-emerald-700 dark:text-emerald-400 leading-6 animate-pop-in';
+          dom.opSrcNew.removeAttribute('aria-hidden');
+          dom.opMessage.className =
+            surgery.mode === 'collision'
+              ? 'mt-3 px-3 py-2 rounded-lg bg-amber-100 dark:bg-amber-900/50 border border-amber-300 dark:border-amber-700 min-h-[72px] flex items-center text-xs sm:text-sm font-semibold text-amber-950 dark:text-amber-200 leading-relaxed transition-colors'
+              : 'mt-3 px-3 py-2 rounded-lg border border-transparent min-h-[72px] flex items-center text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed transition-colors';
+        } else if (surgery.mode === 'translate-dst') {
+          dom.opTable.className = 'rounded-xl border-2 border-emerald-500 dark:border-emerald-400 bg-emerald-50/80 dark:bg-emerald-950/25 p-4 transition-colors';
+          dom.opStatusLabel.className = 'text-xs font-mono font-bold text-emerald-800 dark:text-emerald-300';
+
+          // Strike out old destination and animate new internal destination in the reserved slot
+          dom.opDstValue.className = 'font-mono text-sm sm:text-base font-medium tabular-nums line-through decoration-2 decoration-red-500 text-slate-500 dark:text-slate-400 leading-tight';
+          dom.opDstNew.textContent = `→ ${surgery.dstAfter}`;
+          dom.opDstNew.className = 'h-6 mt-1 font-mono text-base sm:text-lg font-bold tabular-nums text-sky-700 dark:text-sky-400 leading-6 animate-pop-in';
+          dom.opDstNew.removeAttribute('aria-hidden');
+          dom.opMessage.className = 'mt-3 px-3 py-2 rounded-lg border border-transparent min-h-[72px] flex items-center text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200 leading-relaxed transition-colors';
+        } else if (surgery.mode === 'drop') {
+          dom.opTable.className = 'rounded-xl border-2 border-red-500 dark:border-red-500 bg-red-50 dark:bg-red-950/35 p-4 transition-colors animate-drop-shake';
+          dom.opStatusLabel.className = 'text-xs font-mono font-bold text-red-700 dark:text-red-400';
+          dom.opSrcValue.className = 'font-mono text-sm sm:text-base font-semibold tabular-nums line-through decoration-red-600 text-red-800 dark:text-red-300 leading-tight';
+          dom.opDstValue.className = 'font-mono text-sm sm:text-base font-semibold tabular-nums line-through decoration-red-600 text-red-800 dark:text-red-300 leading-tight';
+          dom.opMessage.className = 'mt-3 px-3 py-2 rounded-lg bg-red-100 dark:bg-red-950/70 border border-red-300 dark:border-red-800 min-h-[72px] flex items-center text-xs sm:text-sm font-semibold text-red-950 dark:text-red-200 leading-relaxed transition-colors';
+        } else {
+          dom.opTable.className = 'rounded-xl border-2 border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/70 p-4 transition-colors';
+          dom.opStatusLabel.className = 'text-xs font-mono font-semibold text-sky-700 dark:text-sky-400';
+          dom.opMessage.className = 'mt-3 px-3 py-2 rounded-lg border border-transparent min-h-[72px] flex items-center text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed transition-colors';
+        }
+
+        dom.opMessage.textContent = surgery.message;
+      }
+
+      function renderNatTable(highlightRowId = null, highlightType = 'none') {
+        if (state.natTable.length === 0) {
+          dom.natTableBody.innerHTML = `
+            <tr>
+              <td colspan="6" class="px-4 py-7 text-center font-sans text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+                NAT-tabellen är tom. Skicka ett paket eller aktivera Port Forwarding för att se översättningar i realtid.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        dom.natTableBody.innerHTML = state.natTable
+          .map((row) => {
+            let rowClass = 'transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/60';
+            if (highlightRowId && row.id === highlightRowId) {
+              rowClass = highlightType === 'match' ? 'row-highlight-match' : 'row-highlight-new';
+            }
+
+            const statusHtml = row.isStatic
+              ? `<span class="font-sans font-semibold text-indigo-700 dark:text-indigo-400">Statisk</span>`
+              : `<span class="text-slate-700 dark:text-slate-300">${row.ttl}s</span>`;
+
+            return `
+              <tr class="${rowClass}">
+                <td class="px-4 py-3 text-slate-700 dark:text-slate-300 font-semibold">${row.proto}</td>
+                <td class="px-4 py-3 text-emerald-700 dark:text-emerald-400 font-semibold">${row.insideGlobal}</td>
+                <td class="px-4 py-3 text-sky-700 dark:text-sky-400 font-semibold">${row.insideLocal}</td>
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">${row.outsideLocal}</td>
+                <td class="px-4 py-3 text-slate-600 dark:text-slate-300">${row.outsideGlobal}</td>
+                <td class="px-4 py-3 text-right">${statusHtml}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      function renderLogList() {
+        const visibleSteps = state.currentStepIndex >= 0 ? state.steps.slice(0, state.currentStepIndex + 1) : [];
+        dom.logCount.textContent = `${visibleSteps.length} ${visibleSteps.length === 1 ? 'steg' : 'steg'}`;
+
+        if (visibleSteps.length === 0) {
+          dom.surgeonLogList.innerHTML = `
+            <div class="py-10 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              Inga paketoperationer loggade än. Starta en simulering för att följa routerns steg-för-steg-beslut här.
+            </div>
+          `;
+          return;
+        }
+
+        const toneMap = {
+          sky: 'text-sky-700 dark:text-sky-400',
+          amber: 'text-amber-700 dark:text-amber-400',
+          emerald: 'text-emerald-700 dark:text-emerald-400',
+          red: 'text-red-700 dark:text-red-400',
+          indigo: 'text-indigo-700 dark:text-indigo-400',
+        };
+
+        dom.surgeonLogList.innerHTML = visibleSteps
+          .map((s, idx) => {
+            const isCurrent = idx === state.currentStepIndex;
+            const toneClass = toneMap[s.log.badgeTone] || 'text-slate-700 dark:text-slate-300';
+            const cardStyle = isCurrent
+              ? 'border-sky-400 dark:border-sky-500 bg-sky-50/70 dark:bg-sky-950/30'
+              : 'border-slate-200 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-950/40 hover:bg-slate-100/70 dark:hover:bg-slate-800/50';
+
+            return `
+              <button type="button" data-jump-step="${idx}" class="w-full text-left p-3 rounded-lg border ${cardStyle} transition-colors block">
+                <div class="flex items-center justify-between gap-2 text-xs mb-1">
+                  <span class="font-semibold ${toneClass}">${idx + 1}. ${s.log.badge}</span>
+                  <span class="font-mono text-[11px] text-slate-500 dark:text-slate-400">${s.packet.proto}</span>
+                </div>
+                <div class="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100">${s.log.title}</div>
+                <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">${s.log.detail}</p>
+              </button>
+            `;
+          })
+          .join('');
+
+        // Scroll latest log item into view smoothly
+        dom.surgeonLogList.scrollTop = dom.surgeonLogList.scrollHeight;
+      }
+
+      function renderCli() {
+        let out = '';
+
+        if (state.cliTab === 'config') {
+          out += `R1# show running-config | section interface|nat|access-list\n`;
+          out += `!\n`;
+          out += `interface GigabitEthernet0/0\n`;
+          out += ` description INSIDE LAN (Privat nätverk)\n`;
+          out += ` ip address 192.168.1.1 255.255.255.0\n`;
+          out += ` ip nat inside\n`;
+          out += `!\n`;
+          out += `interface GigabitEthernet0/1\n`;
+          out += ` description OUTSIDE Internet (Publikt nätverk)\n`;
+          out += ` ip address 203.0.113.5 255.255.255.0\n`;
+          out += ` ip nat outside\n`;
+          out += `!\n`;
+
+          if (state.mode === 'pat') {
+            out += `access-list 1 permit 192.168.1.0 0.0.0.255\n`;
+            out += `ip nat inside source list 1 interface GigabitEthernet0/1 overload\n`;
+          } else if (state.mode === 'dynamic') {
+            out += `access-list 1 permit 192.168.1.0 0.0.0.255\n`;
+            out += `ip nat pool PUBLIC-POOL 203.0.113.5 203.0.113.6 netmask 255.255.255.0\n`;
+            out += `ip nat inside source list 1 pool PUBLIC-POOL\n`;
+          } else if (state.mode === 'static') {
+            out += `access-list 1 permit 192.168.1.0 0.0.0.255\n`;
+            out += `ip nat inside source list 1 interface GigabitEthernet0/1 overload\n`;
+            if (state.portForwardEnabled) {
+              out += `!\n`;
+              out += `! Aktiv Port Forwarding-regel mot intern webbserver SRV1:\n`;
+              out += `ip nat inside source static tcp 192.168.1.50 80 203.0.113.5 80\n`;
+            } else {
+              out += `!\n`;
+              out += `! Ingen statisk NAT / Port Forwarding konfigurerad ännu.\n`;
+            }
+          }
+        } else if (state.cliTab === 'translations') {
+          out += `R1# show ip nat translations\n`;
+          out += `Pro  Inside global       Inside local        Outside local       Outside global\n`;
+          if (state.natTable.length === 0) {
+            out += `(Inga aktiva NAT-översättningar i tabellen)\n`;
+          } else {
+            state.natTable.forEach((r) => {
+              const p = r.proto.padEnd(5, ' ');
+              const ig = r.insideGlobal.padEnd(20, ' ');
+              const il = r.insideLocal.padEnd(20, ' ');
+              const ol = r.outsideLocal.padEnd(20, ' ');
+              out += `${p}${ig}${il}${ol}${r.outsideGlobal}\n`;
+            });
+          }
+        } else if (state.cliTab === 'stats') {
+          const total = state.natTable.length;
+          const staticCount = state.natTable.filter((r) => r.isStatic).length;
+          const dynamicCount = total - staticCount;
+          const extendedCount = state.natTable.filter((r) => r.proto !== '---').length;
+          const poolUsed = state.natTable.filter((r) => !r.isStatic && r.proto === '---').length;
+          const poolPct = Math.round((poolUsed / DYNAMIC_POOL.length) * 100);
+
+          out += `R1# show ip nat statistics\n`;
+          out += `Total active translations: ${total} (${staticCount} static, ${dynamicCount} dynamic; ${extendedCount} extended)\n`;
+          out += `Outside interfaces:\n`;
+          out += `  GigabitEthernet0/1\n`;
+          out += `Inside interfaces:\n`;
+          out += `  GigabitEthernet0/0\n`;
+          out += `Hits: ${state.stats.hits}  Misses: ${state.stats.misses}\n`;
+          out += `Expired translations: ${state.stats.expired}\n`;
+          if (state.mode === 'dynamic') {
+            out += `Dynamic mappings:\n`;
+            out += `-- Inside Source\n`;
+            out += `[Id: 1] access-list 1 pool PUBLIC-POOL refcount ${poolUsed}\n`;
+            out += ` pool PUBLIC-POOL: netmask 255.255.255.0\n`;
+            out += `        start 203.0.113.5 end 203.0.113.6\n`;
+            out += `        type generic, total addresses 2, allocated ${poolUsed} (${poolPct}%), misses ${state.stats.misses}\n`;
+          } else {
+            out += `Dynamic mappings:\n`;
+            out += `-- Inside Source\n`;
+            out += `[Id: 1] access-list 1 interface GigabitEthernet0/1 refcount ${dynamicCount}\n`;
+          }
+        }
+
+        dom.cliOutput.textContent = out;
+      }
+
+      function updatePoolStatusUI() {
+        const usedMap = {};
+        state.natTable.forEach((r) => {
+          if (!r.isStatic && r.proto === '---') {
+            usedMap[r.insideGlobal] = r.insideLocal;
+          }
+        });
+        const parts = DYNAMIC_POOL.map((ip) => {
+          if (usedMap[ip]) {
+            return `${ip} (Upptagen av ${usedMap[ip]})`;
+          }
+          return `${ip} (Ledig)`;
+        });
+        dom.poolStatusText.textContent = parts.join(' · ');
+      }
+
+      function updatePlaybackControls() {
+        const hasSteps = state.steps.length > 0;
+        dom.btnPlayPause.disabled = !hasSteps;
+        dom.btnStepBack.disabled = !hasSteps || state.currentStepIndex <= 0;
+        dom.btnStepForward.disabled = !hasSteps || state.currentStepIndex >= state.steps.length - 1;
+        dom.btnPlayPause.textContent = state.isPlaying ? 'Pausa' : 'Spela';
+      }
+
+      // =========================================================================
+      // 9. MODE SWITCHING, PORT FORWARDING & NAT CLEAR
+      // =========================================================================
+      function setMode(newMode, shouldResetSim = true) {
+        state.mode = newMode;
+
+        // Update Tab UI
+        dom.modeTabs.forEach((btn) => {
+          const isActive = btn.dataset.mode === newMode;
+          btn.setAttribute('aria-selected', String(isActive));
+          if (isActive) {
+            btn.className = 'mode-tab px-3.5 py-2 rounded-md text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 bg-white dark:bg-slate-950 text-sky-700 dark:text-sky-400 shadow-sm';
+          } else {
+            btn.className = 'mode-tab px-3.5 py-2 rounded-md text-xs sm:text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white';
+          }
+        });
+
+        // Toggle Panels
+        dom.panelPat.classList.toggle('hidden', newMode !== 'pat');
+        dom.panelDynamic.classList.toggle('hidden', newMode !== 'dynamic');
+        dom.panelStatic.classList.toggle('hidden', newMode !== 'static');
+
+        // Update Router SVG Labels
+        if (newMode === 'pat') {
+          dom.svgR1ModeBadge.textContent = 'PAT Overload (.5)';
+          dom.svgGi01Ip.textContent = '203.0.113.5';
+          dom.svgPoolBox.style.display = 'none';
+        } else if (newMode === 'dynamic') {
+          dom.svgR1ModeBadge.textContent = 'Dynamic NAT (Pool)';
+          dom.svgGi01Ip.textContent = '203.0.113.5–.6';
+          dom.svgPoolBox.style.display = 'block';
+        } else {
+          dom.svgR1ModeBadge.textContent = state.portForwardEnabled ? 'Static NAT :80 PÅ' : 'Static NAT :80 AV';
+          dom.svgGi01Ip.textContent = '203.0.113.5';
+          dom.svgPoolBox.style.display = 'none';
+        }
+
+        if (shouldResetSim) {
+          resetSimulationVisuals();
+        } else {
+          renderCli();
+          updatePoolStatusUI();
+        }
+      }
+
+      function togglePortForwarding() {
+        state.portForwardEnabled = !state.portForwardEnabled;
+        ensureStaticRuleSynced(state.natTable);
+
+        dom.btnTogglePortFwd.setAttribute('aria-checked', String(state.portForwardEnabled));
+        if (state.portForwardEnabled) {
+          dom.toggleTrack.className = 'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-indigo-600 dark:bg-indigo-500 transition-colors';
+          dom.toggleKnob.className = 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform translate-x-6';
+          dom.toggleStateText.textContent = 'PÅ';
+          dom.toggleStateText.className = 'text-xs font-mono font-semibold text-emerald-700 dark:text-emerald-400';
+        } else {
+          dom.toggleTrack.className = 'relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-slate-300 dark:bg-slate-600 transition-colors';
+          dom.toggleKnob.className = 'inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform translate-x-1';
+          dom.toggleStateText.textContent = 'AV';
+          dom.toggleStateText.className = 'text-xs font-mono font-semibold text-red-700 dark:text-red-400';
+        }
+
+        if (state.mode === 'static') {
+          dom.svgR1ModeBadge.textContent = state.portForwardEnabled ? 'Static NAT :80 PÅ' : 'Static NAT :80 AV';
+        }
+
+        renderNatTable(state.portForwardEnabled ? 'static-srv1-80' : null, state.portForwardEnabled ? 'new' : 'none');
+        renderCli();
+      }
+
+      function clearDynamicTranslations(resetVisuals = true) {
+        state.natTable = state.natTable.filter((r) => r.isStatic);
+        if (resetVisuals) {
+          resetSimulationVisuals();
+        } else {
+          renderNatTable();
+          renderCli();
+          updatePoolStatusUI();
+        }
+      }
+
+      // =========================================================================
+      // 10. TTL COUNTDOWN TIMER (RUNS EVERY SECOND WHEN NOT PAUSED MID-STEP)
+      // =========================================================================
+      setInterval(() => {
+        // Don't expire entries while actively stepping through a simulation replay
+        if (state.steps.length > 0 && state.isPlaying) return;
+        let changed = false;
+        const remaining = [];
+        for (const row of state.natTable) {
+          if (row.isStatic) {
+            remaining.push(row);
+          } else {
+            row.ttl -= 1;
+            if (row.ttl > 0) {
+              remaining.push(row);
+              changed = true;
+            } else {
+              state.stats.expired += 1;
+              changed = true;
+            }
+          }
+        }
+        if (changed) {
+          state.natTable = remaining;
+          renderNatTable();
+          updatePoolStatusUI();
+          if (state.cliTab !== 'config') {
+            renderCli();
+          }
+        }
+      }, 1000);
+
+      // =========================================================================
+      // 11. LIGHT / DARK THEME TOGGLE
+      // =========================================================================
+      function applyTheme(isDark) {
+        document.documentElement.classList.toggle('dark', isDark);
+        dom.iconSun.classList.toggle('hidden', !isDark);
+        dom.iconMoon.classList.toggle('hidden', isDark);
+        dom.labelTheme.textContent = isDark ? 'Ljust läge' : 'Mörkt läge';
+      }
+
+      dom.themeBtn.addEventListener('click', () => {
+        const nextDark = !document.documentElement.classList.contains('dark');
+        applyTheme(nextDark);
+        try {
+          localStorage.setItem('paketkirurgen-theme', nextDark ? 'dark' : 'light');
+        } catch (e) {
+          // ignore storage restrictions
+        }
+      });
+
+      // Initialize saved theme
+      try {
+        const saved = localStorage.getItem('paketkirurgen-theme');
+        if (saved === 'dark') applyTheme(true);
+      } catch (e) {
+        // ignore
+      }
+
+      // =========================================================================
+      // 12. TEACHER SELF-DOWNLOAD (CLONES DOCUMENT & REMOVES DOWNLOAD BUTTON)
+      // =========================================================================
+      if (dom.downloadBtn) {
+        dom.downloadBtn.addEventListener('click', () => {
+          const clone = document.documentElement.cloneNode(true);
+
+          // 1. Remove the teacher download button from the clone
+          const dlBtn = clone.querySelector('#btn-download-html');
+          if (dlBtn) dlBtn.remove();
+
+          // 2. Remove any dev-server injected scripts (e.g. Vite HMR) if present
+          clone.querySelectorAll('script[src*="/@vite"], script[src*="vite"], link[href*="@vite"]').forEach((el) => el.remove());
+
+          // 3. Remove Tailwind CDN runtime-injected anonymous <style> blocks (keep #app-styles)
+          clone.querySelectorAll('head style').forEach((styleEl) => {
+            if (styleEl.id !== 'app-styles') {
+              styleEl.remove();
+            }
+          });
+
+          // 4. Reset transient runtime DOM content so downloaded file opens cleanly
+          const cloneNatBody = clone.querySelector('#nat-table-body');
+          if (cloneNatBody) cloneNatBody.innerHTML = '';
+          const cloneLogList = clone.querySelector('#surgeon-log-list');
+          if (cloneLogList) cloneLogList.innerHTML = '';
+          const cloneCli = clone.querySelector('#cli-output');
+          if (cloneCli) cloneCli.textContent = '';
+          const clonePacket = clone.querySelector('#packet-brick');
+          if (clonePacket) clonePacket.style.display = 'none';
+          const cloneDrop = clone.querySelector('#drop-marker');
+          if (cloneDrop) cloneDrop.style.display = 'none';
+          const cloneOverlay = clone.querySelector('#active-cable-overlay');
+          if (cloneOverlay) cloneOverlay.setAttribute('points', '');
+          const cloneHalo = clone.querySelector('#r1-halo');
+          if (cloneHalo) cloneHalo.setAttribute('stroke', 'transparent');
+
+          const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'index.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      }
+
+      // =========================================================================
+      // 13. EVENT LISTENERS
+      // =========================================================================
+      dom.modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => setMode(tab.dataset.mode, true));
+      });
+
+      document.querySelectorAll('.quick-port-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          dom.patSrcPort.value = btn.dataset.quickPort;
+        });
+      });
+
+      // Clicking SVG PC1/PC2/SRV1 selects that device and highlights its border
+      function highlightSelectedSvgDevice(devKey) {
+        ['PC1', 'PC2', 'SRV1'].forEach((k) => {
+          const rect = document.querySelector(`#node-${k} > rect`);
+          if (!rect) return;
+          if (k === devKey) {
+            rect.style.stroke = 'var(--svg-inside-label)';
+            rect.setAttribute('stroke-width', '3');
+          } else {
+            rect.style.stroke = 'var(--svg-node-stroke)';
+            rect.setAttribute('stroke-width', '2');
+          }
+        });
+      }
+
+      document.querySelectorAll('[data-select-device]').forEach((node) => {
+        node.addEventListener('click', () => {
+          const dev = node.getAttribute('data-select-device');
+          dom.patSrcDevice.value = dev;
+          dom.dynSrcDevice.value = dev;
+          highlightSelectedSvgDevice(dev);
+        });
+      });
+
+      dom.patSrcDevice.addEventListener('change', () => highlightSelectedSvgDevice(dom.patSrcDevice.value));
+      dom.dynSrcDevice.addEventListener('change', () => highlightSelectedSvgDevice(dom.dynSrcDevice.value));
+
+      // Floating Tooltip for NAT Table Headers
+      const floatingTooltip = document.getElementById('nat-floating-tooltip');
+      function showHeaderTooltip(thEl) {
+        const text = thEl.getAttribute('data-tooltip');
+        if (!text || !floatingTooltip) return;
+        floatingTooltip.textContent = text;
+        floatingTooltip.setAttribute('aria-hidden', 'false');
+        floatingTooltip.classList.add('visible');
+
+        const rect = thEl.getBoundingClientRect();
+        const tipRect = floatingTooltip.getBoundingClientRect();
+        let left = rect.left + rect.width / 2 - tipRect.width / 2;
+        left = Math.max(12, Math.min(window.innerWidth - tipRect.width - 12, left));
+        let top = rect.top - tipRect.height - 10;
+        if (top < 12) {
+          top = rect.bottom + 10;
+        }
+        floatingTooltip.style.left = `${left}px`;
+        floatingTooltip.style.top = `${top}px`;
+      }
+      function hideHeaderTooltip() {
+        if (!floatingTooltip) return;
+        floatingTooltip.classList.remove('visible');
+        floatingTooltip.setAttribute('aria-hidden', 'true');
+      }
+      document.querySelectorAll('.nat-th').forEach((th) => {
+        th.addEventListener('mouseenter', () => showHeaderTooltip(th));
+        th.addEventListener('focus', () => showHeaderTooltip(th));
+        th.addEventListener('mouseleave', hideHeaderTooltip);
+        th.addEventListener('blur', hideHeaderTooltip);
+      });
+
+      dom.btnPatSend.addEventListener('click', launchPatSingle);
+      dom.btnScenarioCollision.addEventListener('click', launchPortCollisionScenario);
+
+      dom.btnDynSend.addEventListener('click', launchDynamicSingle);
+      dom.btnScenarioExhaustion.addEventListener('click', launchPoolExhaustionScenario);
+
+      dom.btnTogglePortFwd.addEventListener('click', togglePortForwarding);
+      dom.btnScenarioExternal.addEventListener('click', launchExternalStaticScenario);
+
+      dom.btnPlayPause.addEventListener('click', togglePlayPause);
+      dom.btnStepForward.addEventListener('click', stepForward);
+      dom.btnStepBack.addEventListener('click', stepBackward);
+      dom.btnResetSim.addEventListener('click', resetSimulationVisuals);
+
+      dom.speedSlider.addEventListener('input', () => {
+        state.speed = parseFloat(dom.speedSlider.value);
+        dom.speedValue.textContent = `${state.speed.toFixed(1)}x`;
+      });
+
+      dom.btnClearNat.addEventListener('click', () => clearDynamicTranslations(true));
+
+      dom.cliTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.cliTab = tab.dataset.cliTab;
+          dom.cliTabs.forEach((t) => {
+            const active = t.dataset.cliTab === state.cliTab;
+            t.className = active
+              ? 'cli-tab px-2.5 py-1 rounded text-xs font-mono font-medium bg-slate-800 text-sky-400 whitespace-nowrap'
+              : 'cli-tab px-2.5 py-1 rounded text-xs font-mono font-medium text-slate-400 hover:text-slate-200 whitespace-nowrap';
+          });
+          renderCli();
+        });
+      });
+
+      // Click a log entry to jump directly to that step
+      dom.surgeonLogList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-jump-step]');
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute('data-jump-step'), 10);
+        if (!isNaN(idx) && idx >= 0 && idx < state.steps.length) {
+          stopPlayback();
+          state.currentStepIndex = idx;
+          state.stepElapsedMs = 0;
+          applyStepVisuals(idx, 1);
+          updatePlaybackControls();
+        }
+      });
+
+      // =========================================================================
+      // 14. INITIAL RENDER
+      // =========================================================================
+      setMode('pat', true);
+      highlightSelectedSvgDevice(dom.patSrcDevice.value);
+    })();
+  </script>
+
+
+</body></html>
