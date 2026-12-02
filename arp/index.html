@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="sv" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paketets Resa – Lager 2 (MAC/ARP) vs Lager 3 (IP)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .font-mono-code { font-family: 'IBM Plex Mono', monospace; }
+    
+    /* Mjuk förflyttning för huvudpaketet och klon-paketet vid switch-flooding */
+    #svg-packet, #svg-packet-clone {
+      transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .pulse-ring {
+      animation: pulseRing 1.5s infinite;
+    }
+    @keyframes pulseRing {
+      0% { r: 24px; opacity: 0.9; }
+      100% { r: 44px; opacity: 0; }
+    }
+    .highlight-row {
+      animation: flashRow 1.2s ease-out;
+    }
+    @keyframes flashRow {
+      0% { background-color: rgba(245, 158, 11, 0.4); }
+      100% { background-color: transparent; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 transition-colors">
+
+  <!-- TOPPMENY -->
+  <header class="sticky top-0 z-30 border-b border-slate-200 dark:border-slate-800 bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-lg bg-sky-600 text-white flex items-center justify-center text-lg font-bold shadow-sm">📦</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Paketets Resa: Lager 2 (MAC/ARP) vs Lager 3 (IP)</h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">Se ARP-flooding i switchar och hur L2 Ethernet-ramen byts ut vid varje router medan L3 IP består</p>
+        </div>
+      </div>
+
+      <button id="theme-btn" type="button" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+        <span id="theme-icon">☀️</span>
+        <span id="theme-text">Ljust läge</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- KONTROLLPANEL -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-5 shadow-sm">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+        
+        <!-- Scenario -->
+        <div class="md:col-span-5">
+          <label for="scenario-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            1. Välj Destination & Scenario (Från PC A)
+          </label>
+          <select id="scenario-select" class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="remote">🌐 Pinga Server B (172.16.1.50) – Fjärrnät över 2 Routrar (Tur & Retur)</option>
+            <option value="local">🏠 Pinga PC A2 (192.168.1.20) – Samma lokala LAN (Endast via Switch SW1)</option>
+            <option value="ttl">💥 Pinga Server B med start-TTL = 1 (Dör i Router R1 -> ICMP Time Exceeded)</option>
+          </select>
+        </div>
+
+        <!-- ARP-läge -->
+        <div class="md:col-span-3">
+          <label for="arp-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
+            2. Tillstånd för ARP & MAC
+          </label>
+          <select id="arp-select" class="w-full h-10 px-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500">
+            <option value="cold">❄️ Kallstart (Tomma tabeller – Visa all ARP & Flooding)</option>
+            <option value="warm">🔥 Varmstart (Förifyllda ARP – Fokus på L2/L3)</option>
+          </select>
+        </div>
+
+        <!-- Hastighet -->
+        <div class="md:col-span-4 flex flex-col">
+          <div class="flex justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1.5">
+            <span>3. Animationshastighet</span>
+            <span id="speed-label" class="text-sky-600 dark:text-sky-400">Långsam (2.5s / steg)</span>
+          </div>
+          <input id="speed-slider" type="range" min="1" max="3" step="1" value="1" class="w-full accent-sky-600 h-2 bg-slate-200 dark:bg-slate-700 rounded-lg cursor-pointer">
+        </div>
+      </div>
+
+      <!-- Spelarknappar -->
+      <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play" type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm transition">
+            <span id="play-icon">▶</span>
+            <span id="play-text">Starta Simulering</span>
+          </button>
+          <button id="btn-prev" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium transition disabled:opacity-40">
+            ← Föregående steg
+          </button>
+          <button id="btn-next" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-sm font-medium transition disabled:opacity-40">
+            Nästa steg →
+          </button>
+          <button id="btn-reset" type="button" class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-sm font-medium transition">
+            ↺ Återställ
+          </button>
+        </div>
+
+        <div class="text-xs font-mono-code font-semibold px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+          Steg: <span id="step-counter">0 / 0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOPOLOGI (SVG) -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm overflow-x-auto">
+      <div class="min-w-[920px]">
+        <svg id="topology-svg" viewBox="0 0 1040 355" class="w-full h-auto select-none">
+          
+          <!-- Subnät Bakgrundszoner -->
+          <!-- LAN A -->
+          <rect x="15" y="15" width="395" height="325" rx="14" class="fill-sky-500/10 stroke-sky-500/40" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="30" y="38" class="fill-sky-700 dark:fill-sky-300 font-bold text-xs">SUBNÄT 1: LAN A (192.168.1.0/24)</text>
+
+          <!-- WAN -->
+          <rect x="425" y="15" width="220" height="325" rx="14" class="fill-amber-500/10 stroke-amber-500/40" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="440" y="38" class="fill-amber-700 dark:fill-amber-300 font-bold text-xs">SUBNÄT 2: WAN (10.0.0.0/30)</text>
+
+          <!-- LAN B -->
+          <rect x="660" y="15" width="365" height="325" rx="14" class="fill-emerald-500/10 stroke-emerald-500/40" stroke-width="2" stroke-dasharray="6 4"/>
+          <text x="675" y="38" class="fill-emerald-700 dark:fill-emerald-300 font-bold text-xs">SUBNÄT 3: SERVER-LAN B (172.16.1.0/24)</text>
+
+          <!-- FYSISKA KABLAR -->
+          <!-- PC A -> SW1 -->
+          <line id="link-pca-sw1" x1="100" y1="110" x2="235" y2="175" class="stroke-slate-400 dark:stroke-slate-600" stroke-width="5" stroke-linecap="round"/>
+          <!-- PC A2 -> SW1 -->
+          <line id="link-pca2-sw1" x1="100" y1="265" x2="235" y2="175" class="stroke-slate-400 dark:stroke-slate-600" stroke-width="5" stroke-linecap="round"/>
+          <!-- SW1 -> R1 -->
+          <line id="link-sw1-r1" x1="235" y1="175" x2="400" y2="175" class="stroke-slate-400 dark:stroke-slate-600" stroke-width="5" stroke-linecap="round"/>
+          <!-- R1 -> R2 -->
+          <line id="link-r1-r2" x1="400" y1="175" x2="670" y2="175" class="stroke-slate-400 dark:stroke-slate-600" stroke-width="5" stroke-linecap="round"/>
+          <!-- R2 -> SW2 -->
+          <line id="link-r2-sw2" x1="670" y1="175" x2="805" y2="175" class="stroke-slate-400 dark:stroke-slate-600" stroke-width="5" stroke-linecap="round"/>
+          <!-- SW2 -> Server B -->
+          <line id="link-sw2-srvb" x1="805" y1="175" x2="935" y2="175" class="stroke-slate-400 dark:stroke-slate-600" stroke-width="5" stroke-linecap="round"/>
+
+          <!-- Aktiv puls-cirkel runt aktuell enhet -->
+          <circle id="active-node-ring" cx="100" cy="110" r="28" fill="none" stroke="#f59e0b" stroke-width="4" class="pulse-ring hidden"/>
+
+          <!-- ENHETER (NODER) -->
+          <!-- PC A -->
+          <g transform="translate(100, 110)">
+            <rect x="-28" y="-22" width="56" height="44" rx="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="13">PC A</text>
+            <text x="0" y="-30" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="11">192.168.1.10</text>
+            <text x="0" y="36" text-anchor="middle" class="fill-sky-700 dark:fill-sky-400 font-mono-code font-bold" font-size="10">MAC: AA:10</text>
+          </g>
+
+          <!-- PC A2 -->
+          <g transform="translate(100, 265)">
+            <rect x="-28" y="-22" width="56" height="44" rx="8" fill="#0369a1" stroke="#ffffff" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="12">PC A2</text>
+            <text x="0" y="-30" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="11">192.168.1.20</text>
+            <text x="0" y="36" text-anchor="middle" class="fill-sky-700 dark:fill-sky-400 font-mono-code font-bold" font-size="10">MAC: AA:20</text>
+          </g>
+
+          <!-- Switch SW1 -->
+          <g transform="translate(235, 175)">
+            <rect x="-28" y="-20" width="56" height="40" rx="6" fill="#4f46e5" stroke="#ffffff" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="13">SW1</text>
+            <text x="0" y="-28" text-anchor="middle" class="fill-indigo-700 dark:fill-indigo-300 font-semibold" font-size="11">L2 Switch</text>
+            <text x="0" y="34" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400 font-mono-code" font-size="9">Ingen IP (Endast CAM)</text>
+          </g>
+
+          <!-- Router R1 -->
+          <g transform="translate(400, 175)">
+            <circle cx="0" cy="0" r="28" fill="#d97706" stroke="#ffffff" stroke-width="2.5"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="14">R1</text>
+            <!-- Vänster Interface (Gi0/0) -->
+            <text x="-52" y="42" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="10">Gi0/0: 192.168.1.1</text>
+            <text x="-52" y="55" text-anchor="middle" class="fill-sky-700 dark:fill-sky-400 font-mono-code font-bold" font-size="10">MAC: R1:01</text>
+            <!-- Höger Interface (Gi0/1) -->
+            <text x="52" y="42" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="10">Gi0/1: 10.0.0.1</text>
+            <text x="52" y="55" text-anchor="middle" class="fill-amber-700 dark:fill-amber-400 font-mono-code font-bold" font-size="10">MAC: R1:02</text>
+          </g>
+
+          <!-- Router R2 -->
+          <g transform="translate(670, 175)">
+            <circle cx="0" cy="0" r="28" fill="#d97706" stroke="#ffffff" stroke-width="2.5"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="14">R2</text>
+            <!-- Vänster Interface (Gi0/0) -->
+            <text x="-52" y="42" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="10">Gi0/0: 10.0.0.2</text>
+            <text x="-52" y="55" text-anchor="middle" class="fill-amber-700 dark:fill-amber-400 font-mono-code font-bold" font-size="10">MAC: R2:01</text>
+            <!-- Höger Interface (Gi0/1) -->
+            <text x="52" y="42" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="10">Gi0/1: 172.16.1.1</text>
+            <text x="52" y="55" text-anchor="middle" class="fill-emerald-700 dark:fill-emerald-400 font-mono-code font-bold" font-size="10">MAC: R2:02</text>
+          </g>
+
+          <!-- Switch SW2 -->
+          <g transform="translate(805, 175)">
+            <rect x="-28" y="-20" width="56" height="40" rx="6" fill="#4f46e5" stroke="#ffffff" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="13">SW2</text>
+            <text x="0" y="-28" text-anchor="middle" class="fill-indigo-700 dark:fill-indigo-300 font-semibold" font-size="11">L2 Switch</text>
+            <text x="0" y="34" text-anchor="middle" class="fill-slate-500 dark:fill-slate-400 font-mono-code" font-size="9">Ingen IP (Endast CAM)</text>
+          </g>
+
+          <!-- Server B -->
+          <g transform="translate(935, 175)">
+            <rect x="-28" y="-26" width="56" height="52" rx="8" fill="#059669" stroke="#ffffff" stroke-width="2"/>
+            <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="12">SRV B</text>
+            <text x="0" y="-34" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono-code font-semibold" font-size="11">172.16.1.50</text>
+            <text x="0" y="40" text-anchor="middle" class="fill-emerald-700 dark:fill-emerald-400 font-mono-code font-bold" font-size="10">MAC: BB:50</text>
+          </g>
+
+          <!-- =============================================================== -->
+          <!-- KLONAT PAKET (Visas vid Switch-Flooding / Broadcast till 2 håll) -->
+          <!-- =============================================================== -->
+          <g id="svg-packet-clone" transform="translate(235, 175)" class="opacity-0 pointer-events-none">
+            <rect id="svg-clone-l2" x="-92" y="-82" width="184" height="40" rx="8" fill="#eab308" stroke="#ffffff" stroke-width="2"/>
+            <rect id="svg-clone-l3" x="-86" y="-62" width="172" height="16" rx="4" fill="#0f172a"/>
+            <text id="svg-clone-l2-text" x="0" y="-67" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="9.5" class="font-mono-code">L2: AA:10 → FF:FF:FF:FF:FF:FF</text>
+            <text id="svg-clone-l3-text" x="0" y="-51" text-anchor="middle" fill="#fde047" font-weight="bold" font-size="9" class="font-mono-code">ARP: Vem har 192.168.1.1?</text>
+            <!-- Status-badge på klonen (t.ex. "❌ Ignorerar: Inte min IP") -->
+            <rect id="svg-clone-badge-bg" x="-75" y="-103" width="150" height="18" rx="9" fill="#dc2626"/>
+            <text id="svg-clone-badge-text" x="0" y="-91" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="9.5">❌ Ignorerar (Inte min IP)</text>
+          </g>
+
+          <!-- =============================================================== -->
+          <!-- HUVUDPAKET (Breddat till 184px så hela IP-adresser alltid ryms!) -->
+          <!-- =============================================================== -->
+          <g id="svg-packet" transform="translate(100, 110)" class="opacity-0 pointer-events-none">
+            <!-- Yttre L2-kuvert -->
+            <rect id="svg-pkt-l2" x="-92" y="-82" width="184" height="40" rx="8" fill="#0284c7" stroke="#ffffff" stroke-width="2"/>
+            <!-- Inre L3-kärna -->
+            <rect id="svg-pkt-l3" x="-86" y="-62" width="172" height="16" rx="4" fill="#0f172a"/>
+            <text id="svg-pkt-l2-text" x="0" y="-67" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="9.5" class="font-mono-code">L2: AA:10 → R1:01</text>
+            <text id="svg-pkt-l3-text" x="0" y="-51" text-anchor="middle" fill="#38bdf8" font-weight="bold" font-size="9" class="font-mono-code">L3: 192.168.1.10 → 172.16.1.50</text>
+            <!-- Valfri Status-badge ovanför huvudpaketet vid ARP-träff -->
+            <g id="svg-pkt-badge-group" class="hidden">
+              <rect id="svg-pkt-badge-bg" x="-75" y="-103" width="150" height="18" rx="9" fill="#16a34a"/>
+              <text id="svg-pkt-badge-text" x="0" y="-91" text-anchor="middle" fill="#ffffff" font-weight="bold" font-size="9.5">✅ Min IP! Skickar ARP Reply</text>
+            </g>
+          </g>
+
+        </svg>
+      </div>
+    </section>
+
+    <!-- PAKET-RÖNTGEN (L2 vs L3 INSPEKTÖR) + PEDAGOGISK FÖRKLARING -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Vänster: Paket-Röntgen -->
+      <div class="lg:col-span-7 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <span>🔬 Paket-Röntgen (Inuti kuvertet just nu)</span>
+            </h2>
+            <span id="xray-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              Väntar på start...
+            </span>
+          </div>
+
+          <!-- YTTRE KUVERT: LAGER 2 (ETHERNET) -->
+          <div id="xray-l2-box" class="rounded-xl border-2 border-sky-500 bg-sky-500/10 p-4 transition-all">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wide text-sky-700 dark:text-sky-300">
+                ✉️ Yttre Kuvert: Lager 2 (Ethernet Frame Header) – Lokalt på denna länk!
+              </span>
+              <span id="xray-l2-status" class="text-xs font-semibold px-2 py-0.5 rounded bg-sky-600 text-white">
+                Byts vid varje router
+              </span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 font-mono-code text-xs sm:text-sm">
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span class="block text-[10px] text-slate-400 uppercase">L2 Source MAC</span>
+                <span id="xray-src-mac" class="font-bold text-slate-900 dark:text-white">—</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span class="block text-[10px] text-slate-400 uppercase">L2 Destination MAC</span>
+                <span id="xray-dst-mac" class="font-bold text-slate-900 dark:text-white">—</span>
+              </div>
+              <div class="p-2.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                <span class="block text-[10px] text-slate-400 uppercase">EtherType</span>
+                <span id="xray-ethertype" class="font-bold text-indigo-600 dark:text-indigo-400">—</span>
+              </div>
+            </div>
+
+            <!-- INRE KUVERT: LAGER 3 (IP) -->
+            <div id="xray-l3-box" class="mt-3 rounded-lg border-2 border-indigo-500/80 bg-slate-900 text-white p-3.5 transition-all">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wide text-indigo-300">
+                  🔒 Inre Kuvert: Lager 3 (IP / ARP Payload)
+                </span>
+                <span class="text-[11px] font-mono-code px-2 py-0.5 rounded bg-indigo-950 text-indigo-200 border border-indigo-700">
+                  End-to-End vid IP-trafik
+                </span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-2 font-mono-code text-xs sm:text-sm">
+                <div class="p-2 rounded bg-slate-800 border border-slate-700">
+                  <span class="block text-[10px] text-slate-400 uppercase">L3 Source IP 🔒</span>
+                  <span id="xray-src-ip" class="font-bold text-emerald-400">—</span>
+                </div>
+                <div class="p-2 rounded bg-slate-800 border border-slate-700">
+                  <span class="block text-[10px] text-slate-400 uppercase">L3 Dest IP 🔒</span>
+                  <span id="xray-dst-ip" class="font-bold text-sky-400">—</span>
+                </div>
+                <div class="p-2 rounded bg-slate-800 border border-slate-700">
+                  <span class="block text-[10px] text-slate-400 uppercase">TTL (Time To Live)</span>
+                  <span id="xray-ttl" class="font-bold text-amber-400">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Höger: Pedagogisk Förklaring ("Nätverksläraren") -->
+      <div class="lg:col-span-5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-xl">🎓</span>
+            <h2 id="explain-title" class="text-base font-bold text-slate-900 dark:text-white">
+              Klicka på "Starta Simulering" eller "Nästa steg"
+            </h2>
+          </div>
+          <div id="explain-body" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed space-y-2">
+            <p>Välj ett scenario ovan för att följa paketets resa steg för steg genom nätverket.</p>
+            <p class="text-xs p-3 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300">
+              <strong>Nytt i denna vy:</strong> Vid Kallstart ser du nu varje enskild <strong>ARP Request</strong>, hur Switch SW1 <strong>floodar (klonar) broadcast-ramen</strong> ut på alla portar samtidigt, vem som ignorerar den (❌) och vem som svarar med <strong>ARP Reply</strong> (✅)!
+            </p>
+          </div>
+        </div>
+
+        <div id="action-banner" class="mt-4 p-3 rounded-lg border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-200 text-xs font-semibold hidden">
+        </div>
+      </div>
+    </section>
+
+    <!-- HOP-BY-HOP SAMMANFATTNINGSTABELL -->
+    <section class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            📊 Sammanfattningstabell: Jämför L2 MAC vs L3 IP över varje länk
+          </h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Tabellen loggar varje länksträcka. Notera hur L2 MAC byts ut vid varje router medan L3 IP är helt oförändrad!
+          </p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase text-[11px]">
+              <th class="py-2.5 px-3">Sträcka / Händelse</th>
+              <th class="py-2.5 px-3 text-sky-600 dark:text-sky-400">L2 Source MAC</th>
+              <th class="py-2.5 px-3 text-sky-600 dark:text-sky-400">L2 Dest MAC</th>
+              <th class="py-2.5 px-3 text-emerald-600 dark:text-emerald-400">L3 Source IP 🔒</th>
+              <th class="py-2.5 px-3 text-emerald-600 dark:text-emerald-400">L3 Dest IP 🔒</th>
+              <th class="py-2.5 px-3 text-amber-600 dark:text-amber-400">TTL</th>
+            </tr>
+          </thead>
+          <tbody id="summary-table-body" class="divide-y divide-slate-200 dark:divide-slate-800 font-mono-code">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-slate-400 font-sans">Inga paket har skickats ännu. Starta simuleringen för att fylla tabellen!</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LIVE-TABELLER FÖR ENHETER (ARP & MAC/CAM) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- PC A ARP -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-2">💻 PC A – ARP-tabell</h3>
+        <div id="table-pca-arp" class="font-mono-code text-xs space-y-1 text-slate-700 dark:text-slate-300"></div>
+      </div>
+
+      <!-- SW1 CAM -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-2">🔀 SW1 – MAC-tabell (CAM)</h3>
+        <div id="table-sw1-cam" class="font-mono-code text-xs space-y-1 text-slate-700 dark:text-slate-300"></div>
+      </div>
+
+      <!-- R1 & R2 ARP -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-2">🌐 R1 & R2 – ARP-cache</h3>
+        <div id="table-routers-arp" class="font-mono-code text-xs space-y-1 text-slate-700 dark:text-slate-300"></div>
+      </div>
+
+      <!-- SW2 & Server B -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 mb-2">🖥️ SW2 CAM & SRV B ARP</h3>
+        <div id="table-lanb" class="font-mono-code text-xs space-y-1 text-slate-700 dark:text-slate-300"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // Koordinater för alla enheter i SVG:n
+      const POS = {
+        PCA:  { x: 100, y: 110 },
+        PCA2: { x: 100, y: 265 },
+        SW1:  { x: 235, y: 175 },
+        R1:   { x: 400, y: 175 },
+        R2:   { x: 670, y: 175 },
+        SW2:  { x: 805, y: 175 },
+        SRVB: { x: 935, y: 175 }
+      };
+
+      const L2_COLORS = {
+        arp:   '#ca8a04', // Tydlig Guld/Gul för ARP
+        lanA:  '#0284c7', // Blå för LAN A
+        wan:   '#d97706', // Orange för WAN
+        lanB:  '#059669', // Grön för LAN B
+        drop:  '#dc2626'  // Röd vid Drop
+      };
+
+      function buildSteps(scenario, arpMode) {
+        const steps = [];
+        const isCold = arpMode === 'cold';
+
+        let pcaArp = isCold ? [] : ['192.168.1.1 → R1:01', '192.168.1.20 → AA:20'];
+        let sw1Cam = isCold ? [] : ['AA:10 → Fa0/1 (PC A)', 'AA:20 → Fa0/2 (PC A2)', 'R1:01 → Gi0/1 (R1)'];
+        let rArp   = isCold ? [] : ['R1: 192.168.1.10 → AA:10', 'R1: 10.0.0.2 → R2:01', 'R2: 10.0.0.1 → R1:02', 'R2: 172.16.1.50 → BB:50'];
+        let lanb   = isCold ? [] : ['SW2: R2:02 → Gi0/1', 'SW2: BB:50 → Fa0/1', 'SRVB: 172.16.1.1 → R2:02'];
+        let summary = [];
+
+        function snap(extraSummaryRow) {
+          if (extraSummaryRow) summary = summary.concat([extraSummaryRow]);
+          return {
+            pcaArp: pcaArp.slice(),
+            sw1Cam: sw1Cam.slice(),
+            rArp:   rArp.slice(),
+            lanb:   lanb.slice(),
+            summary: summary.slice()
+          };
+        }
+
+        // =====================================================================
+        // SCENARIO 2: LOKAL PING (PC A -> PC A2 PÅ SAMMA LAN)
+        // =====================================================================
+        if (scenario === 'local') {
+          steps.push({
+            pos: 'PCA', links: [], color: 'lanA',
+            badge: '1. Subnätskontroll i PC A',
+            srcMac: 'AA:10', dstMac: isCold ? '??? (Saknas i ARP)' : 'AA:20', etherType: '0x0800 (IPv4)',
+            srcIp: '192.168.1.10', dstIp: '192.168.1.20', ttl: '64',
+            pktL3Label: 'L3: 192.168.1.10 → 192.168.1.20',
+            title: 'PC A kontrollerar om målet ligger på samma subnät (/24)',
+            body: 'PC A ska pinga <strong>192.168.1.20</strong>. Genom att jämföra med sin egen mask (255.255.255.0) ser PC A att mottagaren ligger på <strong>SAMMA lokala LAN (192.168.1.0/24)</strong>. Default Gateway (R1) ska därför inte användas!',
+            banner: isCold ? 'ARP-tabellen är tom! PC A måste skicka en ARP Request för att hitta MAC-adressen till 192.168.1.20.' : 'Varmstart: PC A har redan AA:20 i sin ARP-tabell.',
+            tables: snap()
+          });
+
+          if (isCold) {
+            // ARP Steg 1: PC A -> SW1
+            sw1Cam = ['AA:10 → Fa0/1 (PC A)'];
+            steps.push({
+              pos: 'SW1', links: ['link-pca-sw1'], color: 'arp',
+              badge: 'ARP Request: PC A → SW1',
+              srcMac: 'AA:10', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+              srcIp: '192.168.1.10', dstIp: '192.168.1.20', ttl: '— (ARP)',
+              pktL3Label: 'ARP: Vem har 192.168.1.20?',
+              title: 'ARP Request når Switch SW1 (SW1 lär sig AA:10)',
+              body: 'PC A skickar ut en ARP Request med Destination MAC <strong>FF:FF:FF:FF:FF:FF (Broadcast)</strong>. När ramen kommer in på port Fa0/1 tittar SW1 på <em>Source MAC</em> och skriver in <code>AA:10 → Fa0/1</code> i sin CAM-tabell!',
+              banner: 'Eftersom Destination MAC är Broadcast (FF:FF...) måste SW1 nu FLOODA ramen ut på alla andra portar!',
+              tables: snap()
+            });
+
+            // ARP Steg 2: SW1 FLOODAR till både PC A2 och R1 samtidigt!
+            steps.push({
+              pos: 'PCA2',
+              pktBadge: '✅ Min IP! (.1.20)',
+              clonePos: 'R1',
+              cloneBadge: '❌ Ignorerar (Är .1.1)',
+              links: ['link-pca2-sw1', 'link-sw1-r1'],
+              color: 'arp',
+              badge: '🌊 Switch Flooding (Broadcast i LAN A)',
+              srcMac: 'AA:10', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+              srcIp: '192.168.1.10', dstIp: '192.168.1.20', ttl: '— (ARP)',
+              pktL3Label: 'ARP: Vem har 192.168.1.20?',
+              title: 'SW1 floodar (klonar) ARP-ramen till BÅDE PC A2 och Router R1!',
+              body: 'Se på topologin! SW1 kopierar broadcast-ramen och skickar ut den på alla portar utom den port den kom in på:<br>• <strong>Router R1 (192.168.1.1)</strong> tar emot kopian men ser att frågan gäller 192.168.1.20 och <strong>kastar/ignorerar den (❌)</strong>.<br>• <strong>PC A2 (192.168.1.20)</strong> känner igen sin egen IP-adress (✅), sparar <code>192.168.1.10 → AA:10</code> i sin ARP-cache och gör sig redo att svara!',
+              banner: 'Broadcast går alltid till alla i subnätet, men bara rätt IP-ägare svarar!',
+              tables: snap()
+            });
+
+            // ARP Steg 3: ARP Reply PC A2 -> SW1
+            sw1Cam = ['AA:10 → Fa0/1 (PC A)', 'AA:20 → Fa0/2 (PC A2)'];
+            steps.push({
+              pos: 'SW1', links: ['link-pca2-sw1'], color: 'arp',
+              badge: 'ARP Reply (Unicast): PC A2 → SW1',
+              srcMac: 'AA:20', dstMac: 'AA:10', etherType: '0x0806 (ARP)',
+              srcIp: '192.168.1.20', dstIp: '192.168.1.10', ttl: '— (ARP)',
+              pktL3Label: 'ARP Reply: .1.20 är AA:20',
+              title: 'PC A2 skickar ARP Reply (Unicast) tillbaka till SW1',
+              body: 'En ARP Reply är <strong>INTE broadcast</strong>, utan <strong>Unicast</strong> adresserad direkt till <code>AA:10</code>! När svaret kommer in på port Fa0/2 i SW1 lär sig switchen att <code>AA:20 → Fa0/2</code>. Eftersom SW1 redan vet att <code>AA:10</code> sitter på Fa0/1 behöver svaret inte floodas!',
+              banner: 'SW1 kan nu skicka ARP-svaret direkt till PC A på port Fa0/1.',
+              tables: snap()
+            });
+
+            // ARP Steg 4: ARP Reply SW1 -> PC A
+            pcaArp = ['192.168.1.20 → AA:20'];
+            steps.push({
+              pos: 'PCA', links: ['link-pca-sw1'], color: 'arp',
+              badge: 'ARP Reply framme hos PC A',
+              srcMac: 'AA:20', dstMac: 'AA:10', etherType: '0x0806 (ARP)',
+              srcIp: '192.168.1.20', dstIp: '192.168.1.10', ttl: '— (ARP)',
+              pktL3Label: 'ARP Reply: .1.20 är AA:20',
+              title: 'PC A tar emot ARP Reply och uppdaterar sin ARP-tabell!',
+              body: 'PC A skriver in <code>192.168.1.20 → AA:20</code> i sin ARP-tabell. Nu finns all L2-information som krävs för att skicka själva ICMP Ping-paketet!',
+              banner: 'ARP-fasen är klar! Nästa steg skickar själva IP-paketet.',
+              tables: snap()
+            });
+          }
+
+          // Ping Request: PC A -> SW1 -> PC A2
+          steps.push({
+            pos: 'SW1', links: ['link-pca-sw1'], color: 'lanA',
+            badge: 'ICMP Echo Request: PC A → SW1',
+            srcMac: 'AA:10 (PC A)', dstMac: 'AA:20 (PC A2)', etherType: '0x0800 (IPv4)',
+            srcIp: '192.168.1.10', dstIp: '192.168.1.20', ttl: '64',
+            pktL3Label: 'L3: 192.168.1.10 → 192.168.1.20',
+            title: 'IP-paketet passerar SW1 (L2-kuvertet rörs inte)',
+            body: 'SW1 läser Destination MAC (<code>AA:20</code>), slår upp den i sin CAM-tabell (port Fa0/2) och skickar ramen vidare direkt till PC A2 utan att ändra en enda bit i huvudet.',
+            banner: 'Ingen flooding sker nu eftersom AA:20 finns i SW1:s CAM-tabell!',
+            tables: snap({
+              hop: '1. Echo Request (PC A → SW1 → PC A2)',
+              srcMac: 'AA:10 (PC A)', dstMac: 'AA:20 (PC A2)',
+              srcIp: '192.168.1.10', dstIp: '192.168.1.20', ttl: '64'
+            })
+          });
+
+          steps.push({
+            pos: 'PCA2', links: ['link-pca2-sw1'], color: 'lanA',
+            badge: 'Framme hos PC A2 (Echo Request)',
+            srcMac: 'AA:10 (PC A)', dstMac: 'AA:20 (PC A2)', etherType: '0x0800 (IPv4)',
+            srcIp: '192.168.1.10', dstIp: '192.168.1.20', ttl: '64',
+            pktL3Label: 'L3: 192.168.1.10 → 192.168.1.20',
+            title: 'PC A2 tar emot pingen och skickar Echo Reply tillbaka',
+            body: 'PC A2 packar upp ramen och svarar med en ICMP Echo Reply tillbaka via SW1 till PC A.',
+            banner: 'Eftersom ingen router passerades är TTL fortfarande 64!',
+            tables: snap()
+          });
+
+          steps.push({
+            pos: 'PCA', links: ['link-pca2-sw1', 'link-pca-sw1'], color: 'lanA',
+            badge: '✅ Echo Reply framme hos PC A',
+            srcMac: 'AA:20 (PC A2)', dstMac: 'AA:10 (PC A)', etherType: '0x0800 (IPv4)',
+            srcIp: '192.168.1.20', dstIp: '192.168.1.10', ttl: '64',
+            pktL3Label: 'L3: 192.168.1.20 → 192.168.1.10',
+            title: 'Lokal Ping slutförd!',
+            body: 'Vid lokal kommunikation inom samma subnät blandas routern aldrig in. Testa nu <strong>Scenario 1 (Server B)</strong> för att se hur ARP, flooding och L2-omkapsling fungerar över flera routrar!',
+            banner: 'Simulering klar!',
+            tables: snap({
+              hop: '2. Echo Reply (PC A2 → SW1 → PC A)',
+              srcMac: 'AA:20 (PC A2)', dstMac: 'AA:10 (PC A)',
+              srcIp: '192.168.1.20', dstIp: '192.168.1.10', ttl: '64'
+            })
+          });
+
+          return steps;
+        }
+
+        // =====================================================================
+        // SCENARIO 1 & 3: FJÄRRNÄT (PC A -> R1 -> R2 -> SERVER B)
+        // =====================================================================
+        const startTtl = scenario === 'ttl' ? 1 : 64;
+
+        steps.push({
+          pos: 'PCA', links: [], color: 'lanA',
+          badge: '1. Beslut i PC A (Målet är på ett fjärrnät!)',
+          srcMac: 'AA:10', dstMac: isCold ? '??? (Saknar Gateway MAC)' : 'R1:01 (Gateway)', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: String(startTtl),
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'PC A inser att 172.16.1.50 ligger på ett ANNAT nätverk!',
+          body: 'PC A vill pinga <strong>172.16.1.50 (Server B)</strong>. Eftersom målet inte tillhör 192.168.1.0/24 måste ramen skickas till PC A:s <strong>Default Gateway (Router R1, 192.168.1.1)</strong>.<br><br><strong>Viktigt:</strong> L3 Destination IP är <code>172.16.1.50</code>, men L2 Destination MAC måste bli Default Gateways MAC (<code>R1:01</code>)!',
+          banner: isCold ? 'Kallstart: PC A:s ARP-tabell är tom! Den måste först göra ARP efter Default Gateway 192.168.1.1.' : 'Varmstart: PC A har redan Default Gateway (192.168.1.1 → R1:01) i sin ARP-tabell!',
+          tables: snap()
+        });
+
+        // --- KALLSTART ARP PÅ LAN A (PC A söker Default Gateway 192.168.1.1) ---
+        if (isCold) {
+          sw1Cam = ['AA:10 → Fa0/1 (PC A)'];
+          steps.push({
+            pos: 'SW1', links: ['link-pca-sw1'], color: 'arp',
+            badge: 'ARP Request (1/4): PC A → SW1',
+            srcMac: 'AA:10', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+            srcIp: '192.168.1.10', dstIp: '192.168.1.1 (Gateway)', ttl: '— (ARP)',
+            pktL3Label: 'ARP: Vem har 192.168.1.1?',
+            title: 'PC A skickar ARP Request efter Default Gateway (192.168.1.1) till SW1',
+            body: 'PC A lägger IP-paketet på vänt och skickar en ARP Broadcast (<code>FF:FF:FF:FF:FF:FF</code>): <em>"Vem har 192.168.1.1?"</em>. När ramen passerar in på port Fa0/1 i SW1 lär sig switchen direkt att <code>AA:10 → Fa0/1</code>!',
+            banner: 'Observera: PC A frågar efter sin Gateway (192.168.1.1), INTE efter 172.16.1.50!',
+            tables: snap()
+          });
+
+          rArp = ['R1: 192.168.1.10 → AA:10'];
+          steps.push({
+            pos: 'R1',
+            pktBadge: '✅ Min IP! (.1.1)',
+            clonePos: 'PCA2',
+            cloneBadge: '❌ Ignorerar (Är .1.20)',
+            links: ['link-sw1-r1', 'link-pca2-sw1'],
+            color: 'arp',
+            badge: '🌊 ARP Flooding (2/4): SW1 floodar ut på alla portar',
+            srcMac: 'AA:10', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+            srcIp: '192.168.1.10', dstIp: '192.168.1.1 (Gateway)', ttl: '— (ARP)',
+            pktL3Label: 'ARP: Vem har 192.168.1.1?',
+            title: 'SW1 floodar ARP-frågan till BÅDE PC A2 och Router R1!',
+            body: 'Eftersom mål-MAC är Broadcast (<code>FF:FF:FF:FF:FF:FF</code>) klonar SW1 ramen ut på alla andra aktiva portar:<br>• <strong>PC A2 (192.168.1.20)</strong> ser att frågan gäller 192.168.1.1 och <strong>ignorerar/kastar ramen (❌)</strong>.<br>• <strong>Router R1 (192.168.1.1)</strong> känner igen sin egen IP på Gi0/0 (✅), sparar <code>192.168.1.10 → AA:10</code> i sin ARP-cache och bygger ett svar!',
+            banner: 'Router R1 stoppar dessutom broadcasten här – L2-broadcast släpps aldrig vidare av en router!',
+            tables: snap()
+          });
+
+          sw1Cam = ['AA:10 → Fa0/1 (PC A)', 'R1:01 → Gi0/1 (R1)'];
+          steps.push({
+            pos: 'SW1', links: ['link-sw1-r1'], color: 'arp',
+            badge: 'ARP Reply (3/4): Router R1 → SW1',
+            srcMac: 'R1:01', dstMac: 'AA:10', etherType: '0x0806 (ARP)',
+            srcIp: '192.168.1.1', dstIp: '192.168.1.10', ttl: '— (ARP)',
+            pktL3Label: 'ARP Reply: .1.1 är R1:01',
+            title: 'Router R1 skickar ARP Reply (Unicast) till SW1',
+            body: 'R1 svarar med en Unicast ARP Reply (<code>Source MAC: R1:01 → Dest MAC: AA:10</code>). När svaret kommer in på Gi0/1 lär sig SW1 att <code>R1:01 → Gi0/1</code>. Och eftersom <code>AA:10</code> redan finns i CAM-tabellen skickar SW1 svaret bara till PC A (ingen flooding)!',
+            banner: 'SW1 har nu lärt sig både PC A:s och R1:s MAC-adresser i sin CAM-tabell.',
+            tables: snap()
+          });
+
+          pcaArp = ['192.168.1.1 → R1:01'];
+          steps.push({
+            pos: 'PCA', links: ['link-pca-sw1'], color: 'arp',
+            badge: 'ARP Reply (4/4): SW1 → PC A',
+            srcMac: 'R1:01', dstMac: 'AA:10', etherType: '0x0806 (ARP)',
+            srcIp: '192.168.1.1', dstIp: '192.168.1.10', ttl: '— (ARP)',
+            pktL3Label: 'ARP Reply: .1.1 är R1:01',
+            title: 'PC A tar emot ARP Reply och sparar 192.168.1.1 → R1:01',
+            body: 'PC A har nu sin Default Gateways MAC-adress (<code>R1:01</code>) i ARP-tabellen. Nu kan det väntande IP-paketet mot Server B äntligen kapslas in i sitt första blå L2-kuvert!',
+            banner: 'ARP på LAN A är klar! Nu skickas IP-paketet.',
+            tables: snap()
+          });
+        }
+
+        // --- IP-PAKETET FÄRDAS PÅ LAN A: PC A -> SW1 -> R1 ---
+        steps.push({
+          pos: 'SW1', links: ['link-pca-sw1'], color: 'lanA',
+          badge: 'IP-paket på LAN A: PC A → SW1',
+          srcMac: 'AA:10 (PC A)', dstMac: 'R1:01 (R1 Gi0/0)', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: String(startTtl),
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'IP-paketet skickas från PC A till Switch SW1',
+          body: 'Titta noga på adresserna i kuvertet:<br>• <strong>L2 Ethernet:</strong> <code>AA:10 → R1:01</code> (Från PC A till Router R1)<br>• <strong>L3 IP:</strong> <code>192.168.1.10 → 172.16.1.50</code> (Från PC A till Server B)<br>SW1 slår upp <code>R1:01</code> i sin CAM-tabell och skickar ramen direkt ut på Gi0/1 utan att röra innehållet.',
+          banner: 'En Lager 2-switch ändrar varken MAC-adresser, IP-adresser eller TTL!',
+          tables: snap({
+            hop: '1. LAN A (PC A → SW1 → Router R1)',
+            srcMac: 'AA:10 (PC A)', dstMac: 'R1:01 (R1 Gi0/0)',
+            srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: String(startTtl)
+          })
+        });
+
+        // Om TTL = 1 scenario -> Paketet dör i R1!
+        if (scenario === 'ttl') {
+          steps.push({
+            pos: 'R1', links: ['link-sw1-r1'], color: 'drop',
+            badge: '💥 TTL = 0 i Router R1 (DROP!)',
+            srcMac: 'Rivs bort i R1', dstMac: 'Rivs bort i R1', etherType: '0x0800 (IPv4)',
+            srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '1 → 0 (DÖD!)',
+            pktL3Label: 'TTL=0! Paket kastas i R1',
+            title: 'Router R1 tar bort L2-kuvertet och minskar TTL från 1 till 0!',
+            body: 'R1 tar emot ramen på Gi0/0, kastar L2-kuvertet och minskar TTL med 1 (<code>1 - 1 = 0</code>). Eftersom TTL nådde 0 MÅSTE R1 kasta paketet och skicka ett <strong>ICMP Time Exceeded</strong>-svar tillbaka till PC A.',
+            banner: 'Paketet kommer aldrig ut på WAN-länken!',
+            tables: snap()
+          });
+
+          steps.push({
+            pos: 'PCA', links: ['link-sw1-r1', 'link-pca-sw1'], color: 'drop',
+            badge: 'ICMP Time Exceeded: R1 → SW1 → PC A',
+            srcMac: 'R1:01 (R1)', dstMac: 'AA:10 (PC A)', etherType: '0x0800 (ICMP)',
+            srcIp: '192.168.1.1 (R1)', dstIp: '192.168.1.10 (PC A)', ttl: '255',
+            pktL3Label: 'ICMP Time Exceeded → .1.10',
+            title: 'R1 informerar PC A med "ICMP Time Exceeded"',
+            body: 'R1 skapar ett helt nytt ICMP-felmeddelande med sin egen IP (<code>192.168.1.1</code>) som L3 Source IP och skickar hem till PC A.',
+            banner: 'Simulering av TTL = 1 är slutförd!',
+            tables: snap({
+              hop: 'Retur: ICMP Time Exceeded (R1 →SW1 → PC A)',
+              srcMac: 'R1:01 (R1)', dstMac: 'AA:10 (PC A)',
+              srcIp: '192.168.1.1', dstIp: '192.168.1.10', ttl: '255'
+            })
+          });
+          return steps;
+        }
+
+        // Framme i R1: Avkapsling & Routingbeslut
+        steps.push({
+          pos: 'R1', links: ['link-sw1-r1'], color: 'wan',
+          badge: '🗑️ Avkapsling & Routing i R1',
+          srcMac: '🗑️ Blått L2 kastat!', dstMac: isCold ? '??? (Behöver ARP)' : 'R2:01', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '64 → 63 (-1)',
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'Router R1 sliter bort det blå L2-kuvertet och minskar TTL till 63!',
+          body: 'Nu händer tre saker inne i Router R1:<br>1. R1 ser sin egen MAC (<code>R1:01</code>) och <strong>kastar det gamla blå L2-kuvertet i papperskorgen</strong>.<br>2. R1 minskar <strong>TTL från 64 till 63</strong>.<br>3. R1 slår upp L3 Destination IP (<code>172.16.1.50</code>) i sin routingtabell och ser att nästa hopp är <strong>Router R2 (10.0.0.2)</strong> via WAN-interfacet Gi0/1.',
+          banner: isCold ? 'Kallstart: R1 vet ännu inte vilken MAC-adress 10.0.0.2 (R2) har på WAN-länken!' : 'Varmstart: R1 har redan 10.0.0.2 → R2:01 i sin ARP-cache.',
+          tables: snap()
+        });
+
+        // --- KALLSTART ARP PÅ WAN-LÄNKEN (R1 <-> R2) ---
+        if (isCold) {
+          rArp = ['R1: 192.168.1.10 → AA:10', 'R2: 10.0.0.1 → R1:02'];
+          steps.push({
+            pos: 'R2', pktBadge: '✅ Min IP! (10.0.0.2)', links: ['link-r1-r2'], color: 'arp',
+            badge: 'ARP Request på WAN: R1 → R2',
+            srcMac: 'R1:02', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+            srcIp: '10.0.0.1', dstIp: '10.0.0.2', ttl: '— (ARP)',
+            pktL3Label: 'ARP: Vem har 10.0.0.2?',
+            title: 'R1 skickar ARP Request på WAN-länken: "Vem har 10.0.0.2?"',
+            body: 'R1 skickar ut en ARP Broadcast på sitt högra interface Gi0/1 (<code>Source MAC: R1:02 → Dest MAC: FF:FF:FF:FF:FF:FF</code>). R2 tar emot den, lär sig <code>10.0.0.1 → R1:02</code> och förbereder sitt svar.',
+            banner: 'Varje länksegment har sin egen lokala ARP-process!',
+            tables: snap()
+          });
+
+          rArp = ['R1: 192.168.1.10 → AA:10', 'R1: 10.0.0.2 → R2:01', 'R2: 10.0.0.1 → R1:02'];
+          steps.push({
+            pos: 'R1', links: ['link-r1-r2'], color: 'arp',
+            badge: 'ARP Reply på WAN: R2 → R1',
+            srcMac: 'R2:01', dstMac: 'R1:02', etherType: '0x0806 (ARP)',
+            srcIp: '10.0.0.2', dstIp: '10.0.0.1', ttl: '— (ARP)',
+            pktL3Label: 'ARP Reply: 10.0.0.2 är R2:01',
+            title: 'R2 svarar med ARP Reply: "10.0.0.2 har MAC-adress R2:01"',
+            body: 'R1 tar emot ARP-svaret från R2 och sparar <code>10.0.0.2 → R2:01</code> i sin ARP-cache. Nu kan R1 sätta på det nya orangea L2-kuvertet för WAN-länken!',
+            banner: 'ARP på WAN-länken är klar!',
+            tables: snap()
+          });
+        }
+
+        // --- IP-PAKETET FÄRDAS PÅ WAN-LÄNKEN: R1 -> R2 ---
+        steps.push({
+          pos: 'R2', links: ['link-r1-r2'], color: 'wan',
+          badge: 'IP-paket på WAN: Router R1 → Router R2',
+          srcMac: 'R1:02 (R1 Gi0/1)', dstMac: 'R2:01 (R2 Gi0/0)', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '63',
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'Nytt orange L2-kuvert över WAN-länken (R1:02 → R2:01)',
+          body: 'R1 kapslar in IP-paketet i ett <strong>helt nytt L2-kuvert</strong> med sitt WAN-interface som Source MAC (<code>R1:02</code>) och R2:s WAN-interface som Destination MAC (<code>R2:01</code>).<br><br>Kolla i Sammanfattningstabellen nedan: Både Source MAC och Dest MAC är helt utbytta, men L3 Source IP och Dest IP är orörda!',
+          banner: 'När paketet landar i R2 rivs även detta orangea WAN-kuvert bort!',
+          tables: snap({
+            hop: '2. WAN-länken (Router R1 → Router R2)',
+            srcMac: 'R1:02 (R1 Gi0/1)', dstMac: 'R2:01 (R2 Gi0/0)',
+            srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '63'
+          })
+        });
+
+        // Framme i R2: Avkapsling
+        steps.push({
+          pos: 'R2', links: [], color: 'lanB',
+          badge: '🗑️ Avkapsling & Routing i R2',
+          srcMac: '🗑️ Orange L2 kastat!', dstMac: isCold ? '??? (Behöver ARP)' : 'BB:50 (Server B)', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '63 → 62 (-1)',
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'Router R2 kastar WAN-kuvertet och minskar TTL från 63 till 62!',
+          body: 'R2 kastar det orangea WAN-kuvertet, minskar TTL till 62 och tittar i sin routingtabell. R2 ser att <code>172.16.1.50</code> tillhör dess direktanslutna nätverk <strong>172.16.1.0/24</strong> på interfacet Gi0/1!',
+          banner: isCold ? 'Kallstart: R2 måste nu göra ARP på LAN B efter slutdestinationen 172.16.1.50!' : 'Varmstart: R2 har redan Server B (172.16.1.50 → BB:50) i sin ARP-cache.',
+          tables: snap()
+        });
+
+        // --- KALLSTART ARP PÅ LAN B (R2 -> SW2 -> Server B) ---
+        if (isCold) {
+          lanb = ['SW2: R2:02 → Gi0/1'];
+          steps.push({
+            pos: 'SW2', links: ['link-r2-sw2'], color: 'arp',
+            badge: 'ARP Request på LAN B (1/4): R2 → SW2',
+            srcMac: 'R2:02', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+            srcIp: '172.16.1.1', dstIp: '172.16.1.50', ttl: '— (ARP)',
+            pktL3Label: 'ARP: Vem har 172.16.1.50?',
+            title: 'R2 skickar ARP Request efter Server B (172.16.1.50) in i SW2',
+            body: 'R2 skickar en ARP Broadcast från sitt LAN-interface Gi0/1 (<code>R2:02</code>). Switch SW2 tar emot ramen och lär sig direkt i sin CAM-tabell att <code>R2:02 → Gi0/1</code>.',
+            banner: 'SW2 floodar nu ARP-frågan vidare ut på sina övriga portar i LAN B!',
+            tables: snap()
+          });
+
+          lanb = ['SW2: R2:02 → Gi0/1', 'SRVB: 172.16.1.1 → R2:02'];
+          steps.push({
+            pos: 'SRVB', pktBadge: '✅ Min IP! (.1.50)', links: ['link-sw2-srvb'], color: 'arp',
+            badge: 'ARP Flooding på LAN B (2/4): SW2 → Server B',
+            srcMac: 'R2:02', dstMac: 'FF:FF:FF:FF:FF:FF', etherType: '0x0806 (ARP)',
+            srcIp: '172.16.1.1', dstIp: '172.16.1.50', ttl: '— (ARP)',
+            pktL3Label: 'ARP: Vem har 172.16.1.50?',
+            title: 'SW2 floodar ARP Request till Server B!',
+            body: 'Server B (<code>172.16.1.50</code>) tar emot broadcasten, ser att det är dess egen IP-adress som efterfrågas (✅), sparar R2:s MAC (<code>172.16.1.1 → R2:02</code>) i sin egen ARP-tabell och skickar en ARP Reply!',
+            banner: 'Server B lär sig alltså R2:s MAC-adress redan när den tar emot ARP-frågan!',
+            tables: snap()
+          });
+
+          lanb = ['SW2: R2:02 → Gi0/1', 'SW2: BB:50 → Fa0/1', 'SRVB: 172.16.1.1 → R2:02'];
+          steps.push({
+            pos: 'SW2', links: ['link-sw2-srvb'], color: 'arp',
+            badge: 'ARP Reply på LAN B (3/4): Server B → SW2',
+            srcMac: 'BB:50', dstMac: 'R2:02', etherType: '0x0806 (ARP)',
+            srcIp: '172.16.1.50', dstIp: '172.16.1.1', ttl: '— (ARP)',
+            pktL3Label: 'ARP Reply: .1.50 är BB:50',
+            title: 'Server B skickar ARP Reply (Unicast) via SW2',
+            body: 'När Server B skickar sitt svar (<code>Source MAC: BB:50 → Dest MAC: R2:02</code>) in på port Fa0/1 i SW2 lär sig switchen att <code>BB:50 → Fa0/1</code>.',
+            banner: 'SW2 skickar svaret direkt vidare till R2 på Gi0/1.',
+            tables: snap()
+          });
+
+          rArp = ['R1: 192.168.1.10 → AA:10', 'R1: 10.0.0.2 → R2:01', 'R2: 10.0.0.1 → R1:02', 'R2: 172.16.1.50 → BB:50'];
+          steps.push({
+            pos: 'R2', links: ['link-r2-sw2'], color: 'arp',
+            badge: 'ARP Reply på LAN B (4/4): SW2 → R2',
+            srcMac: 'BB:50', dstMac: 'R2:02', etherType: '0x0806 (ARP)',
+            srcIp: '172.16.1.50', dstIp: '172.16.1.1', ttl: '— (ARP)',
+            pktL3Label: 'ARP Reply: .1.50 är BB:50',
+            title: 'R2 tar emot ARP Reply och sparar 172.16.1.50 → BB:50',
+            body: 'Nu har R2 slutdestinationens MAC-adress (<code>BB:50</code>) i sin ARP-cache och kan sätta på det tredje (gröna) L2-kuvertet!',
+            banner: 'Alla ARP-tabeller i hela nätverket är nu varma och ifyllda!',
+            tables: snap()
+          });
+        }
+
+        // --- IP-PAKETET FÄRDAS PÅ LAN B: R2 -> SW2 -> SERVER B ---
+        steps.push({
+          pos: 'SW2', links: ['link-r2-sw2'], color: 'lanB',
+          badge: 'IP-paket på LAN B: R2 → Switch SW2',
+          srcMac: 'R2:02 (R2 Gi0/1)', dstMac: 'BB:50 (Server B)', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '62',
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'Tredje L2-kuvertet (R2:02 → BB:50) passerar Switch SW2',
+          body: 'R2 har satt på det gröna L2-kuvertet med <code>Source MAC: R2:02</code> och <code>Destination MAC: BB:50</code>. SW2 läser sin CAM-tabell och switchar ramen direkt till Server B utan att ändra något.',
+          banner: 'Titta i Sammanfattningstabellen: 3 olika L2-kuvert under ditresan!',
+          tables: snap({
+            hop: '3. LAN B (Router R2 → SW2 → Server B)',
+            srcMac: 'R2:02 (R2 Gi0/1)', dstMac: 'BB:50 (Server B)',
+            srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '62'
+          })
+        });
+
+        steps.push({
+          pos: 'SRVB', links: ['link-sw2-srvb'], color: 'lanB',
+          badge: '🎯 Framme vid Server B (Echo Request)',
+          srcMac: 'R2:02 (R2 Gi0/1)', dstMac: 'BB:50 (Server B)', etherType: '0x0800 (IPv4)',
+          srcIp: '192.168.1.10', dstIp: '172.16.1.50', ttl: '62',
+          pktL3Label: 'L3: 192.168.1.10 → 172.16.1.50',
+          title: 'Framme vid Server B! Nu skickas svaret (Echo Reply) hemåt',
+          body: 'Server B tar bort det gröna L2-kuvertet och läser IP-paketet. Nu skapar Server B svaret (ICMP Echo Reply) med <code>Source IP: 172.16.1.50 → Dest IP: 192.168.1.10</code>. Och eftersom alla ARP- och CAM-tabeller redan blev ifyllda på ditvägen går hemresan utan ett enda nytt ARP-anrop!',
+          banner: 'Klicka på "Nästa steg" för att följa returresan hem till PC A!',
+          tables: snap()
+        });
+
+        // --- RETURRESA (Echo Reply) ---
+        steps.push({
+          pos: 'R2', links: ['link-sw2-srvb', 'link-r2-sw2'], color: 'lanB',
+          badge: 'Retur 1: Server B → SW2 → R2',
+          srcMac: 'BB:50 (Server B)', dstMac: 'R2:02 (R2 Gi0/1)', etherType: '0x0800 (IPv4)',
+          srcIp: '172.16.1.50', dstIp: '192.168.1.10', ttl: '64',
+          pktL3Label: 'L3: 172.16.1.50 → 192.168.1.10',
+          title: 'Returresa (Länk 1): Server B skickar svaret via SW2 till Gateway R2',
+          body: 'Server B ser att <code>192.168.1.10</code> är på ett annat nät och adresserar därför L2-kuvertet till sin Default Gateway R2 (<code>BB:50 → R2:02</code>). Start-TTL för svaret är 64.',
+          banner: 'Ingen ARP behövs på hemvägen eftersom tabellerna är varma!',
+          tables: snap({
+            hop: '4. Retur LAN B (Server B → SW2 → R2)',
+            srcMac: 'BB:50 (Server B)', dstMac: 'R2:02 (R2 Gi0/1)',
+            srcIp: '172.16.1.50', dstIp: '192.168.1.10', ttl: '64'
+          })
+        });
+
+        steps.push({
+          pos: 'R1', links: ['link-r1-r2'], color: 'wan',
+          badge: 'Retur 2: WAN (Router R2 → Router R1)',
+          srcMac: 'R2:01 (R2 Gi0/0)', dstMac: 'R1:02 (R1 Gi0/1)', etherType: '0x0800 (IPv4)',
+          srcIp: '172.16.1.50', dstIp: '192.168.1.10', ttl: '63 (-1)',
+          pktL3Label: 'L3: 172.16.1.50 → 192.168.1.10',
+          title: 'Returresa (Länk 2): R2 byter L2-kuvert och minskar TTL till 63',
+          body: 'R2 kastar LAN B-kuvertet, minskar TTL till 63 och sätter på WAN-kuvertet (<code>R2:01 → R1:02</code>).',
+          banner: 'Framme i R1 rivs WAN-kuvertet bort och TTL minskas till 62.',
+          tables: snap({
+            hop: '5. Retur WAN (Router R2 → Router R1)',
+            srcMac: 'R2:01 (R2 Gi0/0)', dstMac: 'R1:02 (R1 Gi0/1)',
+            srcIp: '172.16.1.50', dstIp: '192.168.1.10', ttl: '63'
+          })
+        });
+
+        steps.push({
+          pos: 'PCA', links: ['link-sw1-r1', 'link-pca-sw1'], color: 'lanA',
+          badge: '✅ Ping Klar! (R1 → SW1 → PC A)',
+          srcMac: 'R1:01 (R1 Gi0/0)', dstMac: 'AA:10 (PC A)', etherType: '0x0800 (IPv4)',
+          srcIp: '172.16.1.50', dstIp: '192.168.1.10', ttl: '62 (-1)',
+          pktL3Label: 'L3: 172.16.1.50 → 192.168.1.10',
+          title: 'Framme hos PC A! Hela resan tur och retur är slutförd!',
+          body: 'R1 kastar WAN-kuvertet, minskar TTL till 62 och sätter på det sista blå L2-kuvertet (<code>R1:01 → AA:10</code>) via SW1 hem till PC A.<br><br><strong>Sammanfattning:</strong><br>• <strong>Switchar (L2)</strong> lär sig Source MAC i sin CAM-tabell, floodar okända MAC/Broadcasts, och ändrar ALDRIG något i paketet.<br>• <strong>Routrar (L3)</strong> kastar L2-kuvertet, minskar TTL med 1, och skapar ett nytt L2-kuvert för nästa länk medan L3 IP-adresserna förblir orörda!',
+          banner: 'Granska alla 6 länksträckorna i Sammanfattningstabellen nedan!',
+          tables: snap({
+            hop: '6. Retur LAN A (Router R1 → SW1 → PC A)',
+            srcMac: 'R1:01 (R1 Gi0/0)', dstMac: 'AA:10 (PC A)',
+            srcIp: '172.16.1.50', dstIp: '192.168.1.10', ttl: '62'
+          })
+        });
+
+        return steps;
+      }
+
+      // Tillstånd
+      let steps = [];
+      let currentIdx = -1;
+      let timer = null;
+      let stepDelay = 2500;
+
+      // DOM-element
+      const els = {
+        scenarioSelect: document.getElementById('scenario-select'),
+        arpSelect: document.getElementById('arp-select'),
+        speedSlider: document.getElementById('speed-slider'),
+        speedLabel: document.getElementById('speed-label'),
+        btnPlay: document.getElementById('btn-play'),
+        playIcon: document.getElementById('play-icon'),
+        playText: document.getElementById('play-text'),
+        btnPrev: document.getElementById('btn-prev'),
+        btnNext: document.getElementById('btn-next'),
+        btnReset: document.getElementById('btn-reset'),
+        stepCounter: document.getElementById('step-counter'),
+        svgPacket: document.getElementById('svg-packet'),
+        svgPktL2: document.getElementById('svg-pkt-l2'),
+        svgPktL2Text: document.getElementById('svg-pkt-l2-text'),
+        svgPktL3Text: document.getElementById('svg-pkt-l3-text'),
+        svgPktBadgeGroup: document.getElementById('svg-pkt-badge-group'),
+        svgPktBadgeText: document.getElementById('svg-pkt-badge-text'),
+        svgClone: document.getElementById('svg-packet-clone'),
+        svgCloneL2: document.getElementById('svg-clone-l2'),
+        svgCloneL2Text: document.getElementById('svg-clone-l2-text'),
+        svgCloneL3Text: document.getElementById('svg-clone-l3-text'),
+        svgCloneBadgeText: document.getElementById('svg-clone-badge-text'),
+        activeRing: document.getElementById('active-node-ring'),
+        xrayBadge: document.getElementById('xray-badge'),
+        xraySrcMac: document.getElementById('xray-src-mac'),
+        xrayDstMac: document.getElementById('xray-dst-mac'),
+        xrayEthertype: document.getElementById('xray-ethertype'),
+        xraySrcIp: document.getElementById('xray-src-ip'),
+        xrayDstIp: document.getElementById('xray-dst-ip'),
+        xrayTtl: document.getElementById('xray-ttl'),
+        explainTitle: document.getElementById('explain-title'),
+        explainBody: document.getElementById('explain-body'),
+        actionBanner: document.getElementById('action-banner'),
+        summaryBody: document.getElementById('summary-table-body'),
+        tblPca: document.getElementById('table-pca-arp'),
+        tblSw1: document.getElementById('table-sw1-cam'),
+        tblRouters: document.getElementById('table-routers-arp'),
+        tblLanb: document.getElementById('table-lanb'),
+        themeBtn: document.getElementById('theme-btn'),
+        themeIcon: document.getElementById('theme-icon'),
+        themeText: document.getElementById('theme-text')
+      };
+
+      const ALL_LINKS = [
+        'link-pca-sw1', 'link-pca2-sw1', 'link-sw1-r1',
+        'link-r1-r2', 'link-r2-sw2', 'link-sw2-srvb'
+      ];
+
+      function highlightLinks(activeIds, colorKey) {
+        const list = activeIds || [];
+        ALL_LINKS.forEach(function (id) {
+          const line = document.getElementById(id);
+          if (!line) return;
+          if (list.indexOf(id) !== -1) {
+            line.setAttribute('stroke', L2_COLORS[colorKey] || '#0284c7');
+            line.setAttribute('stroke-width', '8');
+          } else {
+            line.removeAttribute('stroke');
+            line.setAttribute('stroke-width', '5');
+          }
+        });
+      }
+
+      function renderMiniList(container, items) {
+        if (!items || items.length === 0) {
+          container.innerHTML = '<span class="text-slate-400 italic">Tom tabell</span>';
+          return;
+        }
+        container.innerHTML = items.map(function (item) {
+          return '<div class="px-2 py-1 rounded bg-slate-100 dark:bg-slate-800">' + item + '</div>';
+        }).join('');
+      }
+
+      function renderSummaryTable(rows) {
+        if (!rows || rows.length === 0) {
+          els.summaryBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400 font-sans">Inga IP-paket har skickats över en länk ännu...</td></tr>';
+          return;
+        }
+        els.summaryBody.innerHTML = rows.map(function (r, idx) {
+          const isLast = idx === rows.length - 1;
+          return '<tr class="' + (isLast ? 'highlight-row font-semibold bg-sky-500/5' : '') + '">' +
+            '<td class="py-2.5 px-3 font-sans">' + r.hop + '</td>' +
+            '<td class="py-2.5 px-3 text-sky-600 dark:text-sky-400">' + r.srcMac + '</td>' +
+            '<td class="py-2.5 px-3 text-sky-600 dark:text-sky-400">' + r.dstMac + '</td>' +
+            '<td class="py-2.5 px-3 text-emerald-600 dark:text-emerald-400">' + r.srcIp + '</td>' +
+            '<td class="py-2.5 px-3 text-emerald-600 dark:text-emerald-400">' + r.dstIp + '</td>' +
+            '<td class="py-2.5 px-3 text-amber-600 dark:text-amber-400">' + r.ttl + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function applyStep(idx) {
+        if (idx < 0 || idx >= steps.length) return;
+        const s = steps[idx];
+        const coords = POS[s.pos] || POS.PCA;
+
+        // 1. Flytta huvudpaketet
+        els.svgPacket.classList.remove('opacity-0');
+        els.svgPacket.setAttribute('transform', 'translate(' + coords.x + ', ' + coords.y + ')');
+        els.svgPktL2.setAttribute('fill', L2_COLORS[s.color] || '#0284c7');
+
+        const shortSrcMac = s.srcMac.split(' ')[0];
+        const shortDstMac = s.dstMac.split(' ')[0];
+        const l2String = 'L2: ' + shortSrcMac + ' → ' + shortDstMac;
+        const l3String = s.pktL3Label || ('L3: ' + s.srcIp.split(' ')[0] + ' → ' + s.dstIp.split(' ')[0]);
+
+        els.svgPktL2Text.textContent = l2String;
+        els.svgPktL3Text.textContent = l3String;
+        els.svgPktL3Text.setAttribute('fill', s.color === 'arp' ? '#fde047' : '#38bdf8');
+
+        // Visa ev. "✅ Min IP!"-badge ovanför huvudpaketet
+        if (s.pktBadge) {
+          els.svgPktBadgeText.textContent = s.pktBadge;
+          els.svgPktBadgeGroup.classList.remove('hidden');
+        } else {
+          els.svgPktBadgeGroup.classList.add('hidden');
+        }
+
+        // 2. Hantera klon-paketet vid Switch-Flooding (Broadcast)
+        if (s.clonePos && POS[s.clonePos]) {
+          const cloneCoords = POS[s.clonePos];
+          els.svgClone.classList.remove('opacity-0');
+          els.svgClone.setAttribute('transform', 'translate(' + cloneCoords.x + ', ' + cloneCoords.y + ')');
+          els.svgCloneL2.setAttribute('fill', L2_COLORS[s.color] || '#ca8a04');
+          els.svgCloneL2Text.textContent = l2String;
+          els.svgCloneL3Text.textContent = l3String;
+          els.svgCloneBadgeText.textContent = s.cloneBadge || '❌ Ignorerar (Inte min IP)';
+        } else {
+          els.svgClone.classList.add('opacity-0');
+          // Håll kvar klonen osynlig vid SW1 så nästa flooding animeras ut från SW1!
+          els.svgClone.setAttribute('transform', 'translate(' + POS.SW1.x + ', ' + POS.SW1.y + ')');
+        }
+
+        // 3. Puls-ring & kablar
+        els.activeRing.classList.remove('hidden');
+        els.activeRing.setAttribute('cx', coords.x);
+        els.activeRing.setAttribute('cy', coords.y);
+        highlightLinks(s.links, s.color);
+
+        // 4. Uppdatera Paket-Röntgen
+        els.xrayBadge.textContent = s.badge;
+        els.xraySrcMac.textContent = s.srcMac;
+        els.xrayDstMac.textContent = s.dstMac;
+        els.xrayEthertype.textContent = s.etherType;
+        els.xraySrcIp.textContent = s.srcIp;
+        els.xrayDstIp.textContent = s.dstIp;
+        els.xrayTtl.textContent = s.ttl;
+
+        // 5. Uppdatera förklaring
+        els.explainTitle.textContent = s.title;
+        els.explainBody.innerHTML = '<p>' + s.body + '</p>';
+        if (s.banner) {
+          els.actionBanner.textContent = '💡 ' + s.banner;
+          els.actionBanner.classList.remove('hidden');
+        } else {
+          els.actionBanner.classList.add('hidden');
+        }
+
+        // 6. Uppdatera tabeller
+        renderMiniList(els.tblPca, s.tables.pcaArp);
+        renderMiniList(els.tblSw1, s.tables.sw1Cam);
+        renderMiniList(els.tblRouters, s.tables.rArp);
+        renderMiniList(els.tblLanb, s.tables.lanb);
+        renderSummaryTable(s.tables.summary);
+
+        // 7. Knappar & räknare
+        els.stepCounter.textContent = (idx + 1) + ' / ' + steps.length;
+        els.btnPrev.disabled = idx <= 0;
+        els.btnNext.disabled = idx >= steps.length - 1;
+
+        if (idx >= steps.length - 1) {
+          stopAutoPlay();
+        }
+      }
+
+      function stopAutoPlay() {
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+        els.playIcon.textContent = '▶';
+        els.playText.textContent = currentIdx >= steps.length - 1 ? 'Spela igen' : 'Fortsätt spela';
+      }
+
+      function toggleAutoPlay() {
+        if (timer) {
+          stopAutoPlay();
+          return;
+        }
+        if (currentIdx >= steps.length - 1) {
+          currentIdx = -1;
+        }
+        els.playIcon.textContent = '⏸';
+        els.playText.textContent = 'Pausa';
+
+        currentIdx++;
+        applyStep(currentIdx);
+
+        timer = setInterval(function () {
+          if (currentIdx < steps.length - 1) {
+            currentIdx++;
+            applyStep(currentIdx);
+          } else {
+            stopAutoPlay();
+          }
+        }, stepDelay);
+      }
+
+      function resetSimulation() {
+        stopAutoPlay();
+        steps = buildSteps(els.scenarioSelect.value, els.arpSelect.value);
+        currentIdx = -1;
+        els.playIcon.textContent = '▶';
+        els.playText.textContent = 'Starta Simulering';
+        els.stepCounter.textContent = '0 / ' + steps.length;
+        els.btnPrev.disabled = true;
+        els.btnNext.disabled = false;
+
+        els.svgPacket.classList.add('opacity-0');
+        els.svgPacket.setAttribute('transform', 'translate(' + POS.PCA.x + ', ' + POS.PCA.y + ')');
+        els.svgPktBadgeGroup.classList.add('hidden');
+        els.svgClone.classList.add('opacity-0');
+        els.svgClone.setAttribute('transform', 'translate(' + POS.SW1.x + ', ' + POS.SW1.y + ')');
+        els.activeRing.classList.add('hidden');
+        highlightLinks([]);
+
+        els.xrayBadge.textContent = 'Redo att starta';
+        els.xraySrcMac.textContent = '—';
+        els.xrayDstMac.textContent = '—';
+        els.xrayEthertype.textContent = '—';
+        els.xraySrcIp.textContent = '—';
+        els.xrayDstIp.textContent = '—';
+        els.xrayTtl.textContent = '—';
+
+        els.explainTitle.textContent = 'Klicka på "Starta Simulering" eller "Nästa steg"';
+        els.explainBody.innerHTML = '<p>Scenariot har återställts. Klicka på <strong>Starta Simulering</strong> för automatisk uppspelning eller stega dig fram i din egen takt med <strong>Nästa steg →</strong>.</p>';
+        els.actionBanner.classList.add('hidden');
+
+        const initTables = steps[0].tables;
+        renderMiniList(els.tblPca, initTables.pcaArp);
+        renderMiniList(els.tblSw1, initTables.sw1Cam);
+        renderMiniList(els.tblRouters, initTables.rArp);
+        renderMiniList(els.tblLanb, initTables.lanb);
+        renderSummaryTable([]);
+      }
+
+      // Händelsehanterare
+      els.btnPlay.addEventListener('click', toggleAutoPlay);
+      els.btnNext.addEventListener('click', function () {
+        stopAutoPlay();
+        if (currentIdx < steps.length - 1) {
+          currentIdx++;
+          applyStep(currentIdx);
+        }
+      });
+      els.btnPrev.addEventListener('click', function () {
+        stopAutoPlay();
+        if (currentIdx > 0) {
+          currentIdx--;
+          applyStep(currentIdx);
+        }
+      });
+      els.btnReset.addEventListener('click', resetSimulation);
+      els.scenarioSelect.addEventListener('change', resetSimulation);
+      els.arpSelect.addEventListener('change', resetSimulation);
+
+      els.speedSlider.addEventListener('input', function () {
+        const val = Number(els.speedSlider.value);
+        if (val === 1) {
+          stepDelay = 2500;
+          els.speedLabel.textContent = 'Långsam (2.5s / steg)';
+        } else if (val === 2) {
+          stepDelay = 1500;
+          els.speedLabel.textContent = 'Normal (1.5s / steg)';
+        } else {
+          stepDelay = 800;
+          els.speedLabel.textContent = 'Snabb (0.8s / steg)';
+        }
+        if (timer) {
+          stopAutoPlay();
+          toggleAutoPlay();
+        }
+      });
+
+      // Tema-växlare
+      function updateThemeUI() {
+        const isDark = document.documentElement.classList.contains('dark');
+        els.themeIcon.textContent = isDark ? '☀️' : '🌙';
+        els.themeText.textContent = isDark ? 'Ljust läge' : 'Mörkt läge';
+      }
+      els.themeBtn.addEventListener('click', function () {
+        document.documentElement.classList.toggle('dark');
+        updateThemeUI();
+      });
+
+      updateThemeUI();
+      resetSimulation();
+    })();
+  </script>
+</body>
+</html>
