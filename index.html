@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="sv" class="scroll-smooth" data-portal-root="natverkslabb-portal"><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nätverkslabbar – Interaktiv Labb-portal</title>
+  <meta name="description" content="Lättadministrerad labb-portal och startsida för interaktiva nätverkssimulatorer inom datakommunikation och nätverksteknik.">
+  <meta property="og:title" content="Nätverkslabbar – Interaktiv Labb-portal">
+  <meta property="og:description" content="Lättadministrerad labb-portal och startsida för interaktiva nätverkssimulatorer inom datakommunikation och nätverksteknik.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Typsnitt: Bricolage Grotesque (rubriker), Plus Jakarta Sans (brödtext), IBM Plex Mono (sökvägar & data) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <!-- Initiera sparat tema (Light/Dark Mode) innan sidan ritas för att undvika flimmer -->
+  <script id="theme-init-script">
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('natverkslabb-theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      } catch (e) {
+        // Ignorera om localStorage är blockerat
+      }
+    })();
+  </script>
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config-script">
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bae0fd',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style id="portal-custom-styles">
+    :root {
+      color-scheme: light;
+    }
+    html.dark {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    }
+    .font-display {
+      font-family: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .hero-grid-pattern {
+      background-image: radial-gradient(circle at 1px 1px, rgba(15, 23, 42, 0.06) 1px, transparent 0);
+      background-size: 24px 24px;
+    }
+    html.dark .hero-grid-pattern {
+      background-image: radial-gradient(circle at 1px 1px, rgba(148, 163, 184, 0.08) 1px, transparent 0);
+    }
+    .lab-card {
+      transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .lab-card:hover {
+      transform: translateY(-2px);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lab-card {
+        transition: none;
+      }
+      .lab-card:hover {
+        transform: none;
+      }
+    }
+    /* Diskret scrollbar i kategorifilter på mobil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script></head>
+
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 dark:bg-[#0B1120] dark:text-slate-100 antialiased selection:bg-sky-200 selection:text-slate-900 dark:selection:bg-sky-800 dark:selection:text-white">
+
+  <!-- ===================================================================== -->
+  <!-- TOPPMENY (HEADER)                                                     -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/90 bg-white/90 dark:bg-[#0B1120]/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <!-- Varumärke / Portalnamn -->
+      <a href="#top" id="brand-home-link" class="flex items-center gap-2.5 text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 rounded-md">
+        <span class="w-8 h-8 rounded-lg bg-sky-700 dark:bg-sky-600 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="16" y="3" width="6" height="6" rx="1"></rect>
+            <rect x="9" y="15" width="6" height="6" rx="1"></rect>
+            <path d="M5 9v3a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"></path>
+            <path d="M12 13v2"></path>
+          </svg>
+        </span>
+        <span class="font-display text-lg font-bold tracking-tight">Nätverkslabbar</span>
+      </a>
+
+      <!-- Högerverktyg: Tema-växlare + Nedladdning för lärare -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Lärarknapp: Raderas automatiskt ur den nedladdade filen! -->
+        
+
+        <!-- Light / Dark Mode-knapp -->
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center justify-center gap-2 h-10 px-3 rounded-lg border border-slate-200 dark:border-slate-700/90 bg-slate-50 dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600" aria-label="Växla mellan ljust och mörkt tema" title="Växla ljust/mörkt tema">
+          <!-- Sol (visas i Dark Mode) -->
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <!-- Måne (visas i Light Mode) -->
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span id="theme-toggle-label" class="text-xs font-medium hidden md:inline">Mörkt läge</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- HUVUDINNEHÅLL                                                         -->
+  <!-- ===================================================================== -->
+  <main id="top" class="flex-1">
+    <!-- Hero & Kontrollfält -->
+    <section class="hero-grid-pattern border-b border-slate-200/80 dark:border-slate-800/80">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-8 sm:pt-14 sm:pb-10">
+        <div class="max-w-3xl">
+          <p class="text-xs font-medium text-sky-700 dark:text-sky-400 tracking-wide mb-2.5">
+            Datakommunikation &amp; Nätverksteknik
+          </p>
+          <h1 class="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold tracking-tight text-slate-900 dark:text-white leading-[1.15] [text-wrap:balance]">
+            Interaktiva Nätverkslabbar &amp; Simulatorer
+          </h1>
+          <p class="mt-3.5 text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
+            Utforska subnätning, switchning, dynamisk routing, redundans och brandväggar direkt i webbläsaren. Öppna valfri simulator i snabbvy eller i en egen flik.
+          </p>
+        </div>
+
+        <!-- Sökfält + Nivåfilter -->
+        <div class="mt-8 flex flex-col md:flex-row md:items-center gap-3">
+          <div class="relative flex-1 max-w-xl">
+            <svg class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input id="search-input" type="search" autocomplete="off" placeholder="Sök labb, protokoll, t.ex. OSPF, VLSM, VLAN, HSRP..." aria-label="Sök bland nätverkslabbar" class="w-full h-11 pl-10 pr-16 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-sky-600 focus:border-sky-600 transition-colors" value="">
+            <button id="clear-search-btn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white rounded" aria-label="Rensa sökning">
+              Rensa
+            </button>
+          </div>
+
+          <!-- Nivåfilter -->
+          <div class="flex items-center gap-2 shrink-0">
+            <label for="level-filter" class="text-xs font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap">Nivå:</label>
+            <select id="level-filter" aria-label="Filtrera på svårighetsnivå" class="h-11 px-3 pr-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600">
+              <option value="Alla">Alla nivåer</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Dynamiska kategoriknappar (genereras från LABS-arrayen) -->
+        <div class="mt-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div id="category-filters" role="tablist" aria-label="Filtrera labbar efter kategori" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <!-- Genereras automatiskt av JavaScript -->
+          </div>
+          <p id="results-count" class="text-xs font-medium text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap shrink-0"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Labb-kort (Grid-vy) -->
+    <section aria-label="Tillgängliga nätverkssimulatorer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+      <div id="labs-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Genereras automatiskt från LABS-arrayen -->
+      </div>
+
+      <!-- Tomt sökresultat -->
+      <div id="empty-state" class="hidden py-16 px-6 text-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900/50">
+        <p class="font-display text-lg font-semibold text-slate-900 dark:text-white">
+          Inga labbar matchade din filtrering
+        </p>
+        <p class="mt-1.5 text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+          Prova ett annat sökord eller visa alla kategorier och nivåer igen.
+        </p>
+        <button id="reset-filters-btn" type="button" class="mt-5 inline-flex items-center px-4 py-2 text-sm font-medium rounded-lg bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white transition-colors">
+          Visa alla labbar
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- SIDFOT (FOOTER)                                                       -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-[#0B1120]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
+      <p>Labb-portal för datakommunikation och nätverksteknik · Anpassad för GitHub Pages</p>
+      <p class="hidden sm:block">Kortkommandon: <kbd class="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono-code text-[11px]">/</kbd> sök · <kbd class="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono-code text-[11px]">Esc</kbd> stäng snabbvy</p>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- HELSKÄRMS-VY (SNABBVY MED IFRAME + TOPPMENY)                          -->
+  <!-- ===================================================================== -->
+  <div id="lab-modal" role="dialog" aria-modal="true" aria-labelledby="modal-lab-title" class="hidden fixed inset-0 z-50 flex flex-col bg-slate-100 dark:bg-[#0B1120]">
+    <!-- Smal toppmeny inne i snabbvyn -->
+    <div class="h-14 shrink-0 px-3 sm:px-4 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-3">
+      <!-- Vänster: Tillbaka-knapp & aktiv labb -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="close-modal-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m15 18-6-6 6-6"></path>
+          </svg>
+          <span>Huvudmeny</span>
+        </button>
+
+        <div class="hidden lg:flex items-center gap-2 min-w-0 pl-1">
+          <span id="modal-lab-icon" class="text-base shrink-0" aria-hidden="true"></span>
+          <h2 id="modal-lab-title" class="font-display text-sm font-semibold text-slate-900 dark:text-white truncate"></h2>
+          <span class="text-slate-300 dark:text-slate-700" aria-hidden="true">/</span>
+          <code id="modal-lab-path" class="font-mono-code text-xs text-slate-500 dark:text-slate-400 truncate"></code>
+        </div>
+      </div>
+
+      <!-- Höger: Byt labb direkt (dropdown) + Ladda om + Öppna i ny flik -->
+      <div class="flex items-center gap-2 min-w-0">
+        <label for="lab-switcher" class="sr-only">Byt till en annan labb</label>
+        <select id="lab-switcher" class="h-9 max-w-[190px] sm:max-w-[280px] px-2.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs sm:text-sm font-medium text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-600 truncate"></select>
+
+        <button id="reload-iframe-btn" type="button" title="Ladda om simulatorn" aria-label="Ladda om simulatorn" class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+        </button>
+
+        <a id="modal-external-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0" title="Öppna denna simulator som en fristående sida i en ny flik">
+          <span class="hidden sm:inline">Ny flik</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Innehållsyta: Laddningsindikator + Iframe -->
+    <div class="relative flex-1 w-full bg-white dark:bg-[#0B1120]">
+      <div id="iframe-loading" class="hidden absolute inset-0 z-10 flex items-center justify-center bg-slate-50/95 dark:bg-[#0B1120]/95">
+        <div class="flex flex-col items-center gap-3 text-center px-4">
+          <div class="w-7 h-7 rounded-full border-2 border-slate-300 dark:border-slate-700 border-t-sky-600 animate-spin" aria-hidden="true"></div>
+          <p class="text-sm font-medium text-slate-600 dark:text-slate-300">Laddar simulator...</p>
+        </div>
+      </div>
+
+      <iframe id="lab-iframe" title="Interaktiv nätverkssimulator" class="w-full h-full border-0 bg-white dark:bg-[#0B1120]" allow="fullscreen"></iframe>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- NOTIS / TOAST (VID NEDLADDNING AV INDEX.HTML)                         -->
+  <!-- ===================================================================== -->
+  <div id="portal-toast" role="status" aria-live="polite" class="hidden fixed bottom-5 right-5 z-50 max-w-sm px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-lg"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT – ALL KONFIGURATION OCH LOGIK                              -->
+  <!-- ===================================================================== -->
+  <script id="portal-main-script">
+    // =========================================================================
+    // === LÄGG TILL NYA LABBAR HÄR ===
+    // =========================================================================
+    // För att lägga till en ny simulator:
+    // 1. Kopiera ett block mellan { och }, nedan.
+    // 2. Fyll i title, path (t.ex. "./bgp/" eller "./bgp.html"), category, level, icon och description.
+    // 3. Spara filen – hela gränssnittet, sökningen, kategorifiltren och
+    //    dropdown-menyn i snabbvyn uppdateras helt automatiskt!
+    //
+    // Exempel på block att kopiera:
+    // {
+    //   title: "BGP Path Selection",
+    //   path: "./bgp/",
+    //   category: "Routing",
+    //   level: "Avancerad",
+    //   icon: "🌐",
+    //   description: "Utforska AS-Path, Local Preference, MED och BGP-ruttval mellan autonoma system."
+    // },
+    // =========================================================================
+
+    const LABS = [
+      {
+        title: "VLSM & Subnätning",
+        path: "./vlsm/",
+        category: "Adressering",
+        level: "Grund",
+        icon: "🧮",
+        description: "Steg-för-steg-kalkylator och visuell tidslinje för Variable Length Subnet Masking från /8 till /30."
+      },
+      {
+        title: "VLAN, 802.1Q & Router-on-a-Stick",
+        path: "./vlan/",
+        category: "Switching",
+        level: "Grund",
+        icon: "🏷️",
+        description: "Se hur 802.1Q-taggar stämplas på Ethernet-ramar över trunkar, Native VLAN och Inter-VLAN routing."
+      },
+      {
+        title: "Spanning Tree Protocol (STP)",
+        path: "./stp/",
+        category: "Switching",
+        level: "Medel",
+        icon: "🌳",
+        description: "Simulera val av Root Bridge, Root/Designated/Blocked-portar och omräkning vid kabelbrott."
+      },
+      {
+        title: "OSPF Vägval & Kostnad (Labb 2)",
+        path: "./ospf-vagval/",
+        category: "Routing",
+        level: "Grund",
+        icon: "🧭",
+        description: "Interaktiv 8-routrars OSPF-topologi med Router A CLI, traceroute, länk-kostnader och ECMP."
+      },
+      {
+        title: "OSPF LSA-typer & Stub-areor",
+        path: "./ospf-lsa/",
+        category: "Routing",
+        level: "Avancerad",
+        icon: "🗺️",
+        description: "Multi-area OSPF-sandlåda för LSA Type 1–5 & 7, ABR/ASBR samt Stub, Totally Stubby och NSSA."
+      },
+      {
+        title: "First Hop Redundancy (HSRP & VRRP)",
+        path: "./fhrp/",
+        category: "Redundans",
+        level: "Medel",
+        icon: "🛡️",
+        description: "Virtuell IP/MAC ('Spök-router'), Active/Standby failover, Preempt och Interface Tracking."
+      },
+      {
+        title: "Cisco Zone-Based Firewall (ZBFW)",
+        path: "./zbfw/",
+        category: "Säkerhet",
+        level: "Medel",
+        icon: "🔥",
+        description: "Konfigurera säkerhetszoner (LAN, DMZ, Internet), Zone-Pairs och testa skillnaden mellan Inspect, Pass och Drop."
+      }
+    ];
+
+    // =========================================================================
+    // SLUT PÅ LÄRARKONFIGURATION – NEDANFÖR SKÖTS ALLT AUTOMATISKT
+    // =========================================================================
+
+    (function () {
+      'use strict';
+
+      // Färgschema per kategori (nya kategorier får automatiskt en färg ur reservpaletten)
+      const CATEGORY_STYLES = {
+        Adressering: {
+          badge: 'bg-sky-50 text-sky-800 border-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:border-sky-800/70',
+          iconBg: 'bg-sky-50 border-sky-200/70 dark:bg-sky-950/50 dark:border-sky-800/60'
+        },
+        Switching: {
+          badge: 'bg-indigo-50 text-indigo-800 border-indigo-200/80 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800/70',
+          iconBg: 'bg-indigo-50 border-indigo-200/70 dark:bg-indigo-950/50 dark:border-indigo-800/60'
+        },
+        Routing: {
+          badge: 'bg-emerald-50 text-emerald-800 border-emerald-200/80 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/70',
+          iconBg: 'bg-emerald-50 border-emerald-200/70 dark:bg-emerald-950/50 dark:border-emerald-800/60'
+        },
+        Redundans: {
+          badge: 'bg-amber-50 text-amber-800 border-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-800/70',
+          iconBg: 'bg-amber-50 border-amber-200/70 dark:bg-amber-950/50 dark:border-amber-800/60'
+        },
+        Säkerhet: {
+          badge: 'bg-rose-50 text-rose-800 border-rose-200/80 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800/70',
+          iconBg: 'bg-rose-50 border-rose-200/70 dark:bg-rose-950/50 dark:border-rose-800/60'
+        }
+      };
+
+      const FALLBACK_CATEGORY_STYLES = [
+        {
+          badge: 'bg-teal-50 text-teal-800 border-teal-200/80 dark:bg-teal-950/60 dark:text-teal-300 dark:border-teal-800/70',
+          iconBg: 'bg-teal-50 border-teal-200/70 dark:bg-teal-950/50 dark:border-teal-800/60'
+        },
+        {
+          badge: 'bg-violet-50 text-violet-800 border-violet-200/80 dark:bg-violet-950/60 dark:text-violet-300 dark:border-violet-800/70',
+          iconBg: 'bg-violet-50 border-violet-200/70 dark:bg-violet-950/50 dark:border-violet-800/60'
+        },
+        {
+          badge: 'bg-cyan-50 text-cyan-800 border-cyan-200/80 dark:bg-cyan-950/60 dark:text-cyan-300 dark:border-cyan-800/70',
+          iconBg: 'bg-cyan-50 border-cyan-200/70 dark:bg-cyan-950/50 dark:border-cyan-800/60'
+        }
+      ];
+
+      const LEVEL_STYLES = {
+        Grund: {
+          bars: 1,
+          badge: 'bg-slate-100 text-slate-700 border-slate-200/90 dark:bg-slate-800/90 dark:text-slate-300 dark:border-slate-700',
+          barColor: 'text-emerald-600 dark:text-emerald-400'
+        },
+        Medel: {
+          bars: 2,
+          badge: 'bg-slate-100 text-slate-700 border-slate-200/90 dark:bg-slate-800/90 dark:text-slate-300 dark:border-slate-700',
+          barColor: 'text-amber-600 dark:text-amber-400'
+        },
+        Avancerad: {
+          bars: 3,
+          badge: 'bg-slate-100 text-slate-700 border-slate-200/90 dark:bg-slate-800/90 dark:text-slate-300 dark:border-slate-700',
+          barColor: 'text-rose-600 dark:text-rose-400'
+        }
+      };
+
+      // Applikationstillstånd
+      const state = {
+        category: 'Alla',
+        level: 'Alla',
+        search: '',
+        activeLabIndex: null
+      };
+
+      // DOM-referenser
+      const els = {
+        searchInput: document.getElementById('search-input'),
+        clearSearchBtn: document.getElementById('clear-search-btn'),
+        levelFilter: document.getElementById('level-filter'),
+        categoryFilters: document.getElementById('category-filters'),
+        resultsCount: document.getElementById('results-count'),
+        labsGrid: document.getElementById('labs-grid'),
+        emptyState: document.getElementById('empty-state'),
+        resetFiltersBtn: document.getElementById('reset-filters-btn'),
+        themeToggleBtn: document.getElementById('theme-toggle-btn'),
+        themeToggleLabel: document.getElementById('theme-toggle-label'),
+        downloadPortalBtn: document.getElementById('download-portal-btn'),
+        labModal: document.getElementById('lab-modal'),
+        closeModalBtn: document.getElementById('close-modal-btn'),
+        modalLabIcon: document.getElementById('modal-lab-icon'),
+        modalLabTitle: document.getElementById('modal-lab-title'),
+        modalLabPath: document.getElementById('modal-lab-path'),
+        modalExternalLink: document.getElementById('modal-external-link'),
+        labSwitcher: document.getElementById('lab-switcher'),
+        reloadIframeBtn: document.getElementById('reload-iframe-btn'),
+        iframeLoading: document.getElementById('iframe-loading'),
+        labIframe: document.getElementById('lab-iframe'),
+        toast: document.getElementById('portal-toast')
+      };
+
+      // Hjälpfunktion: Säker HTML-escape
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // Hjälpfunktion: Hämta stil för kategori (med automatisk fallback)
+      function getCategoryStyle(category) {
+        if (CATEGORY_STYLES[category]) return CATEGORY_STYLES[category];
+        let hash = 0;
+        for (let i = 0; i < category.length; i++) {
+          hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
+        }
+        return FALLBACK_CATEGORY_STYLES[hash % FALLBACK_CATEGORY_STYLES.length];
+      }
+
+      // Hjälpfunktion: Hämta stil och signalstaplar för svårighetsnivå
+      function getLevelStyle(level) {
+        return LEVEL_STYLES[level] || {
+          bars: 2,
+          badge: 'bg-slate-100 text-slate-700 border-slate-200/90 dark:bg-slate-800/90 dark:text-slate-300 dark:border-slate-700',
+          barColor: 'text-sky-600 dark:text-sky-400'
+        };
+      }
+
+      function renderLevelBars(bars, colorClass) {
+        const inactive = 'text-slate-300 dark:text-slate-600';
+        return (
+          '<span class="inline-flex items-end gap-[2px] h-3" aria-hidden="true">' +
+            '<span class="w-[3px] h-1.5 rounded-[1px] bg-current ' + (bars >= 1 ? colorClass : inactive) + '"></span>' +
+            '<span class="w-[3px] h-2.5 rounded-[1px] bg-current ' + (bars >= 2 ? colorClass : inactive) + '"></span>' +
+            '<span class="w-[3px] h-3 rounded-[1px] bg-current ' + (bars >= 3 ? colorClass : inactive) + '"></span>' +
+          '</span>'
+        );
+      }
+
+      // Hämta unika kategorier i samma ordning som de dyker upp i LABS
+      function getUniqueCategories() {
+        const seen = new Set();
+        const categories = ['Alla'];
+        LABS.forEach(function (lab) {
+          if (lab.category && !seen.has(lab.category)) {
+            seen.add(lab.category);
+            categories.push(lab.category);
+          }
+        });
+        return categories;
+      }
+
+      // Hämta unika nivåer i pedagogisk ordning
+      function getUniqueLevels() {
+        const preferredOrder = ['Grund', 'Medel', 'Avancerad'];
+        const found = Array.from(new Set(LABS.map(function (l) { return l.level; }).filter(Boolean)));
+        found.sort(function (a, b) {
+          const ia = preferredOrder.indexOf(a);
+          const ib = preferredOrder.indexOf(b);
+          if (ia === -1 && ib === -1) return a.localeCompare(b, 'sv');
+          if (ia === -1) return 1;
+          if (ib === -1) return -1;
+          return ia - ib;
+        });
+        return found;
+      }
+
+      // Filtrera labbar enligt aktuellt tillstånd
+      function getFilteredLabs() {
+        const q = state.search.trim().toLowerCase();
+        return LABS.map(function (lab, index) {
+          return Object.assign({ _index: index }, lab);
+        }).filter(function (lab) {
+          const matchesCategory = state.category === 'Alla' || lab.category === state.category;
+          const matchesLevel = state.level === 'Alla' || lab.level === state.level;
+          if (!matchesCategory || !matchesLevel) return false;
+          if (!q) return true;
+          const haystack = [lab.title, lab.description, lab.category, lab.level, lab.path].join(' ').toLowerCase();
+          return haystack.includes(q);
+        });
+      }
+
+      // Rendera nivå-dropdown
+      function renderLevelOptions() {
+        const levels = getUniqueLevels();
+        els.levelFilter.innerHTML = '<option value="Alla">Alla nivåer</option>' +
+          levels.map(function (lvl) {
+            return '<option value="' + escapeHtml(lvl) + '">' + escapeHtml(lvl) + '</option>';
+          }).join('');
+        els.levelFilter.value = state.level;
+      }
+
+      // Rendera dynamiska kategoriknappar
+      function renderCategoryFilters() {
+        const categories = getUniqueCategories();
+        els.categoryFilters.innerHTML = categories.map(function (cat) {
+          const isActive = state.category === cat;
+          const count = cat === 'Alla'
+            ? LABS.length
+            : LABS.filter(function (l) { return l.category === cat; }).length;
+
+          const activeClasses = isActive
+            ? 'bg-sky-700 text-white border-sky-700 dark:bg-sky-600 dark:border-sky-600 shadow-sm'
+            : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200/90 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white';
+
+          const countClasses = isActive
+            ? 'text-sky-100'
+            : 'text-slate-400 dark:text-slate-500';
+
+          return (
+            '<button ' +
+              'type="button" ' +
+              'role="tab" ' +
+              'aria-selected="' + (isActive ? 'true' : 'false') + '" ' +
+              'data-category="' + escapeHtml(cat) + '" ' +
+              'class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium rounded-lg border transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 ' + activeClasses + '"' +
+            '>' +
+              '<span>' + escapeHtml(cat) + '</span>' +
+              '<span class="text-xs tabular-nums ' + countClasses + '">' + count + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      // Rendera labb-kort i grid
+      function renderLabs() {
+        const filtered = getFilteredLabs();
+        els.resultsCount.textContent = 'Visar ' + filtered.length + ' av ' + LABS.length + ' simulatorer';
+
+        if (filtered.length === 0) {
+          els.labsGrid.innerHTML = '';
+          els.emptyState.classList.remove('hidden');
+          return;
+        }
+
+        els.emptyState.classList.add('hidden');
+
+        els.labsGrid.innerHTML = filtered.map(function (lab) {
+          const catStyle = getCategoryStyle(lab.category);
+          const lvlStyle = getLevelStyle(lab.level);
+          const safePath = escapeHtml(lab.path);
+
+          return (
+            '<article class="lab-card group flex flex-col rounded-xl border border-slate-200/90 dark:border-slate-800 bg-white dark:bg-[#111827] hover:border-slate-300 dark:hover:border-slate-700 hover:shadow-md dark:hover:shadow-black/30 p-5 sm:p-6">' +
+              '<!-- Övre rad: Ikon + Kategori & Nivå -->' +
+              '<div class="flex items-start justify-between gap-3 mb-4">' +
+                '<div class="w-11 h-11 rounded-lg border flex items-center justify-center text-xl shrink-0 ' + catStyle.iconBg + '" aria-hidden="true">' +
+                  escapeHtml(lab.icon || '🔌') +
+                '</div>' +
+                '<div class="flex flex-wrap items-center justify-end gap-1.5">' +
+                  '<span class="inline-flex items-center px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap ' + catStyle.badge + '">' +
+                    escapeHtml(lab.category) +
+                  '</span>' +
+                  '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md border whitespace-nowrap ' + lvlStyle.badge + '">' +
+                    renderLevelBars(lvlStyle.bars, lvlStyle.barColor) +
+                    '<span>' + escapeHtml(lab.level) + '</span>' +
+                  '</span>' +
+                '</div>' +
+              '</div>' +
+
+              '<!-- Titel & Beskrivning -->' +
+              '<h2 class="font-display text-lg font-semibold text-slate-900 dark:text-white leading-snug group-hover:text-sky-700 dark:group-hover:text-sky-400 transition-colors">' +
+                escapeHtml(lab.title) +
+              '</h2>' +
+              '<p class="mt-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed flex-1">' +
+                escapeHtml(lab.description) +
+              '</p>' +
+
+              '<!-- Sökvägsreferens -->' +
+              '<div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-800/90 flex items-center justify-between text-xs text-slate-400 dark:text-slate-500">' +
+                '<span class="font-mono-code truncate" title="Relativ sökväg">' + safePath + '</span>' +
+              '</div>' +
+
+              '<!-- Knappar -->' +
+              '<div class="mt-3.5 flex flex-wrap sm:flex-nowrap items-center gap-2.5">' +
+                '<button ' +
+                  'type="button" ' +
+                  'data-open-lab="' + lab._index + '" ' +
+                  'class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-lg bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-slate-900"' +
+                '>' +
+                  '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<polygon points="6 3 20 12 6 21 6 3"></polygon>' +
+                  '</svg>' +
+                  '<span>Öppna i Portal (Snabbvy)</span>' +
+                '</button>' +
+                '<a ' +
+                  'href="' + safePath + '" ' +
+                  'target="_blank" ' +
+                  'rel="noopener noreferrer" ' +
+                  'class="inline-flex items-center justify-center gap-1 px-3 py-2.5 text-xs sm:text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-600"' +
+                  'title="Öppna ' + escapeHtml(lab.title) + ' i en ny flik"' +
+                '>' +
+                  '<span>Öppna i ny flik</span>' +
+                  '<span aria-hidden="true">&#8599;</span>' +
+                '</a>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      // Fyll dropdown i snabbvyns toppmeny
+      function renderLabSwitcher() {
+        els.labSwitcher.innerHTML = LABS.map(function (lab, idx) {
+          return '<option value="' + idx + '">' + escapeHtml((lab.icon ? lab.icon + ' ' : '') + lab.title) + ' (' + escapeHtml(lab.category) + ')</option>';
+        }).join('');
+      }
+
+      // =======================================================================
+      // LÄRAR-LÄGE: VÄNLIG FÖRHANDSGRANSKNING OM UNDERMAPPEN INTE FINNS ÄN
+      // =======================================================================
+      function buildTeacherPreviewHtml(lab) {
+        const isDark = document.documentElement.classList.contains('dark');
+        const cleanPath = lab.path.replace(/^\.\//, '');
+        const isHtmlFile = /\.html?$/i.test(cleanPath);
+        const expectedFile = isHtmlFile
+          ? cleanPath
+          : cleanPath.replace(/\/?$/, '') + '/index.html';
+        const folderName = isHtmlFile ? '' : cleanPath.replace(/\/?$/, '');
+
+        const bg = isDark ? '#0B1120' : '#F8FAFC';
+        const cardBg = isDark ? '#111827' : '#FFFFFF';
+        const border = isDark ? '#1E293B' : '#E2E8F0';
+        const textMain = isDark ? '#F1F5F9' : '#0F172A';
+        const textMuted = isDark ? '#94A3B8' : '#475569';
+        const codeBg = isDark ? '#0F172A' : '#F1F5F9';
+        const accent = isDark ? '#38BDF8' : '#0369A1';
+        const accentBg = isDark ? 'rgba(2, 132, 199, 0.14)' : '#F0F9FF';
+        const accentBorder = isDark ? 'rgba(56, 189, 248, 0.35)' : '#BAE6FD';
+
+        const treeText = isHtmlFile
+          ? 'ditt-github-repo/\n├── index.html          ← Denna labb-portal\n└── ' + expectedFile + '   ← Lägg simulatorfilen här!'
+          : 'ditt-github-repo/\n├── index.html          ← Denna labb-portal\n└── ' + folderName + '/\n    └── index.html      ← Lägg simulatorfilen här!';
+
+        return '<!DOCTYPE html>' +
+          '<html lang="sv"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">' +
+          '<style>' +
+            '*{box-sizing:border-box;margin:0;padding:0}' +
+            'body{font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif;background:' + bg + ';color:' + textMain + ';min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;line-height:1.6;}' +
+            '.wrap{max-width:680px;width:100%;background:' + cardBg + ';border:1px solid ' + border + ';border-radius:16px;padding:32px;}' +
+            '.kicker{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:8px;background:' + accentBg + ';border:1px solid ' + accentBorder + ';color:' + accent + ';font-size:12px;font-weight:600;margin-bottom:16px;}' +
+            'h1{font-size:22px;font-weight:700;letter-spacing:-0.01em;margin-bottom:8px;}' +
+            '.lead{font-size:14px;color:' + textMuted + ';margin-bottom:20px;}' +
+            '.path-box{background:' + codeBg + ';border:1px solid ' + border + ';border-radius:10px;padding:14px 16px;margin-bottom:20px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;}' +
+            '.path-label{font-family:system-ui,sans-serif;font-size:11px;font-weight:600;color:' + textMuted + ';margin-bottom:6px;display:block;}' +
+            '.path-val{color:' + accent + ';font-weight:600;word-break:break-all;}' +
+            'h2{font-size:14px;font-weight:700;margin-bottom:8px;}' +
+            'pre{background:' + codeBg + ';border:1px solid ' + border + ';border-radius:10px;padding:14px 16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;overflow-x:auto;color:' + textMain + ';margin-bottom:20px;line-height:1.65;}' +
+            'ol{padding-left:20px;font-size:13.5px;color:' + textMuted + ';display:grid;gap:6px;margin-bottom:22px;}' +
+            'ol strong{color:' + textMain + ';}' +
+            'code.inline{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:' + codeBg + ';padding:2px 6px;border-radius:5px;color:' + textMain + ';border:1px solid ' + border + ';}' +
+            '.tip{font-size:12.5px;color:' + textMuted + ';padding-top:16px;border-top:1px solid ' + border + ';}' +
+          '</style></head><body>' +
+          '<div class="wrap">' +
+            '<div class="kicker">Lärar-läge &middot; Förhandsgranskning utan undermapp</div>' +
+            '<h1>' + escapeHtml((lab.icon ? lab.icon + ' ' : '') + lab.title) + '</h1>' +
+            '<p class="lead">Simulatorn kunde inte hittas på den här platsen ännu. Det är helt normalt när du testar eller förhandsgranskar själva portalfilen (<code class="inline">index.html</code>) utan dina undermappar.</p>' +
+            '<div class="path-box">' +
+              '<span class="path-label">Portalen försökte ladda sökvägen:</span>' +
+              '<span class="path-val">' + escapeHtml(lab.path) + '</span>' +
+            '</div>' +
+            '<h2>Så här lägger du in labben i ditt GitHub-repo:</h2>' +
+            '<pre>' + escapeHtml(treeText) + '</pre>' +
+            '<ol>' +
+              '<li>Skapa ' + (isHtmlFile ? 'filen' : 'mappen och filen') + ' <code class="inline">' + escapeHtml(expectedFile) + '</code> i samma GitHub-repository som portalens <code class="inline">index.html</code>.</li>' +
+              '<li>Ladda upp simulatorns HTML-kod dit och gör en commit till din publicerade branch (t.ex. <strong>main</strong>).</li>' +
+              '<li>När GitHub Pages har uppdaterats (ca 30–60 sek) laddas simulatorn automatiskt här i snabbvyn!</li>' +
+            '</ol>' +
+            '<p class="tip"><strong>Tips:</strong> Vill du hellre använda en annan sökväg eller filnamn (t.ex. <code class="inline">./' + escapeHtml(folderName || 'min-labb') + '.html</code>)? Öppna <code class="inline">index.html</code> och ändra <code class="inline">path</code> i <code class="inline">const LABS = [...]</code>.</p>' +
+          '</div></body></html>';
+      }
+
+      // Öppna labb i snabbvy (iframe)
+      async function openLabInPortal(index) {
+        const lab = LABS[index];
+        if (!lab) return;
+
+        state.activeLabIndex = index;
+        els.modalLabIcon.textContent = lab.icon || '🔌';
+        els.modalLabTitle.textContent = lab.title;
+        els.modalLabPath.textContent = lab.path;
+        els.modalExternalLink.setAttribute('href', lab.path);
+        els.labSwitcher.value = String(index);
+
+        // Visa modal och lås bakgrundsscroll
+        els.labModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+
+        // Visa laddningsindikator och nollställ tidigare iframe
+        els.iframeLoading.classList.remove('hidden');
+        els.labIframe.removeAttribute('srcdoc');
+        els.labIframe.src = 'about:blank';
+
+        // Kontrollera om sökvägen finns (på HTTP/HTTPS) för att kunna visa Lärar-läget smidigt
+        if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+          try {
+            const response = await fetch(lab.path, { method: 'GET', cache: 'no-store' });
+            if (!response.ok) {
+              showTeacherPreview(lab);
+              return;
+            }
+            const text = await response.text();
+            // Om utvecklingsservern returnerade portalens egen index.html som SPA-fallback
+            if (text.indexOf('data-portal-root="natverkslabb-portal"') !== -1) {
+              showTeacherPreview(lab);
+              return;
+            }
+            // Filen existerar på riktigt! Ladda den direkt i iframen
+            loadRealLabIframe(lab.path);
+          } catch (err) {
+            showTeacherPreview(lab);
+          }
+        } else {
+          // Vid lokal file://-öppning: försök ladda direkt i iframen
+          loadRealLabIframe(lab.path);
+        }
+      }
+
+      function showTeacherPreview(lab) {
+        els.labIframe.removeAttribute('src');
+        els.labIframe.srcdoc = buildTeacherPreviewHtml(lab);
+        els.iframeLoading.classList.add('hidden');
+      }
+
+      function loadRealLabIframe(path) {
+        els.labIframe.onload = function () {
+          els.iframeLoading.classList.add('hidden');
+        };
+        els.labIframe.onerror = function () {
+          if (state.activeLabIndex !== null) {
+            showTeacherPreview(LABS[state.activeLabIndex]);
+          }
+        };
+        els.labIframe.src = path;
+      }
+
+      function closeLabModal() {
+        els.labModal.classList.add('hidden');
+        document.body.style.overflow = '';
+        els.labIframe.onload = null;
+        els.labIframe.onerror = null;
+        els.labIframe.removeAttribute('srcdoc');
+        els.labIframe.src = 'about:blank';
+        state.activeLabIndex = null;
+      }
+
+      // =======================================================================
+      // TEMA (LIGHT / DARK MODE)
+      // =======================================================================
+      function updateThemeButtonLabel() {
+        const isDark = document.documentElement.classList.contains('dark');
+        if (els.themeToggleLabel) {
+          els.themeToggleLabel.textContent = isDark ? 'Ljust läge' : 'Mörkt läge';
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('natverkslabb-theme', isDark ? 'dark' : 'light');
+        } catch (e) {
+          // Ignorera om localStorage är blockerat
+        }
+        updateThemeButtonLabel();
+
+        // Uppdatera eventuell öppen lärar-förhandsgranskning så temat följer med
+        if (state.activeLabIndex !== null && els.labIframe.hasAttribute('srcdoc')) {
+          showTeacherPreview(LABS[state.activeLabIndex]);
+        }
+      }
+
+      // =======================================================================
+      // SJÄLV-NEDLADDNING FÖR LÄRARE (UTAN NEDLADDNINGSKNAPPEN!)
+      // =======================================================================
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.remove('hidden');
+        window.clearTimeout(showToast._timer);
+        showToast._timer = window.setTimeout(function () {
+          els.toast.classList.add('hidden');
+        }, 4200);
+      }
+
+      function downloadCleanIndexHtml() {
+        // 1. Klona hela dokumentet
+        const clone = document.documentElement.cloneNode(true);
+
+        // 2. Radera nedladdningsknappen så den INTE följer med till GitHub Pages
+        const btnInClone = clone.querySelector('#download-portal-btn');
+        if (btnInClone) {
+          btnInClone.remove();
+        }
+
+        // 3. Rensa eventuella utvecklingsscript (t.ex. Vite) och runtime-genererade Tailwind <style>-taggar
+        clone.querySelectorAll('script').forEach(function (script) {
+          const src = script.getAttribute('src') || '';
+          if (src.indexOf('@vite') !== -1 || src.indexOf('/src/') !== -1) {
+            script.remove();
+          }
+        });
+        clone.querySelectorAll('head style').forEach(function (styleEl) {
+          if (styleEl.id !== 'portal-custom-styles') {
+            styleEl.remove();
+          }
+        });
+
+        // 4. Återställ dynamiska ytor så filen är ren och bygger upp sig själv på GitHub Pages
+        clone.classList.remove('dark');
+        const bodyClone = clone.querySelector('body');
+        if (bodyClone) bodyClone.style.overflow = '';
+
+        const gridClone = clone.querySelector('#labs-grid');
+        if (gridClone) gridClone.innerHTML = '\n        <!-- Genereras automatiskt från LABS-arrayen -->\n      ';
+
+        const catClone = clone.querySelector('#category-filters');
+        if (catClone) catClone.innerHTML = '\n            <!-- Genereras automatiskt av JavaScript -->\n          ';
+
+        const levelClone = clone.querySelector('#level-filter');
+        if (levelClone) levelClone.innerHTML = '\n              <option value="Alla">Alla nivåer</option>\n            ';
+
+        const countClone = clone.querySelector('#results-count');
+        if (countClone) countClone.textContent = '';
+
+        const searchClone = clone.querySelector('#search-input');
+        if (searchClone) searchClone.setAttribute('value', '');
+
+        const clearClone = clone.querySelector('#clear-search-btn');
+        if (clearClone) clearClone.classList.add('hidden');
+
+        const emptyClone = clone.querySelector('#empty-state');
+        if (emptyClone) emptyClone.classList.add('hidden');
+
+        const modalClone = clone.querySelector('#lab-modal');
+        if (modalClone) modalClone.classList.add('hidden');
+
+        const iframeClone = clone.querySelector('#lab-iframe');
+        if (iframeClone) {
+          iframeClone.removeAttribute('src');
+          iframeClone.removeAttribute('srcdoc');
+        }
+
+        const switcherClone = clone.querySelector('#lab-switcher');
+        if (switcherClone) switcherClone.innerHTML = '';
+
+        const toastClone = clone.querySelector('#portal-toast');
+        if (toastClone) {
+          toastClone.classList.add('hidden');
+          toastClone.textContent = '';
+        }
+
+        // 5. Skapa komplett HTML-fil och starta nedladdning
+        const fullHtml = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'index.html';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        window.setTimeout(function () {
+          URL.revokeObjectURL(url);
+        }, 1000);
+
+        showToast('index.html laddades ned (utan lärarknappen) – redo för GitHub Pages!');
+      }
+
+      // =======================================================================
+      // HÄNDELSEHANTERARE (EVENTS)
+      // =======================================================================
+      els.searchInput.addEventListener('input', function (e) {
+        state.search = e.target.value;
+        els.clearSearchBtn.classList.toggle('hidden', state.search.length === 0);
+        renderLabs();
+      });
+
+      els.clearSearchBtn.addEventListener('click', function () {
+        state.search = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        renderLabs();
+        els.searchInput.focus();
+      });
+
+      els.levelFilter.addEventListener('change', function (e) {
+        state.level = e.target.value;
+        renderLabs();
+      });
+
+      els.categoryFilters.addEventListener('click', function (e) {
+        const btn = e.target.closest('button[data-category]');
+        if (!btn) return;
+        state.category = btn.getAttribute('data-category');
+        renderCategoryFilters();
+        renderLabs();
+      });
+
+      els.resetFiltersBtn.addEventListener('click', function () {
+        state.category = 'Alla';
+        state.level = 'Alla';
+        state.search = '';
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        els.levelFilter.value = 'Alla';
+        renderCategoryFilters();
+        renderLabs();
+      });
+
+      els.labsGrid.addEventListener('click', function (e) {
+        const openBtn = e.target.closest('button[data-open-lab]');
+        if (!openBtn) return;
+        const index = Number(openBtn.getAttribute('data-open-lab'));
+        if (!Number.isNaN(index)) {
+          openLabInPortal(index);
+        }
+      });
+
+      els.closeModalBtn.addEventListener('click', closeLabModal);
+
+      els.labSwitcher.addEventListener('change', function (e) {
+        const nextIndex = Number(e.target.value);
+        if (!Number.isNaN(nextIndex)) {
+          openLabInPortal(nextIndex);
+        }
+      });
+
+      els.reloadIframeBtn.addEventListener('click', function () {
+        if (state.activeLabIndex !== null) {
+          openLabInPortal(state.activeLabIndex);
+        }
+      });
+
+      els.themeToggleBtn.addEventListener('click', toggleTheme);
+
+      if (els.downloadPortalBtn) {
+        els.downloadPortalBtn.addEventListener('click', downloadCleanIndexHtml);
+      }
+
+      // Tangentbordsgenvägar (/ för sökning, Esc för att stänga snabbvy)
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !els.labModal.classList.contains('hidden')) {
+          closeLabModal();
+          return;
+        }
+        if (
+          e.key === '/' &&
+          els.labModal.classList.contains('hidden') &&
+          document.activeElement !== els.searchInput &&
+          !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)
+        ) {
+          e.preventDefault();
+          els.searchInput.focus();
+        }
+      });
+
+      // =======================================================================
+      // INITIERING VID SIDLADDNING
+      // =======================================================================
+      updateThemeButtonLabel();
+      renderLevelOptions();
+      renderCategoryFilters();
+      renderLabSwitcher();
+      renderLabs();
+    })();
+  </script>
+
+
+</body></html>
