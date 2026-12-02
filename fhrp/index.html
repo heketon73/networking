@@ -1,0 +1,2329 @@
+<!DOCTYPE html>
+<html lang="sv"><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FHRP-Simulator: HSRP &amp; VRRP</title>
+  <meta name="description" content="Interaktiv nätverkssimulator för CCNA/CCNP som lär ut HSRP, VRRP, virtuell IP/MAC, Preempt och Interface Tracking.">
+  <meta property="og:title" content="FHRP-Simulator: HSRP &amp; VRRP">
+  <meta property="og:description" content="Interaktiv nätverkssimulator för CCNA/CCNP som lär ut HSRP, VRRP, virtuell IP/MAC, Preempt och Interface Tracking.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style id="fhrp-base-styles">
+    :root {
+      --canvas: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #eef2f6;
+      --border: #d8e0ea;
+      --ink: #0f172a;
+      --ink-muted: #475569;
+      --svg-bg: #f8fafc;
+      --svg-grid: #e2e8f0;
+      --node-fill: #ffffff;
+      --node-stroke: #94a3b8;
+      --node-down-fill: #fef2f2;
+      --node-down-stroke: #dc2626;
+      --link-wan: #0284c7;
+      --link-lan: #475569;
+      --link-down: #dc2626;
+      --active-accent: #059669;
+      --standby-accent: #d97706;
+      --ghost-fill: rgba(14, 165, 233, 0.14);
+      --ghost-stroke: #0284c7;
+      --ghost-text: #0369a1;
+      --cli-bg: #0f172a;
+      --cli-text: #e2e8f0;
+      --cli-muted: #94a3b8;
+      --cli-accent: #38bdf8;
+      --cli-green: #4ade80;
+      --cli-amber: #fbbf24;
+    }
+
+    html.dark {
+      --canvas: #0b1120;
+      --surface: #111a2e;
+      --surface-subtle: #18233a;
+      --border: #25344f;
+      --ink: #f1f5f9;
+      --ink-muted: #94a3b8;
+      --svg-bg: #0e1729;
+      --svg-grid: #1e293b;
+      --node-fill: #162238;
+      --node-stroke: #475569;
+      --node-down-fill: #2c1319;
+      --node-down-stroke: #f87171;
+      --link-wan: #38bdf8;
+      --link-lan: #94a3b8;
+      --link-down: #f87171;
+      --active-accent: #34d399;
+      --standby-accent: #fbbf24;
+      --ghost-fill: rgba(56, 189, 248, 0.18);
+      --ghost-stroke: #38bdf8;
+      --ghost-text: #7dd3fc;
+      --cli-bg: #070c17;
+      --cli-text: #e2e8f0;
+      --cli-muted: #64748b;
+      --cli-accent: #38bdf8;
+      --cli-green: #4ade80;
+      --cli-amber: #fbbf24;
+    }
+
+    body {
+      background-color: var(--canvas);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .surface-card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .surface-subtle {
+      background-color: var(--surface-subtle);
+    }
+
+    .hairline-b {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hairline-t {
+      border-top: 1px solid var(--border);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    #ghost-router-group {
+      transition: transform 900ms cubic-bezier(0.22, 1, 0.36, 1), opacity 300ms ease;
+      will-change: transform;
+    }
+
+    .svg-clickable {
+      cursor: pointer;
+    }
+
+    .svg-clickable:hover .hover-ring {
+      opacity: 1;
+    }
+
+    .hover-ring {
+      opacity: 0;
+      transition: opacity 150ms ease;
+    }
+
+    @keyframes flashRow {
+      0% { background-color: rgba(14, 165, 233, 0.28); }
+      100% { background-color: transparent; }
+    }
+
+    .row-flash {
+      animation: flashRow 1.3s ease-out;
+    }
+
+    @keyframes ghostPulse {
+      0%, 100% { opacity: 0.96; }
+      50% { opacity: 0.78; }
+    }
+
+    .ghost-pulse {
+      animation: ghostPulse 2.8s ease-in-out infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      #ghost-router-group { transition: none; }
+      .ghost-pulse { animation: none; }
+    }
+
+    /* Custom range slider for consistent Light/Dark styling */
+    input[type="range"] {
+      accent-color: #0284c7;
+    }
+    html.dark input[type="range"] {
+      accent-color: #38bdf8;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script></head>
+<body class="min-h-screen antialiased selection:bg-sky-500/20">
+
+  <!-- Header: Clean 3-zone top bar -->
+  <header class="surface-card hairline-b sticky top-0 z-30">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true" class="shrink-0">
+          <rect x="2" y="2" width="24" height="24" rx="6" stroke="currentColor" stroke-width="2" class="text-sky-600 dark:text-sky-400"></rect>
+          <path d="M8 14h12M14 8v12" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="text-sky-600 dark:text-sky-400"></path>
+          <circle cx="8" cy="14" r="2.2" fill="currentColor" class="text-emerald-600 dark:text-emerald-400"></circle>
+          <circle cx="20" cy="14" r="2.2" fill="currentColor" class="text-amber-500"></circle>
+        </svg>
+        <h1 class="text-lg font-bold tracking-tight whitespace-nowrap truncate">FHRP-Simulator</h1>
+      </div>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#topologi-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">Topologi</a>
+        <a href="#tabeller-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">ARP &amp; CAM</a>
+        <a href="#larare-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">FHRP-Läraren</a>
+        <a href="#cli-sektion" class="hover:text-sky-600 dark:hover:text-sky-400 transition-colors whitespace-nowrap shrink-0">Cisco CLI</a>
+      </nav>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="theme-toggle-btn" type="button" class="px-3.5 py-2 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 flex items-center gap-2">
+          <span id="theme-icon" aria-hidden="true">☾</span>
+          <span id="theme-label">Mörkt läge</span>
+        </button>
+        
+      </div>
+    </div>
+  </header>
+
+  <!-- Workspace Toolbar -->
+  <div class="surface-card hairline-b">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-4">
+      <!-- Protocol Selector & Unboxed Protocol Metadata -->
+      <div class="flex flex-wrap items-center gap-4">
+        <div class="inline-flex p-1 rounded-lg surface-subtle border border-slate-200 dark:border-slate-700" role="group" aria-label="Välj FHRP-protokoll">
+          <button id="proto-hsrp-btn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100">
+            HSRP (Cisco)
+          </button>
+          <button id="proto-vrrp-btn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm">
+            VRRP (Standard)
+          </button>
+        </div>
+
+        <div id="proto-meta-bar" class="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300 font-mono tabular-nums">
+          <span id="meta-group">Grupp 1</span>
+          <span aria-hidden="true" class="text-slate-400">·</span>
+          <span id="meta-roles">Roller: Master / Backup</span>
+          <span aria-hidden="true" class="text-slate-400">·</span>
+          <span id="meta-mcast">Multicast: 224.0.0.18</span>
+          <span aria-hidden="true" class="text-slate-400">·</span>
+          <span id="meta-vmac" class="font-semibold text-sky-700 dark:text-sky-300">vMAC: 0000.5e00.0101</span>
+        </div>
+      </div>
+
+      <!-- Playback & Animation Speed Controls -->
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="play-pause-btn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0">Pausa realtid</button>
+        <button id="step-forward-btn" type="button" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/50 text-sky-800 dark:text-sky-200 hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors whitespace-nowrap shrink-0">
+          Stega framåt →
+        </button>
+
+        <div class="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-slate-700">
+          <label for="speed-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">Hastighet:</label>
+          <input id="speed-slider" type="range" min="0.3" max="2.0" step="0.1" value="0.6" class="w-24 cursor-pointer">
+          <span id="speed-label" class="text-xs font-mono tabular-nums text-slate-700 dark:text-slate-200 w-24 whitespace-nowrap">1.0× Normal</span>
+        </div>
+
+        <button id="reset-lab-btn" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0">
+          Återställ labb
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main 2-Zone Sandbox -->
+  <main class="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT STAGE (8 cols): Alert Banner + SVG Topology + Live ARP/CAM Tables + Teacher Log + CLI -->
+    <div class="xl:col-span-8 flex flex-col gap-6">
+
+      <!-- Pedagogical Alert Banner (shown on Preempt OFF, Black Hole, Insufficient Decrement, Tie-breaker) -->
+      <div id="pedagogical-banner" class="hidden rounded-xl p-4 border text-sm leading-relaxed transition-all" role="status" aria-live="polite">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div id="banner-title" class="font-bold"></div>
+            <p id="banner-body" class="text-sm"></p>
+          </div>
+          <button id="banner-close-btn" type="button" class="text-xs font-semibold opacity-70 hover:opacity-100 whitespace-nowrap shrink-0 px-2 py-1">Stäng</button>
+        </div>
+      </div>
+
+      <!-- SVG Topology Card -->
+      <section id="topologi-sektion" class="surface-card rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 hairline-b flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold tracking-tight">Nätverkstopologi (Klicka på routrar eller kablar för att simulera avbrott)</h2>
+          </div>
+          <div class="flex items-center gap-4 text-xs text-slate-600 dark:text-slate-300 font-mono">
+            <span id="sim-status-text" class="font-semibold text-emerald-700 dark:text-emerald-400">Realtidsläge: Aktivt</span>
+            <span aria-hidden="true" class="text-slate-400">·</span>
+            <span id="active-owner-text">VIP 192.168.1.1 → R1 (Master)</span>
+          </div>
+        </div>
+
+        <div class="p-3 sm:p-4" style="background-color: var(--svg-bg);">
+          <svg id="topology-svg" viewBox="0 0 920 535" class="w-full h-auto block select-none" role="img" aria-label="Interaktiv FHRP-nätverkstopologi med Internet, R1, R2, Virtuell Router, SW1, PC1 och PC2">
+            <!-- Subtle technical dot grid -->
+            <defs>
+              <pattern id="bg-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="2" cy="2" r="1" fill="var(--svg-grid)"></circle>
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="920" height="535" fill="url(#bg-grid)"></rect>
+
+            <!-- Tier divider subtle labels on left margin -->
+            <g class="font-sans" fill="var(--ink-muted)" font-size="10.5" font-weight="600">
+              <text x="16" y="48">NIVÅ 1 · WAN</text>
+              <text x="16" y="138">VIRTUELL VIP</text>
+              <text x="16" y="238">NIVÅ 3 · GATEWAYS</text>
+              <text x="16" y="392">NIVÅ 4 · LAN</text>
+            </g>
+
+            <!-- PHYSICAL CABLES (Explicit high-contrast SVG lines — never invisible!) -->
+            <g id="cables-layer">
+              <!-- WAN 1: Internet (392, 66) to R1 Gi0/1 (155, 192) -->
+              <g id="cable-wan1-group" class="svg-clickable" data-action="toggle-wan1">
+                <line x1="392" y1="66" x2="155" y2="192" stroke="transparent" stroke-width="22"></line>
+                <line id="line-wan1" x1="392" y1="66" x2="155" y2="192" stroke="var(--link-wan)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=""></line>
+                <rect x="234" y="78" width="96" height="22" rx="5" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"></rect>
+                <text id="label-wan1" x="282" y="93" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)" class="font-mono">WAN 1 · UP</text>
+                <!-- Cut X mark hidden when UP -->
+                <g id="wan1-cut-mark" class="hidden" transform="translate(342, 92)">
+                  <circle cx="0" cy="0" r="11" fill="#dc2626"></circle>
+                  <line x1="-4.5" y1="-4.5" x2="4.5" y2="4.5" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"></line>
+                  <line x1="4.5" y1="-4.5" x2="-4.5" y2="4.5" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"></line>
+                </g>
+              </g>
+
+              <!-- WAN 2: Internet (528, 66) to R2 Gi0/1 (765, 192) -->
+              <g id="cable-wan2-group" class="svg-clickable" data-action="toggle-wan2">
+                <line x1="528" y1="66" x2="765" y2="192" stroke="transparent" stroke-width="22"></line>
+                <line id="line-wan2" x1="528" y1="66" x2="765" y2="192" stroke="var(--link-wan)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=""></line>
+                <rect x="590" y="78" width="96" height="22" rx="5" fill="var(--surface)" stroke="var(--border)" stroke-width="1.2"></rect>
+                <text id="label-wan2" x="638" y="93" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)" class="font-mono">WAN 2 · UP</text>
+                <g id="wan2-cut-mark" class="hidden" transform="translate(578, 92)">
+                  <circle cx="0" cy="0" r="11" fill="#dc2626"></circle>
+                  <line x1="-4.5" y1="-4.5" x2="4.5" y2="4.5" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"></line>
+                  <line x1="4.5" y1="-4.5" x2="-4.5" y2="4.5" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"></line>
+                </g>
+              </g>
+
+              <!-- LAN 1: R1 Gi0/0 (215, 292) to SW1 Gi0/1 (410, 366) -->
+              <g id="cable-lan1-group" class="svg-clickable" data-action="toggle-lan1">
+                <line x1="215" y1="292" x2="410" y2="366" stroke="transparent" stroke-width="22"></line>
+                <line id="line-lan1" x1="215" y1="292" x2="410" y2="366" stroke="var(--link-lan)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=""></line>
+                <rect x="260" y="317" width="102" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1.1"></rect>
+                <text id="label-lan1" x="311" y="331" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)" class="font-mono">Gi0/0 ↔ Gi0/1</text>
+                <g id="lan1-cut-mark" class="hidden" transform="translate(312, 329)">
+                  <circle cx="0" cy="0" r="12" fill="#dc2626"></circle>
+                  <line x1="-5" y1="-5" x2="5" y2="5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"></line>
+                  <line x1="5" y1="-5" x2="-5" y2="5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"></line>
+                </g>
+              </g>
+
+              <!-- LAN 2: R2 Gi0/0 (705, 292) to SW1 Gi0/2 (510, 366) -->
+              <g id="cable-lan2-group" class="svg-clickable" data-action="toggle-lan2">
+                <line x1="705" y1="292" x2="510" y2="366" stroke="transparent" stroke-width="22"></line>
+                <line id="line-lan2" x1="705" y1="292" x2="510" y2="366" stroke="var(--link-lan)" stroke-width="3.5" stroke-linecap="round" stroke-dasharray=""></line>
+                <rect x="558" y="317" width="102" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1.1"></rect>
+                <text id="label-lan2" x="609" y="331" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ink)" class="font-mono">Gi0/0 ↔ Gi0/2</text>
+                <g id="lan2-cut-mark" class="hidden" transform="translate(608, 329)">
+                  <circle cx="0" cy="0" r="12" fill="#dc2626"></circle>
+                  <line x1="-5" y1="-5" x2="5" y2="5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"></line>
+                  <line x1="5" y1="-5" x2="-5" y2="5" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"></line>
+                </g>
+              </g>
+
+              <!-- SW1 Fa0/1 (415, 412) to PC1 (245, 456) -->
+              <line x1="415" y1="412" x2="245" y2="456" stroke="var(--link-lan)" stroke-width="3" stroke-linecap="round"></line>
+              <text x="345" y="445" font-size="10" font-weight="600" fill="var(--ink-muted)" class="font-mono">Fa0/1</text>
+
+              <!-- SW1 Fa0/2 (505, 412) to PC2 (675, 456) -->
+              <line x1="505" y1="412" x2="675" y2="456" stroke="var(--link-lan)" stroke-width="3" stroke-linecap="round"></line>
+              <text x="546" y="445" font-size="10" font-weight="600" fill="var(--ink-muted)" class="font-mono">Fa0/2</text>
+            </g>
+
+            <!-- LEVEL 1: INTERNET / CLOUD (8.8.8.8) -->
+            <g id="node-internet" transform="translate(360, 14)">
+              <rect x="0" y="0" width="200" height="58" rx="14" fill="var(--node-fill)" stroke="var(--link-wan)" stroke-width="2.2"></rect>
+              <path d="M28 38h24a7 7 0 0 0 1-13.9A9.5 9.5 0 0 0 34.5 22a8 8 0 0 0-7.7 6A6 6 0 0 0 28 38z" fill="none" stroke="var(--link-wan)" stroke-width="2" stroke-linejoin="round"></path>
+              <text x="66" y="26" font-size="13.5" font-weight="700" fill="var(--ink)">Internet / Molnet</text>
+              <text x="66" y="44" font-size="11.5" font-weight="600" fill="var(--link-wan)" class="font-mono">Server: 8.8.8.8</text>
+            </g>
+
+            <!-- CENTER PROTOCOL INFO (Clean unboxed info between R1 and R2) -->
+            <g transform="translate(460, 228)" text-anchor="middle">
+              <text id="svg-proto-title" x="0" y="0" font-size="12" font-weight="700" fill="var(--ink)">VRRP Grupp 1</text>
+              <text id="svg-proto-mcast" x="0" y="17" font-size="10.5" fill="var(--ink-muted)" class="font-mono">Multicast 224.0.0.18</text>
+              <line x1="-68" y1="26" x2="68" y2="26" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="4 4"></line>
+              <text id="svg-proto-timers" x="0" y="41" font-size="10" fill="var(--ink-muted)" class="font-mono">Adv 1s · Master Down 3.6s</text>
+            </g>
+
+            <!-- LEVEL 3 LEFT: ROUTER R1 -->
+            <g id="node-r1" class="svg-clickable" data-action="toggle-r1" transform="translate(105, 192)">
+              <rect class="hover-ring" x="-4" y="-4" width="228" height="108" rx="14" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 3"></rect>
+              <rect id="r1-box" x="0" y="0" width="220" height="100" rx="11" fill="var(--node-fill)" stroke="var(--active-accent)" stroke-width="2.6"></rect>
+              <!-- Port tags -->
+              <rect x="36" y="-10" width="38" height="16" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1"></rect>
+              <text x="55" y="1.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink-muted)" class="font-mono">Gi0/1</text>
+              <rect x="91" y="92" width="38" height="16" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1"></rect>
+              <text x="110" y="103.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink-muted)" class="font-mono">Gi0/0</text>
+
+              <!-- Header row inside R1 -->
+              <text x="14" y="24" font-size="14" font-weight="700" fill="var(--ink)">Router R1</text>
+              <text id="r1-role-label" x="206" y="24" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--active-accent)" class="font-mono">MASTER</text>
+
+              <line x1="12" y1="33" x2="208" y2="33" stroke="var(--border)" stroke-width="1"></line>
+
+              <text x="14" y="49" font-size="11" fill="var(--ink-muted)" class="font-mono">IP:  192.168.1.2</text>
+              <text x="14" y="64" font-size="11" fill="var(--ink-muted)" class="font-mono">MAC: AAAA.1111.1111</text>
+              <text id="r1-prio-svg" x="14" y="83" font-size="11" font-weight="600" fill="var(--ink)" class="font-mono">Prio: 110 · Preempt: PÅ</text>
+
+              <!-- Hold timer bar on R1 (visible when R1 is counting down) -->
+              <g id="r1-hold-hud" class="hidden" transform="translate(10, -34)">
+                <rect x="0" y="0" width="200" height="24" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"></rect>
+                <rect id="r1-hold-bar" x="2" y="2" width="196" height="20" rx="4" fill="#f59e0b" opacity="0.28"></rect>
+                <text id="r1-hold-text" x="100" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e" class="font-mono">Hold time: 10.0s</text>
+              </g>
+            </g>
+
+            <!-- LEVEL 3 RIGHT: ROUTER R2 -->
+            <g id="node-r2" class="svg-clickable" data-action="toggle-r2" transform="translate(595, 192)">
+              <rect class="hover-ring" x="-4" y="-4" width="228" height="108" rx="14" fill="none" stroke="#0284c7" stroke-width="2" stroke-dasharray="5 3"></rect>
+              <rect id="r2-box" x="0" y="0" width="220" height="100" rx="11" fill="var(--node-fill)" stroke="var(--standby-accent)" stroke-width="2.2"></rect>
+              <!-- Port tags -->
+              <rect x="146" y="-10" width="38" height="16" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1"></rect>
+              <text x="165" y="1.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink-muted)" class="font-mono">Gi0/1</text>
+              <rect x="91" y="92" width="38" height="16" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1"></rect>
+              <text x="110" y="103.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="var(--ink-muted)" class="font-mono">Gi0/0</text>
+
+              <!-- Header row inside R2 -->
+              <text x="14" y="24" font-size="14" font-weight="700" fill="var(--ink)">Router R2</text>
+              <text id="r2-role-label" x="206" y="24" text-anchor="end" font-size="11.5" font-weight="700" fill="var(--standby-accent)" class="font-mono">BACKUP</text>
+
+              <line x1="12" y1="33" x2="208" y2="33" stroke="var(--border)" stroke-width="1"></line>
+
+              <text x="14" y="49" font-size="11" fill="var(--ink-muted)" class="font-mono">IP:  192.168.1.3</text>
+              <text x="14" y="64" font-size="11" fill="var(--ink-muted)" class="font-mono">MAC: BBBB.2222.2222</text>
+              <text id="r2-prio-svg" x="14" y="83" font-size="11" font-weight="600" fill="var(--ink)" class="font-mono">Prio: 100 · Preempt: PÅ</text>
+
+              <!-- Hold timer bar on R2 (visible when R2 counts down after R1 failure) -->
+              <g id="r2-hold-hud" class="hidden" transform="translate(10, -34)">
+                <rect x="0" y="0" width="200" height="24" rx="6" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"></rect>
+                <rect id="r2-hold-bar" x="2" y="2" width="1.0" height="20" rx="4" fill="#f59e0b" opacity="0.28"></rect>
+                <text id="r2-hold-text" x="100" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e" class="font-mono">Master Down: 0.0s</text>
+              </g>
+            </g>
+
+            <!-- GHOST ROUTER ("Spök-routern" / VIP) — Glides smoothly between R1 and R2 -->
+            <g id="ghost-router-group" style="transform: translate(226px, 114px); opacity: 1;" transform="translate(226, 114)">
+              <!-- Dashed docking beam connecting Ghost Router to Active Router -->
+              <line id="ghost-dock-beam" x1="36" y1="62" x2="36" y2="78" stroke="var(--ghost-stroke)" stroke-width="2.5" stroke-dasharray="4 3" style="opacity: 1;"></line>
+              <g class="ghost-pulse">
+                <rect x="-56" y="0" width="184" height="62" rx="10" fill="var(--ghost-fill)" stroke="var(--ghost-stroke)" stroke-width="2.2" stroke-dasharray="6 3"></rect>
+                <text id="ghost-title" x="36" y="18" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ghost-text)">SPÖK-ROUTER (MASTER PÅ R1)</text>
+                <text x="36" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--ink)" class="font-mono">VIP: 192.168.1.1</text>
+                <text id="ghost-vmac" x="36" y="52" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--ghost-text)" class="font-mono">vMAC: 0000.5e00.0101</text>
+              </g>
+            </g>
+
+            <!-- LEVEL 4: SWITCH SW1 -->
+            <g id="node-sw1" transform="translate(365, 360)">
+              <rect x="0" y="0" width="190" height="54" rx="9" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2.2"></rect>
+              <!-- Switch opposing arrows glyph -->
+              <g stroke="var(--link-wan)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <line x1="16" y1="21" x2="34" y2="21"></line><polyline points="30 17 34 21 30 25"></polyline>
+                <line x1="34" y1="33" x2="16" y2="33"></line><polyline points="20 29 16 33 20 37"></polyline>
+              </g>
+              <text x="48" y="24" font-size="13.5" font-weight="700" fill="var(--ink)">Switch SW1</text>
+              <text id="sw1-cam-mini" x="48" y="41" font-size="10.5" font-weight="600" fill="var(--link-wan)" class="font-mono">vMAC → Gi0/1 (R1)</text>
+            </g>
+
+            <!-- LEVEL 4: PC1 -->
+            <g id="node-pc1" transform="translate(145, 456)">
+              <rect x="0" y="0" width="200" height="62" rx="9" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></rect>
+              <rect x="14" y="16" width="26" height="20" rx="2.5" fill="none" stroke="var(--ink-muted)" stroke-width="1.8"></rect>
+              <line x1="21" y1="42" x2="33" y2="42" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"></line>
+              <line x1="27" y1="36" x2="27" y2="42" stroke="var(--ink-muted)" stroke-width="1.8"></line>
+              <text x="52" y="22" font-size="13" font-weight="700" fill="var(--ink)">PC1</text>
+              <text x="86" y="22" font-size="11" font-weight="600" fill="var(--link-wan)" class="font-mono">192.168.1.10</text>
+              <text x="52" y="39" font-size="10.5" fill="var(--ink-muted)" class="font-mono">GW: 192.168.1.1</text>
+              <text id="pc1-arp-mini" x="52" y="53" font-size="9.5" fill="var(--active-accent)" class="font-mono">ARP: 0000.5e00.0101</text>
+            </g>
+
+            <!-- LEVEL 4: PC2 -->
+            <g id="node-pc2" transform="translate(575, 456)">
+              <rect x="0" y="0" width="200" height="62" rx="9" fill="var(--node-fill)" stroke="var(--node-stroke)" stroke-width="2"></rect>
+              <rect x="14" y="16" width="26" height="20" rx="2.5" fill="none" stroke="var(--ink-muted)" stroke-width="1.8"></rect>
+              <line x1="21" y1="42" x2="33" y2="42" stroke="var(--ink-muted)" stroke-width="2" stroke-linecap="round"></line>
+              <line x1="27" y1="36" x2="27" y2="42" stroke="var(--ink-muted)" stroke-width="1.8"></line>
+              <text x="52" y="22" font-size="13" font-weight="700" fill="var(--ink)">PC2</text>
+              <text x="86" y="22" font-size="11" font-weight="600" fill="var(--link-wan)" class="font-mono">192.168.1.11</text>
+              <text x="52" y="39" font-size="10.5" fill="var(--ink-muted)" class="font-mono">GW: 192.168.1.1</text>
+              <text x="52" y="53" font-size="9.5" fill="var(--ink-muted)" class="font-mono">MAC: CCCC.0002.0011</text>
+            </g>
+
+            <!-- ANIMATED PACKET & CALLOUT LAYER -->
+            <g id="packet-layer"></g>
+            <g id="callout-layer"></g>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Live Tables directly beneath topology -->
+      <section id="tabeller-sektion" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- PC1 ARP Table -->
+        <div class="surface-card rounded-xl overflow-hidden">
+          <div class="px-4 py-3 hairline-b flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">PC1:s ARP-tabell</h3>
+            <span id="arp-status-note" class="text-xs text-emerald-700 dark:text-emerald-400 font-medium">Oförändrad vid failover</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left font-mono tabular-nums">
+              <thead class="surface-subtle text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th class="px-4 py-2 font-semibold">IP-adress</th>
+                  <th class="px-4 py-2 font-semibold">MAC-adress</th>
+                  <th class="px-4 py-2 font-semibold">Typ</th>
+                </tr>
+              </thead>
+              <tbody id="pc1-arp-tbody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr id="arp-row-gw" class="row-flash">
+                  <td class="px-4 py-2.5 font-semibold">192.168.1.1</td>
+                  <td id="arp-gw-mac" class="px-4 py-2.5 text-sky-700 dark:text-sky-300 font-semibold">0000.5e00.0101</td>
+                  <td id="arp-gw-type" class="px-4 py-2.5 text-slate-600 dark:text-slate-300">Dynamisk (vMAC)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- SW1 CAM Table -->
+        <div class="surface-card rounded-xl overflow-hidden">
+          <div class="px-4 py-3 hairline-b flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">SW1:s MAC-adresstabell (CAM)</h3>
+            <span id="cam-status-note" class="text-xs text-sky-700 dark:text-sky-300 font-medium">Uppdateras av GARP/Hello</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left font-mono tabular-nums">
+              <thead class="surface-subtle text-slate-600 dark:text-slate-300">
+                <tr>
+                  <th class="px-4 py-2 font-semibold">MAC-adress</th>
+                  <th class="px-4 py-2 font-semibold">Port</th>
+                  <th class="px-4 py-2 font-semibold">Enhet</th>
+                </tr>
+              </thead>
+              <tbody id="sw1-cam-tbody" class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr id="cam-row-vmac" class="bg-sky-50/70 dark:bg-sky-950/30 row-flash">
+                  <td id="cam-vmac-addr" class="px-4 py-2 font-semibold text-sky-700 dark:text-sky-300">0000.5e00.0101</td>
+                  <td id="cam-vmac-port" class="px-4 py-2 font-bold text-emerald-700 dark:text-emerald-400">Gi0/1</td>
+                  <td id="cam-vmac-owner" class="px-4 py-2">Virtuell GW (R1)</td>
+                </tr>
+                <tr id="cam-row-r1">
+                  <td class="px-4 py-1.5 text-slate-600 dark:text-slate-300">AAAA.1111.1111</td>
+                  <td id="cam-r1-port" class="px-4 py-1.5">Gi0/1</td>
+                  <td class="px-4 py-1.5 text-slate-500 dark:text-slate-400">R1 (Fysisk)</td>
+                </tr>
+                <tr id="cam-row-r2">
+                  <td class="px-4 py-1.5 text-slate-600 dark:text-slate-300">BBBB.2222.2222</td>
+                  <td id="cam-r2-port" class="px-4 py-1.5">Gi0/2</td>
+                  <td class="px-4 py-1.5 text-slate-500 dark:text-slate-400">R2 (Fysisk)</td>
+                </tr>
+                <tr>
+                  <td class="px-4 py-1.5 text-slate-600 dark:text-slate-300">CCCC.0001.0010</td>
+                  <td class="px-4 py-1.5">Fa0/1</td>
+                  <td class="px-4 py-1.5 text-slate-500 dark:text-slate-400">PC1</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Pedagogical Row: FHRP-Läraren + Live Cisco IOS CLI -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- FHRP-Läraren -->
+        <div id="larare-sektion" class="surface-card rounded-xl flex flex-col overflow-hidden">
+          <div class="px-4 py-3 hairline-b flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">FHRP-Läraren (Pedagogisk logg)</h3>
+            <button id="clear-log-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 whitespace-nowrap">Rensa logg</button>
+          </div>
+
+          <!-- Live State Machine Strip -->
+          <div class="px-4 py-3 surface-subtle hairline-b space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700 dark:text-slate-200" id="fsm-title">VRRP-tillstånd (Initialize → Backup → Master)</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs font-mono tabular-nums">
+              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700">
+                <span class="font-semibold">R1:</span>
+                <span id="fsm-r1-state" class="font-bold text-emerald-700 dark:text-emerald-400">Master</span>
+              </div>
+              <div class="flex items-center justify-between px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700">
+                <span class="font-semibold">R2:</span>
+                <span id="fsm-r2-state" class="font-bold text-amber-700 dark:text-amber-400">Backup</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Latest Insight Summary -->
+          <div class="px-4 py-3 hairline-b bg-sky-50/50 dark:bg-sky-950/20">
+            <div class="text-xs font-semibold text-sky-800 dark:text-sky-300 mb-1">Vad händer just nu?</div>
+            <p id="teacher-highlight" class="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-200">SW1 uppdaterade MAC-tabellen (Gi0/1) — R1 skickade Gratuitous ARP med käll-MAC 0000.5e00.0101. SW1 flyttade vMAC till Gi0/1. PC1:s ARP-tabell behövde INTE ändras!</p>
+          </div>
+
+          <!-- Chronological Log -->
+          <div id="teacher-log-list" class="p-4 space-y-2.5 max-h-72 overflow-y-auto text-xs leading-relaxed"></div>
+        </div>
+
+        <!-- Live Cisco IOS CLI Panel -->
+        <div id="cli-sektion" class="surface-card rounded-xl flex flex-col overflow-hidden">
+          <div class="px-4 py-2.5 hairline-b flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold">Live Cisco IOS CLI</h3>
+            <div class="inline-flex p-0.5 rounded-lg surface-subtle border border-slate-200 dark:border-slate-700" role="tablist">
+              <button id="cli-tab-r1" type="button" role="tab" aria-selected="true" class="px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm">
+                R1 (192.168.1.2)
+              </button>
+              <button id="cli-tab-r2" type="button" role="tab" aria-selected="false" class="px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap text-slate-600 dark:text-slate-400">
+                R2 (192.168.1.3)
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 font-mono text-[11.5px] leading-relaxed overflow-x-auto flex-1 space-y-4" style="background-color: var(--cli-bg); color: var(--cli-text);">
+            <div>
+              <div style="color: var(--cli-accent);" id="cli-cfg-cmd">R1# show running-config interface Gi0/0</div>
+              <pre id="cli-cfg-output" class="mt-1.5 whitespace-pre tabular-nums">interface GigabitEthernet0/0
+ description LAN mot Switch SW1
+ ip address 192.168.1.2 255.255.255.0
+ vrrp 1 ip 192.168.1.1
+ vrrp 1 priority 110
+ vrrp 1 preempt
+!</pre>
+            </div>
+            <div class="pt-3 border-t border-slate-800">
+              <div style="color: var(--cli-accent);" id="cli-brief-cmd">R1# show vrrp brief</div>
+              <pre id="cli-brief-output" class="mt-1.5 whitespace-pre tabular-nums">Interface          Grp Pri Time  Own Pre State   Master addr     Group addr
+Gi0/0              1   110 3609  -   Y   Master  192.168.1.2     192.168.1.1</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RIGHT CONTROL DECK (4 cols) -->
+    <aside class="xl:col-span-4 flex flex-col gap-5">
+
+      <!-- 1. Trafik & ARP -->
+      <section class="surface-card rounded-xl p-5 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">1. Testa nätverkstrafik (från PC1)</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Skicka paket långsamt för att se hur vMAC och SW1:s CAM-tabell styr trafiken.</p>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          <button id="btn-send-arp" type="button" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 transition-colors text-left flex items-center justify-between gap-2">
+            <span>1. Skicka ARP för Gateway (192.168.1.1)</span>
+            <span class="font-mono text-[11px] opacity-80">ARP</span>
+          </button>
+          <button id="btn-send-ping" type="button" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg bg-sky-600 hover:bg-sky-700 dark:bg-sky-500 dark:hover:bg-sky-400 text-white dark:text-slate-950 transition-colors text-left flex items-center justify-between gap-2">
+            <span>2. Skicka Ping till Internet (8.8.8.8)</span>
+            <span class="font-mono text-[11px] opacity-90">ICMP</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. Simulera Krascher & Länkbrott -->
+      <section class="surface-card rounded-xl p-5 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">2. Simulera krascher &amp; länkbrott</h2>
+          <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5">Testa failover, Hold Timer, Preempt vid återstart samt Interface Tracking vid WAN-avbrott.</p>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          <button id="btn-toggle-r1" type="button" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg border transition-colors text-left flex items-center justify-between gap-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-300 dark:hover:border-red-700">
+            <span id="btn-toggle-r1-text">Krascha / Stäng av R1</span>
+            <span id="btn-toggle-r1-state" class="font-mono text-[11px]">R1 UPPE</span>
+          </button>
+          <button id="btn-toggle-lan1" type="button" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg border transition-colors text-left flex items-center justify-between gap-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-300 dark:hover:border-red-700">
+            <span id="btn-toggle-lan1-text">Klipp LAN-kabel till R1 (Gi0/0)</span>
+            <span id="btn-toggle-lan1-state" class="font-mono text-[11px]">LAN 1 UP</span>
+          </button>
+          <button id="btn-toggle-wan1" type="button" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg border transition-colors text-left flex items-center justify-between gap-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-300 dark:hover:border-red-700">
+            <span id="btn-toggle-wan1-text">Klipp R1:s WAN-länk (Gi0/1)</span>
+            <span id="btn-toggle-wan1-state" class="font-mono text-[11px]">WAN 1 UP</span>
+          </button>
+          <button id="btn-toggle-r2" type="button" class="w-full px-4 py-2.5 text-xs font-semibold rounded-lg border transition-colors text-left flex items-center justify-between gap-2 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-300 dark:hover:border-red-700">
+            <span id="btn-toggle-r2-text">Krascha / Stäng av R2</span>
+            <span id="btn-toggle-r2-state" class="font-mono text-[11px]">R2 UPPE</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Routerkonfiguration -->
+      <section class="surface-card rounded-xl p-5 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold">3. Konfiguration (R1 &amp; R2)</h2>
+          <button id="btn-tiebreaker" type="button" class="px-2.5 py-1 text-[11px] font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap">
+            Sätt båda till 100 (Tie-breaker)
+          </button>
+        </div>
+
+        <!-- R1 Config -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Router R1 <span class="font-mono font-normal text-slate-500 dark:text-slate-400">(192.168.1.2)</span></span>
+            <span id="r1-eff-prio-readout" class="text-xs font-mono tabular-nums font-semibold text-sky-700 dark:text-sky-300">Prioritet: 110</span>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1 font-mono tabular-nums">
+              <label for="r1-prio-slider">Bas-prioritet</label>
+              <span id="r1-base-prio-val">110</span>
+            </div>
+            <input id="r1-prio-slider" type="range" min="50" max="200" step="5" value="110" class="w-full cursor-pointer">
+          </div>
+
+          <label class="flex items-center justify-between gap-2 text-xs cursor-pointer py-1">
+            <span>Aktivera Preempt på R1 <span id="r1-preempt-cmd-hint" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">(vrrp 1 preempt)</span></span>
+            <input id="r1-preempt-cb" type="checkbox" checked="" class="w-4 h-4 rounded cursor-pointer accent-sky-600">
+          </label>
+
+          <!-- Interface Tracking on R1 -->
+          <div class="p-3 rounded-lg surface-subtle border border-slate-200 dark:border-slate-700 space-y-2.5">
+            <label class="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer">
+              <span>Interface Tracking (Gi0/1 WAN)</span>
+              <input id="r1-track-cb" type="checkbox" class="w-4 h-4 rounded cursor-pointer accent-sky-600">
+            </label>
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="text-slate-600 dark:text-slate-300">Decrement-värde:</span>
+              <div class="inline-flex rounded-md border border-slate-300 dark:border-slate-600 overflow-hidden font-mono text-xs">
+                <button id="dec-5-btn" type="button" class="px-3 py-1 font-semibold transition-colors bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300">-5</button>
+                <button id="dec-20-btn" type="button" class="px-3 py-1 font-semibold transition-colors bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950">-20</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-snug">
+              Testa skillnaden: med bas 110 ger <span class="font-mono">-5</span> prioritet <span class="font-mono">105</span> (&gt;100, ingen failover), medan <span class="font-mono">-20</span> ger <span class="font-mono">90</span> (&lt;100, failover till R2).
+            </p>
+          </div>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800">
+
+        <!-- R2 Config -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Router R2 <span class="font-mono font-normal text-slate-500 dark:text-slate-400">(192.168.1.3)</span></span>
+            <span id="r2-eff-prio-readout" class="text-xs font-mono tabular-nums font-semibold text-sky-700 dark:text-sky-300">Prioritet: 100</span>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-1 font-mono tabular-nums">
+              <label for="r2-prio-slider">Bas-prioritet</label>
+              <span id="r2-base-prio-val">100</span>
+            </div>
+            <input id="r2-prio-slider" type="range" min="50" max="200" step="5" value="100" class="w-full cursor-pointer">
+          </div>
+
+          <label class="flex items-center justify-between gap-2 text-xs cursor-pointer py-1">
+            <span>Aktivera Preempt på R2 <span id="r2-preempt-cmd-hint" class="font-mono text-[11px] text-slate-500 dark:text-slate-400">(vrrp 1 preempt)</span></span>
+            <input id="r2-preempt-cb" type="checkbox" checked="" class="w-4 h-4 rounded cursor-pointer accent-sky-600">
+          </label>
+        </div>
+
+        <hr class="border-slate-200 dark:border-slate-800">
+
+        <!-- Hello packet toggle -->
+        <label class="flex items-center justify-between gap-2 text-xs cursor-pointer">
+          <span class="text-slate-700 dark:text-slate-300">Visa periodiska Hello-paket i topologin</span>
+          <input id="show-hellos-cb" type="checkbox" checked="" class="w-4 h-4 rounded cursor-pointer accent-sky-600">
+        </label>
+      </section>
+    </aside>
+  </main>
+
+  <script id="fhrp-simulator-script">
+  (function () {
+    'use strict';
+
+    // ==================== PROTOCOL CONSTANTS ====================
+    const PROTOCOLS = {
+      HSRP: {
+        name: 'HSRP',
+        label: 'HSRP (Cisco)',
+        group: 1,
+        activeRole: 'Active',
+        standbyRole: 'Standby',
+        mcast: '224.0.0.2',
+        vmac: '0000.0c07.ac01',
+        helloInterval: 3.0,
+        holdTime: 10.0,
+        fsmLabel: 'HSRP-tillstånd (Init → Listen → Speak → Standby → Active)',
+        bootSteps: ['Init', 'Listen', 'Speak'],
+        timersText: 'Hello 3s · Hold 10s',
+        preemptHint: '(standby 1 preempt)'
+      },
+      VRRP: {
+        name: 'VRRP',
+        label: 'VRRP (Standard)',
+        group: 1,
+        activeRole: 'Master',
+        standbyRole: 'Backup',
+        mcast: '224.0.0.18',
+        vmac: '0000.5e00.0101',
+        helloInterval: 1.5,
+        holdTime: 4.5,
+        fsmLabel: 'VRRP-tillstånd (Initialize → Backup → Master)',
+        bootSteps: ['Initialize', 'Backup'],
+        timersText: 'Adv 1s · Master Down 3.6s',
+        preemptHint: '(vrrp 1 preempt)'
+      }
+    };
+
+    // Topology coordinates for packet routing
+    const PTS = {
+      internet: { x: 460, y: 56 },
+      wan1Top:  { x: 392, y: 66 },
+      wan1Bot:  { x: 155, y: 192 },
+      wan2Top:  { x: 528, y: 66 },
+      wan2Bot:  { x: 765, y: 192 },
+      r1:       { x: 215, y: 242 },
+      r1Lan:    { x: 215, y: 292 },
+      r2:       { x: 705, y: 242 },
+      r2Lan:    { x: 705, y: 292 },
+      sw1:      { x: 460, y: 387 },
+      sw1G1:    { x: 410, y: 366 },
+      sw1G2:    { x: 510, y: 366 },
+      pc1:      { x: 245, y: 472 },
+      pc2:      { x: 675, y: 472 }
+    };
+
+    // ==================== STATE ====================
+    function createInitialState() {
+      return {
+        protocol: 'HSRP',
+        paused: false,
+        speed: 0.6,
+        showHellos: true,
+        selectedCliRouter: 'r1',
+        activeOwner: 'r1', // 'r1' | 'r2' | null
+        sw1VmacPort: 'Gi0/1', // 'Gi0/1' | 'Gi0/2' | 'Ingen'
+        pc1ArpMac: '0000.0c07.ac01',
+        pc1ArpLearned: true,
+        r1: {
+          id: 'r1',
+          name: 'R1',
+          ip: '192.168.1.2',
+          ipNum: 2,
+          mac: 'AAAA.1111.1111',
+          up: true,
+          priority: 110,
+          preempt: true,
+          trackWan: false,
+          trackDecrement: 20,
+          fsmState: 'Active',
+          bootQueue: [],
+          bootTimer: 0
+        },
+        r2: {
+          id: 'r2',
+          name: 'R2',
+          ip: '192.168.1.3',
+          ipNum: 3,
+          mac: 'BBBB.2222.2222',
+          up: true,
+          priority: 100,
+          preempt: true,
+          trackWan: false,
+          trackDecrement: 0,
+          fsmState: 'Standby',
+          bootQueue: [],
+          bootTimer: 0
+        },
+        links: {
+          wan1: true,
+          wan2: true,
+          lan1: true,
+          lan2: true
+        },
+        // Hold timer countdown when Active router disappears
+        holdCountdown: {
+          active: false,
+          watcher: null, // 'r1' | 'r2'
+          remaining: 0,
+          total: 10
+        },
+        helloAccumulator: 0,
+        packets: [],
+        callouts: [],
+        logs: [],
+        packetIdSeq: 1
+      };
+    }
+
+    let state = createInitialState();
+    let lastTimestamp = 0;
+
+    // ==================== HELPERS ====================
+    function P() {
+      return PROTOCOLS[state.protocol];
+    }
+
+    function getEffPriority(rid) {
+      const r = state[rid];
+      if (rid === 'r1' && r.trackWan && !state.links.wan1) {
+        return Math.max(0, r.priority - r.trackDecrement);
+      }
+      return r.priority;
+    }
+
+    function isLanReachable(rid) {
+      return state[rid].up && (rid === 'r1' ? state.links.lan1 : state.links.lan2);
+    }
+
+    function isWanUp(rid) {
+      return rid === 'r1' ? state.links.wan1 : state.links.wan2;
+    }
+
+    function otherOf(rid) {
+      return rid === 'r1' ? 'r2' : 'r1';
+    }
+
+    // Returns > 0 if a beats b (priority first, then highest LAN IP)
+    function compareRouters(aId, bId) {
+      const pa = getEffPriority(aId);
+      const pb = getEffPriority(bId);
+      if (pa !== pb) return pa - pb;
+      return state[aId].ipNum - state[bId].ipNum;
+    }
+
+    function timeStr() {
+      const d = new Date();
+      return d.toTimeString().slice(0, 8);
+    }
+
+    // ==================== PEDAGOGICAL LOGGING & BANNERS ====================
+    function addLog(title, detail, tone) {
+      tone = tone || 'info';
+      state.logs.unshift({
+        time: timeStr(),
+        title: title,
+        detail: detail,
+        tone: tone
+      });
+      if (state.logs.length > 40) state.logs.pop();
+      document.getElementById('teacher-highlight').textContent = title + ' — ' + detail;
+      renderLogs();
+    }
+
+    function showBanner(title, body, variant) {
+      const el = document.getElementById('pedagogical-banner');
+      const t = document.getElementById('banner-title');
+      const b = document.getElementById('banner-body');
+      el.className = 'rounded-xl p-4 border text-sm leading-relaxed transition-all ';
+      if (variant === 'warn') {
+        el.className += 'bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100';
+      } else if (variant === 'error') {
+        el.className += 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-700 text-red-950 dark:text-red-100';
+      } else {
+        el.className += 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100';
+      }
+      t.textContent = title;
+      b.textContent = body;
+      el.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      document.getElementById('pedagogical-banner').classList.add('hidden');
+    }
+
+    function flashElement(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('row-flash');
+      void el.offsetWidth;
+      el.classList.add('row-flash');
+    }
+
+    // ==================== SVG CALLOUTS & PACKET ENGINE ====================
+    function spawnCallout(x, y, text, color, duration) {
+      state.callouts.push({
+        id: state.packetIdSeq++,
+        x: x,
+        y: y,
+        text: text,
+        color: color || '#dc2626',
+        life: duration || 2.4,
+        maxLife: duration || 2.4
+      });
+    }
+
+    function spawnPacket(opts) {
+      // opts: { waypoints: [{x,y}, ...], label, sublabel, color, type, segDuration, onHop(segIdx), onArrive() }
+      state.packets.push({
+        id: state.packetIdSeq++,
+        waypoints: opts.waypoints,
+        label: opts.label || '',
+        sublabel: opts.sublabel || '',
+        color: opts.color || '#0284c7',
+        type: opts.type || 'data', // 'hello' | 'arp' | 'garp' | 'ping' | 'drop'
+        segIndex: 0,
+        segProgress: 0,
+        segDuration: opts.segDuration || 1.2,
+        onHop: opts.onHop || null,
+        onArrive: opts.onArrive || null
+      });
+      renderDynamicSvg();
+    }
+
+    // ==================== CORE FHRP STATE MACHINE ====================
+    function assignActiveRole(newOwnerId, reasonText, sendGarp) {
+      const p = P();
+      const prevOwner = state.activeOwner;
+      state.activeOwner = newOwnerId;
+
+      if (newOwnerId === null) {
+        state.sw1VmacPort = 'Ingen';
+        addLog('Ingen aktiv gateway!', reasonText, 'error');
+        renderAll();
+        return;
+      }
+
+      const otherId = otherOf(newOwnerId);
+      state[newOwnerId].fsmState = p.activeRole;
+      state[newOwnerId].bootQueue = [];
+
+      if (isLanReachable(otherId) && state[otherId].bootQueue.length === 0) {
+        state[otherId].fsmState = p.standbyRole;
+      } else if (!isLanReachable(otherId)) {
+        state[otherId].fsmState = state[otherId].up ? 'Init (LAN nere)' : 'Nere';
+      }
+
+      const targetPort = newOwnerId === 'r1' ? 'Gi0/1' : 'Gi0/2';
+
+      if (sendGarp && prevOwner !== newOwnerId) {
+        const startPt = newOwnerId === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+        const swPt = newOwnerId === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+        spawnPacket({
+          waypoints: [startPt, swPt, PTS.sw1],
+          label: 'GARP · ' + p.vmac,
+          sublabel: state[newOwnerId].name + ' → SW1',
+          color: '#4f46e5',
+          type: 'garp',
+          segDuration: 0.9,
+          onArrive: function () {
+            state.sw1VmacPort = targetPort;
+            flashElement('cam-row-vmac');
+            spawnCallout(PTS.sw1.x, PTS.sw1.y - 34, 'CAM uppdaterad: vMAC → ' + targetPort, '#4f46e5', 2.6);
+            addLog(
+              'SW1 uppdaterade MAC-tabellen (' + targetPort + ')',
+              state[newOwnerId].name + ' skickade Gratuitous ARP med käll-MAC ' + p.vmac + '. SW1 flyttade vMAC till ' + targetPort + '. PC1:s ARP-tabell behövde INTE ändras!',
+              'success'
+            );
+            renderAll();
+          }
+        });
+      } else {
+        state.sw1VmacPort = targetPort;
+      }
+
+      if (reasonText) {
+        addLog(state[newOwnerId].name + ' är nu ' + p.activeRole, reasonText, 'success');
+      }
+      renderAll();
+    }
+
+    function evaluateElection(triggerContext) {
+      const p = P();
+      const r1Ok = isLanReachable('r1') && state.r1.bootQueue.length === 0;
+      const r2Ok = isLanReachable('r2') && state.r2.bootQueue.length === 0;
+
+      // Cancel hold timer if active owner is reachable again
+      if (state.activeOwner && isLanReachable(state.activeOwner) && state.holdCountdown.active) {
+        state.holdCountdown.active = false;
+        addLog('Hold Timer avbruten', state[state.activeOwner].name + ' skickar Hello-paket igen.', 'info');
+      }
+
+      if (!r1Ok && !r2Ok) {
+        if (!state.holdCountdown.active) {
+          state.activeOwner = null;
+          state.sw1VmacPort = 'Ingen';
+          state.r1.fsmState = state.r1.up ? (state.r1.bootQueue.length ? state.r1.fsmState : 'Init (LAN nere)') : 'Nere';
+          state.r2.fsmState = state.r2.up ? (state.r2.bootQueue.length ? state.r2.fsmState : 'Init (LAN nere)') : 'Nere';
+          showBanner('Total gateway-förlust!', 'Både R1 och R2 saknar anslutning till LAN. Ingen router kan ta rollen som ' + p.activeRole + ' för 192.168.1.1.', 'error');
+        }
+        renderAll();
+        return;
+      }
+
+      // If no active owner exists right now, assign immediately to whichever is ready
+      if (state.activeOwner === null) {
+        const winner = r1Ok && r2Ok ? (compareRouters('r1', 'r2') >= 0 ? 'r1' : 'r2') : (r1Ok ? 'r1' : 'r2');
+        hideBanner();
+        assignActiveRole(winner, state[winner].name + ' tog över den lediga rollen som ' + p.activeRole + ' (' + p.vmac + ').', true);
+        return;
+      }
+
+      // If current active owner is DOWN / unreachable on LAN -> start Hold Timer on survivor!
+      if (!isLanReachable(state.activeOwner)) {
+        const survivor = otherOf(state.activeOwner);
+        if (isLanReachable(survivor) && !state.holdCountdown.active) {
+          state.holdCountdown = {
+            active: true,
+            watcher: survivor,
+            remaining: p.holdTime,
+            total: p.holdTime
+          };
+          addLog(
+            'Hello-paket från ' + state[state.activeOwner].name + ' upphörde!',
+            state[survivor].name + ' startar nedräkning av Hold Timer (' + p.holdTime.toFixed(1) + 's). Under nedräkningen är VIP fortfarande låst vid ' + state[state.activeOwner].name + '.',
+            'warn'
+          );
+        }
+        renderAll();
+        return;
+      }
+
+      // Both routers are reachable and finished booting -> check priority / tie-breaker / preempt
+      if (r1Ok && r2Ok) {
+        const cur = state.activeOwner;
+        const stby = otherOf(cur);
+        const cmp = compareRouters(stby, cur); // > 0 means standby is better than current active
+        const curPrio = getEffPriority(cur);
+        const stbyPrio = getEffPriority(stby);
+        const isTie = curPrio === stbyPrio;
+
+        if (cmp > 0) {
+          if (state[stby].preempt) {
+            const reasonDetail = isTie
+              ? 'Båda har prioritet ' + stbyPrio + ', så högst fysisk IP vinner tie-breaker (' + state[stby].ip + ' > ' + state[cur].ip + '). Eftersom Preempt är PÅ på ' + state[stby].name + ' skickas Coup och ' + state[stby].name + ' tar över som ' + p.activeRole + '!'
+              : state[stby].name + ' har högre effektiv prioritet (' + stbyPrio + ' vs ' + curPrio + ') och Preempt är PÅ. ' + state[stby].name + ' skickar Coup och tar över som ' + p.activeRole + '!';
+            if (triggerContext === 'wan1-down-track') {
+              showBanner(
+                'Interface Tracking lyckades! Failover till R2',
+                'R1 upptäckte att Gi0/1 (WAN 1) gick ner och sänkte sin effektiva prioritet från ' + state.r1.priority + ' till ' + curPrio + '. R2 (prioritet ' + stbyPrio + ', Preempt PÅ) tog över som ' + p.activeRole + ' så trafiken kan gå via WAN 2!',
+                'success'
+              );
+            } else if (isTie) {
+              showBanner(
+                'IP Tie-breaker avgjorde valet!',
+                'Båda routrarna har prioritet ' + stbyPrio + '. Vid lika prioritet vinner routern med högst fysisk LAN-IP (' + state[stby].ip + ' > ' + state[cur].ip + '). ' + state[stby].name + ' är nu ' + p.activeRole + '.',
+                'success'
+              );
+            } else {
+              hideBanner();
+            }
+            spawnCallout(state[stby].id === 'r1' ? PTS.r1.x : PTS.r2.x, 178, 'COUP! Tar över ' + p.activeRole, '#059669', 2.4);
+            assignActiveRole(stby, reasonDetail, true);
+          } else {
+            // Standby is better, BUT Preempt is OFF!
+            state[stby].fsmState = p.standbyRole;
+            const title = 'OBS! ' + state[stby].name + ' är bättre, men Preempt är AV!';
+            const body = isTie
+              ? state[stby].name + ' har samma prioritet (' + stbyPrio + ') men högre fysisk IP (' + state[stby].ip + ' > ' + state[cur].ip + '). Eftersom Preempt är AV på ' + state[stby].name + ' så behåller ' + state[cur].name + ' rollen som ' + p.activeRole + '!'
+              : 'OBS! ' + state[stby].name + ' är uppe och har högre prioritet (' + stbyPrio + ' vs ' + curPrio + '), men eftersom Preempt är AV på ' + state[stby].name + ' så behåller ' + state[cur].name + ' rollen som ' + p.activeRole + '!';
+            showBanner(title, body, 'warn');
+            addLog(title, body, 'warn');
+          }
+        } else {
+          // Current active is still >= standby
+          state[stby].fsmState = p.standbyRole;
+          if (triggerContext === 'wan1-down-track') {
+            showBanner(
+              'Decrement -' + state.r1.trackDecrement + ' var för litet! R1 förblir ' + p.activeRole,
+              'R1 sänkte sin prioritet från ' + state.r1.priority + ' till ' + curPrio + ', vilket fortfarande är högre än (eller lika med vid högre IP) R2:s prioritet ' + stbyPrio + '. R1 behåller rollen som ' + p.activeRole + ' — prova decrement -20 för failover!',
+              'warn'
+            );
+            addLog('Tracking decrement för litet (' + curPrio + ' vs ' + stbyPrio + ')', 'R1 förblir ' + p.activeRole + ' trots att WAN 1 är nere. Ping kommer fortfarande att droppas.', 'warn');
+          } else if (triggerContext === 'wan1-down-notrack') {
+            showBanner(
+              'Varning: Svart hål! Interface Tracking är AV på R1',
+              'R1:s WAN-länk (Gi0/1) är nere, men eftersom Tracking är AV märker inte ' + p.name + ' felet. R1 fortsätter vara ' + p.activeRole + ' (Prio ' + curPrio + '). Skicka en Ping nu för att se paketet droppas i ett svart hål!',
+              'error'
+            );
+            addLog('WAN 1 nere utan Interface Tracking', 'R1 är fortfarande ' + p.activeRole + ' trots bruten uplink. Trafik från PC1 kommer att slängas (DROP).', 'error');
+          }
+        }
+      }
+      renderAll();
+    }
+
+    function startRouterBoot(rid) {
+      const p = P();
+      const r = state[rid];
+      r.bootQueue = p.bootSteps.slice();
+      r.fsmState = r.bootQueue.shift();
+      r.bootTimer = 1.1;
+      addLog(
+        r.name + ' startar ' + p.name + '-processen (' + r.fsmState + ')',
+        'Stegar igenom tillstånden: ' + p.bootSteps.join(' → ') + ' innan slutlig roll bestäms.',
+        'info'
+      );
+      renderAll();
+    }
+
+    function advanceBootFor(rid) {
+      const r = state[rid];
+      if (!isLanReachable(rid)) {
+        r.bootQueue = [];
+        r.fsmState = r.up ? 'Init (LAN nere)' : 'Nere';
+        return;
+      }
+      if (r.bootQueue.length > 0) {
+        r.fsmState = r.bootQueue.shift();
+        r.bootTimer = 1.1;
+        addLog(r.name + ' → tillstånd ' + r.fsmState, r.name + ' lyssnar efter och utbyter Hello-meddelanden på LAN.', 'info');
+        renderAll();
+      } else {
+        // Finished boot sequence! Now evaluate election (Preempt test!)
+        r.bootTimer = 0;
+        evaluateElection('boot-complete-' + rid);
+      }
+    }
+
+    // ==================== TRAFFIC ACTIONS ====================
+    function triggerArpRequest() {
+      const p = P();
+      state.pc1ArpLearned = false;
+      renderTables();
+
+      addLog(
+        'PC1 skickar ARP Broadcast',
+        'PC1 frågar hela LAN:et (FFFF.FFFF.FFFF): "Vem har Default Gateway 192.168.1.1?"',
+        'info'
+      );
+
+      spawnPacket({
+        waypoints: [PTS.pc1, PTS.sw1],
+        label: 'ARP Req: 192.168.1.1?',
+        sublabel: 'Broadcast FFFF.FFFF.FFFF',
+        color: '#4f46e5',
+        type: 'arp',
+        segDuration: 1.3,
+        onArrive: function () {
+          // SW1 floods to PC2, R1 (if LAN1 up), R2 (if LAN2 up)
+          spawnCallout(PTS.sw1.x, PTS.sw1.y - 34, 'SW1 flödar ARP Broadcast', '#4f46e5', 1.8);
+
+          // Flood to PC2 (ignores)
+          spawnPacket({
+            waypoints: [PTS.sw1, PTS.pc2],
+            label: 'ARP Broadcast',
+            color: '#6366f1',
+            type: 'arp',
+            segDuration: 1.0,
+            onArrive: function () {
+              spawnCallout(PTS.pc2.x, PTS.pc2.y - 24, 'PC2 ignorerar', '#64748b', 1.5);
+            }
+          });
+
+          ['r1', 'r2'].forEach(function (rid) {
+            if (!isLanReachable(rid)) return;
+            const swPort = rid === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+            const rLan = rid === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+            const rCenter = rid === 'r1' ? PTS.r1 : PTS.r2;
+            spawnPacket({
+              waypoints: [PTS.sw1, swPort, rLan],
+              label: 'ARP Req: 192.168.1.1?',
+              color: '#4f46e5',
+              type: 'arp',
+              segDuration: 1.0,
+              onArrive: function () {
+                if (state.activeOwner === rid) {
+                  spawnCallout(rCenter.x, rCenter.y - 58, state[rid].name + ' (' + p.activeRole + ') svarar med vMAC!', '#059669', 2.4);
+                  // Active replies with vMAC!
+                  spawnPacket({
+                    waypoints: [rLan, swPort, PTS.sw1, PTS.pc1],
+                    label: 'ARP Reply: ' + p.vmac,
+                    sublabel: '192.168.1.1 → vMAC',
+                    color: '#059669',
+                    type: 'arp',
+                    segDuration: 1.0,
+                    onArrive: function () {
+                      state.pc1ArpMac = p.vmac;
+                      state.pc1ArpLearned = true;
+                      state.sw1VmacPort = rid === 'r1' ? 'Gi0/1' : 'Gi0/2';
+                      renderAll();
+                      flashElement('arp-row-gw');
+                      flashElement('cam-row-vmac');
+                      addLog(
+                        'ARP löst: 192.168.1.1 → ' + p.vmac,
+                        'Endast ' + state[rid].name + ' (' + p.activeRole + ') svarade på ARP-frågan med den virtuella MAC-adressen ' + p.vmac + '. PC1 vet inte vilken fysisk router som svarade!',
+                        'success'
+                      );
+                    }
+                  });
+                } else {
+                  spawnCallout(rCenter.x, rCenter.y - 58, state[rid].name + ' (' + p.standbyRole + ') ignorerar ARP', '#d97706', 2.0);
+                }
+              }
+            });
+          });
+
+          if (!state.activeOwner || !isLanReachable(state.activeOwner)) {
+            addLog('Inget ARP-svar!', 'Ingen nåbar ' + p.activeRole + '-router finns på LAN:et just nu.', 'error');
+          }
+        }
+      });
+    }
+
+    function triggerPing() {
+      const p = P();
+      if (!state.pc1ArpLearned) {
+        state.pc1ArpMac = p.vmac;
+        state.pc1ArpLearned = true;
+        renderTables();
+      }
+
+      addLog(
+        'PC1 skickar Ping (ICMP Echo) till 8.8.8.8',
+        'Ramhuvud: [Dest MAC: ' + p.vmac + ' | Dest IP: 8.8.8.8]. Skickas först till SW1.',
+        'info'
+      );
+
+      spawnPacket({
+        waypoints: [PTS.pc1, PTS.sw1],
+        label: 'Ping → 8.8.8.8',
+        sublabel: 'Dst MAC: ' + p.vmac,
+        color: '#0284c7',
+        type: 'ping',
+        segDuration: 1.3,
+        onArrive: function () {
+          // SW1 looks up vMAC in its CAM table!
+          const port = state.sw1VmacPort;
+          if (port !== 'Gi0/1' && port !== 'Gi0/2') {
+            spawnCallout(PTS.sw1.x, PTS.sw1.y - 34, 'DROP! Ingen väg till vMAC', '#dc2626', 2.5);
+            addLog('Ping misslyckades (DROP vid SW1)', 'SW1 har ingen aktiv port för ' + p.vmac + ' eftersom ingen router är ' + p.activeRole + '.', 'error');
+            return;
+          }
+
+          const targetRid = port === 'Gi0/1' ? 'r1' : 'r2';
+          const swPort = targetRid === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+          const rLan = targetRid === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+          const rCenter = targetRid === 'r1' ? PTS.r1 : PTS.r2;
+          const wanBot = targetRid === 'r1' ? PTS.wan1Bot : PTS.wan2Bot;
+          const wanTop = targetRid === 'r1' ? PTS.wan1Top : PTS.wan2Top;
+
+          spawnCallout(PTS.sw1.x, PTS.sw1.y - 34, 'CAM: vMAC → ' + port, '#0284c7', 1.8);
+          flashElement('cam-row-vmac');
+
+          // Check if LAN cable to that router is cut or router is dead (e.g. during Hold Timer countdown!)
+          if (!isLanReachable(targetRid)) {
+            const midX = (swPort.x + rLan.x) / 2;
+            const midY = (swPort.y + rLan.y) / 2;
+            spawnPacket({
+              waypoints: [PTS.sw1, swPort, { x: midX, y: midY }],
+              label: 'Ping → ' + state[targetRid].name,
+              sublabel: 'Dst MAC: ' + p.vmac,
+              color: '#dc2626',
+              type: 'ping',
+              segDuration: 0.9,
+              onArrive: function () {
+                spawnCallout(midX, midY - 22, 'DROP! ' + state[targetRid].name + ' ej nåbar', '#dc2626', 2.6);
+                addLog(
+                  'Ping droppades på väg till ' + state[targetRid].name + '!',
+                  'SW1:s CAM-tabell pekar fortfarande på ' + port + ' (Hold Timer pågår eller router nere). Vänta tills failover sker!',
+                  'error'
+                );
+              }
+            });
+            return;
+          }
+
+          // Forward from SW1 to router
+          spawnPacket({
+            waypoints: [PTS.sw1, swPort, rLan],
+            label: 'Ping → 8.8.8.8',
+            sublabel: 'Via ' + port + ' (' + state[targetRid].name + ')',
+            color: '#0284c7',
+            type: 'ping',
+            segDuration: 1.0,
+            onArrive: function () {
+              // Check WAN link on this router!
+              if (!isWanUp(targetRid)) {
+                spawnCallout(rCenter.x, rCenter.y - 56, 'DROP! SVART HÅL (WAN nere)', '#dc2626', 3.2);
+                showBanner(
+                  'SVART HÅL (DROP!) vid ' + state[targetRid].name + '!',
+                  'Paketet nådde ' + state[targetRid].name + ' eftersom den fortfarande är ' + p.activeRole + ', men ' + state[targetRid].name + ':s WAN-länk (Gi0/1) är klippt! Aktivera Interface Tracking med decrement -20 (och Preempt på R2) för att lösa felet.',
+                  'error'
+                );
+                addLog(
+                  'DROP! Svart hål vid ' + state[targetRid].name,
+                  state[targetRid].name + ' tog emot paketet men saknar väg till 8.8.8.8 eftersom Gi0/1 är nere. Paketet kastades!',
+                  'error'
+                );
+                return;
+              }
+
+              // Route out WAN to 8.8.8.8!
+              spawnPacket({
+                waypoints: [wanBot, wanTop, PTS.internet],
+                label: 'ICMP Echo → 8.8.8.8',
+                sublabel: 'Via ' + (targetRid === 'r1' ? 'WAN 1' : 'WAN 2'),
+                color: '#0284c7',
+                type: 'ping',
+                segDuration: 1.1,
+                onArrive: function () {
+                  spawnCallout(PTS.internet.x, 82, '8.8.8.8: ICMP Echo Reply!', '#059669', 2.0);
+                  // Send Reply back to PC1
+                  spawnPacket({
+                    waypoints: [PTS.internet, wanTop, wanBot, rLan, swPort, PTS.sw1, PTS.pc1],
+                    label: 'Ping-svar (Reply)',
+                    sublabel: '8.8.8.8 → 192.168.1.10',
+                    color: '#059669',
+                    type: 'ping',
+                    segDuration: 0.72,
+                    onArrive: function () {
+                      spawnCallout(PTS.pc1.x, PTS.pc1.y - 26, 'Ping lyckades! (via ' + state[targetRid].name + ')', '#059669', 2.4);
+                      addLog(
+                        'Ping till 8.8.8.8 lyckades via ' + state[targetRid].name + '!',
+                        'Svar mottaget på PC1 via ' + state[targetRid].name + ' och ' + (targetRid === 'r1' ? 'WAN 1' : 'WAN 2') + '. Trafiken flöt sömlöst genom ' + p.vmac + '.',
+                        'success'
+                      );
+                    }
+                  });
+                }
+              });
+            }
+          });
+        }
+      });
+    }
+
+    function sendHelloPulse() {
+      if (!state.showHellos) return;
+      const p = P();
+      // Active / Master sends Hello/Adv
+      if (state.activeOwner && isLanReachable(state.activeOwner)) {
+        const src = state.activeOwner;
+        const dst = otherOf(src);
+        const startPt = src === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+        const swIn = src === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+        const swOut = dst === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+        const endPt = dst === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+        const prio = getEffPriority(src);
+        const waypoints = isLanReachable(dst)
+          ? [startPt, swIn, PTS.sw1, swOut, endPt]
+          : [startPt, swIn, PTS.sw1];
+        spawnPacket({
+          waypoints: waypoints,
+          label: (state.protocol === 'HSRP' ? 'Hello' : 'VRRP Adv') + ' · P' + prio,
+          color: '#059669',
+          type: 'hello',
+          segDuration: 0.85
+        });
+      }
+      // In HSRP, Standby also sends Hellos to 224.0.0.2
+      if (state.protocol === 'HSRP' && state.activeOwner) {
+        const stby = otherOf(state.activeOwner);
+        if (isLanReachable(stby) && state[stby].bootQueue.length === 0) {
+          const startPt = stby === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+          const swIn = stby === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+          const swOut = state.activeOwner === 'r1' ? PTS.sw1G1 : PTS.sw1G2;
+          const endPt = state.activeOwner === 'r1' ? PTS.r1Lan : PTS.r2Lan;
+          const waypoints = isLanReachable(state.activeOwner)
+            ? [startPt, swIn, PTS.sw1, swOut, endPt]
+            : [startPt, swIn, PTS.sw1];
+          spawnPacket({
+            waypoints: waypoints,
+            label: 'Hello · P' + getEffPriority(stby),
+            color: '#d97706',
+            type: 'hello',
+            segDuration: 0.95
+          });
+        }
+      }
+    }
+
+    // ==================== FAILURE & SCENARIO TOGGLES ====================
+    function toggleRouter(rid) {
+      const r = state[rid];
+      r.up = !r.up;
+      hideBanner();
+      if (!r.up) {
+        r.bootQueue = [];
+        r.fsmState = 'Nere';
+        addLog(r.name + ' kraschade / stängdes av!', 'Strömmen bröts på ' + r.name + '. Alla gränssnitt (Gi0/0 och Gi0/1) gick ner.', 'error');
+        evaluateElection('router-down-' + rid);
+      } else {
+        addLog(r.name + ' startas om!', r.name + ' återkommer med bas-prioritet ' + r.priority + ' (effektiv ' + getEffPriority(rid) + ') och Preempt ' + (r.preempt ? 'PÅ' : 'AV') + '.', 'info');
+        if (isLanReachable(rid)) {
+          startRouterBoot(rid);
+        } else {
+          r.fsmState = 'Init (LAN nere)';
+          renderAll();
+        }
+      }
+    }
+
+    function toggleLan(rid) {
+      const key = rid === 'r1' ? 'lan1' : 'lan2';
+      state.links[key] = !state.links[key];
+      hideBanner();
+      if (!state.links[key]) {
+        state[rid].bootQueue = [];
+        state[rid].fsmState = state[rid].up ? 'Init (LAN nere)' : 'Nere';
+        addLog('LAN-kabeln till ' + state[rid].name + ' klipptes!', state[rid].name + ' tappade kontakten med SW1 och kan inte längre skicka Hello-paket.', 'error');
+        evaluateElection('lan-down-' + rid);
+      } else {
+        addLog('LAN-kabeln till ' + state[rid].name + ' återanslöts!', 'Förbindelsen mellan ' + state[rid].name + ' (Gi0/0) och SW1 är uppe igen.', 'info');
+        if (state[rid].up) {
+          startRouterBoot(rid);
+        } else {
+          renderAll();
+        }
+      }
+    }
+
+    function toggleWan(rid) {
+      const key = rid === 'r1' ? 'wan1' : 'wan2';
+      state.links[key] = !state.links[key];
+      hideBanner();
+      if (!state.links[key]) {
+        if (rid === 'r1') {
+          if (state.r1.trackWan) {
+            const newPrio = getEffPriority('r1');
+            addLog(
+              'WAN 1 (Gi0/1) nere — Tracking aktiverat!',
+              'R1 upptäckte att Gi0/1 gick ner och sänkte sin effektiva prioritet: ' + state.r1.priority + ' - ' + state.r1.trackDecrement + ' = ' + newPrio + '.',
+              'warn'
+            );
+            evaluateElection('wan1-down-track');
+          } else {
+            evaluateElection('wan1-down-notrack');
+          }
+        } else {
+          addLog('WAN 2 (Gi0/1 på R2) klipptes!', 'Uplink från R2 till Internet är nere.', 'warn');
+          renderAll();
+        }
+      } else {
+        if (rid === 'r1') {
+          addLog(
+            'WAN 1 (Gi0/1) återställd!',
+            state.r1.trackWan
+              ? 'R1 återfår sin fulla prioritet (' + state.r1.priority + '). Kontrollerar Preempt och aktiv roll...'
+              : 'Uplink från R1 till Internet är uppe igen.',
+            'info'
+          );
+          evaluateElection('wan1-up');
+        } else {
+          addLog('WAN 2 (Gi0/1 på R2) återställd!', 'Uplink från R2 till Internet är uppe igen.', 'info');
+          renderAll();
+        }
+      }
+    }
+
+    function switchProtocol(proto) {
+      if (state.protocol === proto) return;
+      state.protocol = proto;
+      const p = P();
+      state.pc1ArpMac = p.vmac;
+      state.packets = [];
+      state.holdCountdown.active = false;
+      hideBanner();
+
+      if (state.activeOwner && isLanReachable(state.activeOwner)) {
+        state[state.activeOwner].fsmState = p.activeRole;
+        const other = otherOf(state.activeOwner);
+        if (isLanReachable(other)) state[other].fsmState = p.standbyRole;
+      }
+
+      addLog(
+        'Bytte protokoll till ' + p.label,
+        'Roller: ' + p.activeRole + '/' + p.standbyRole + ', Multicast: ' + p.mcast + ', Virtuell MAC: ' + p.vmac + '.',
+        'info'
+      );
+      renderAll();
+      flashElement('arp-row-gw');
+      flashElement('cam-row-vmac');
+    }
+
+    // ==================== MAIN SIMULATION LOOP & STEP FORWARD ====================
+    function tickSimulation(dt) {
+      // Scale dt by user animation speed
+      const scaledDt = dt * state.speed;
+
+      // 1. Update Hold Timer Countdown
+      if (state.holdCountdown.active) {
+        state.holdCountdown.remaining -= scaledDt * 1.5;
+        if (state.holdCountdown.remaining <= 0) {
+          const winner = state.holdCountdown.watcher;
+          state.holdCountdown.active = false;
+          state.holdCountdown.remaining = 0;
+          hideBanner();
+          assignActiveRole(
+            winner,
+            'Hold Timer nådde 0s! ' + state[winner].name + ' tar över som ' + P().activeRole + ', spök-routern svävar över och GARP uppdaterar SW1.',
+            true
+          );
+        } else {
+          renderHoldHud();
+        }
+      }
+
+      // 2. Update Router Boot FSM sequences
+      ['r1', 'r2'].forEach(function (rid) {
+        const r = state[rid];
+        if (r.bootTimer > 0) {
+          r.bootTimer -= scaledDt;
+          if (r.bootTimer <= 0) {
+            advanceBootFor(rid);
+          }
+        }
+      });
+
+      // 3. Periodic Hello Heartbeats
+      state.helloAccumulator += scaledDt;
+      const helloGap = state.protocol === 'HSRP' ? 2.4 : 1.8;
+      if (state.helloAccumulator >= helloGap) {
+        state.helloAccumulator = 0;
+        // Avoid cluttering when ARP/Ping is in flight
+        const busy = state.packets.some(function (pk) { return pk.type !== 'hello'; });
+        if (!busy) sendHelloPulse();
+      }
+
+      // 4. Advance Animated Packets
+      const remainingPackets = [];
+      for (let i = 0; i < state.packets.length; i++) {
+        const pk = state.packets[i];
+        pk.segProgress += scaledDt / pk.segDuration;
+        if (pk.segProgress >= 1) {
+          pk.segIndex++;
+          pk.segProgress = 0;
+          if (pk.onHop) pk.onHop(pk.segIndex);
+          if (pk.segIndex >= pk.waypoints.length - 1) {
+            if (pk.onArrive) pk.onArrive();
+            continue;
+          }
+        }
+        remainingPackets.push(pk);
+      }
+      state.packets = remainingPackets;
+
+      // 5. Update Callouts
+      state.callouts = state.callouts.filter(function (c) {
+        c.life -= scaledDt;
+        return c.life > 0;
+      });
+
+      renderDynamicSvg();
+    }
+
+    function stepForwardOnce() {
+      // Discrete pedagogical step!
+      // Priority 1: Advance Hold Timer to next clean milestone (e.g. 10 -> 7 -> 3 -> 0)
+      if (state.holdCountdown.active) {
+        const stepSize = state.holdCountdown.total / 3.0;
+        state.holdCountdown.remaining = Math.max(0, state.holdCountdown.remaining - stepSize);
+        if (state.holdCountdown.remaining <= 0.05) {
+          const winner = state.holdCountdown.watcher;
+          state.holdCountdown.active = false;
+          state.holdCountdown.remaining = 0;
+          hideBanner();
+          assignActiveRole(
+            winner,
+            'Stegade Hold Timer till 0s! ' + state[winner].name + ' blir ' + P().activeRole + ' och skickar GARP till SW1.',
+            true
+          );
+        } else {
+          addLog('Hold Timer räknar ned', state[state.holdCountdown.watcher].name + ' väntar på Hello: ' + state.holdCountdown.remaining.toFixed(1) + 's kvar.', 'warn');
+          renderHoldHud();
+        }
+        renderDynamicSvg();
+        return;
+      }
+
+      // Priority 2: Advance Router Boot FSM
+      for (const rid of ['r1', 'r2']) {
+        if (state[rid].bootTimer > 0) {
+          advanceBootFor(rid);
+          renderDynamicSvg();
+          return;
+        }
+      }
+
+      // Priority 3: Advance active packets to next hop
+      if (state.packets.length > 0) {
+        const nextList = [];
+        for (let i = 0; i < state.packets.length; i++) {
+          const pk = state.packets[i];
+          pk.segIndex++;
+          pk.segProgress = 0;
+          if (pk.segIndex >= pk.waypoints.length - 1) {
+            if (pk.onArrive) pk.onArrive();
+          } else {
+            nextList.push(pk);
+          }
+        }
+        state.packets = nextList;
+        renderDynamicSvg();
+        return;
+      }
+
+      // Priority 4: Idle -> send one Hello heartbeat pulse
+      sendHelloPulse();
+      renderDynamicSvg();
+    }
+
+    function animationLoop(ts) {
+      if (!lastTimestamp) lastTimestamp = ts;
+      const dt = Math.min(0.1, (ts - lastTimestamp) / 1000);
+      lastTimestamp = ts;
+
+      if (!state.paused) {
+        tickSimulation(dt);
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    // ==================== RENDER FUNCTIONS ====================
+    function renderAll() {
+      renderHeaderAndToolbar();
+      renderTopologyStatic();
+      renderGhostRouter();
+      renderHoldHud();
+      renderTables();
+      renderControls();
+      renderFsm();
+      renderCli();
+      renderDynamicSvg();
+    }
+
+    function renderHeaderAndToolbar() {
+      const p = P();
+      const hsrpBtn = document.getElementById('proto-hsrp-btn');
+      const vrrpBtn = document.getElementById('proto-vrrp-btn');
+
+      const activeCls = 'px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm';
+      const idleCls = 'px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100';
+
+      hsrpBtn.className = state.protocol === 'HSRP' ? activeCls : idleCls;
+      vrrpBtn.className = state.protocol === 'VRRP' ? activeCls : idleCls;
+
+      document.getElementById('meta-group').textContent = 'Grupp ' + p.group;
+      document.getElementById('meta-roles').textContent = 'Roller: ' + p.activeRole + ' / ' + p.standbyRole;
+      document.getElementById('meta-mcast').textContent = 'Multicast: ' + p.mcast;
+      document.getElementById('meta-vmac').textContent = 'vMAC: ' + p.vmac;
+
+      document.getElementById('play-pause-btn').textContent = state.paused ? 'Återuppta realtid' : 'Pausa realtid';
+      const simStatus = document.getElementById('sim-status-text');
+      simStatus.textContent = state.paused ? 'Pausad (Stegläge)' : 'Realtidsläge: Aktivt';
+      simStatus.className = state.paused
+        ? 'font-semibold text-amber-700 dark:text-amber-400'
+        : 'font-semibold text-emerald-700 dark:text-emerald-400';
+
+      const ownerName = state.activeOwner ? state[state.activeOwner].name + ' (' + p.activeRole + ')' : 'Ingen aktiv';
+      document.getElementById('active-owner-text').textContent = 'VIP 192.168.1.1 → ' + ownerName;
+
+      const spd = state.speed;
+      const spdWord = spd <= 0.5 ? 'Mycket långsam' : spd <= 0.8 ? 'Långsam' : spd <= 1.3 ? 'Normal' : 'Snabb';
+      document.getElementById('speed-label').textContent = spd.toFixed(1) + '× ' + spdWord;
+    }
+
+    function renderTopologyStatic() {
+      const p = P();
+      document.getElementById('svg-proto-title').textContent = p.name + ' Grupp ' + p.group;
+      document.getElementById('svg-proto-mcast').textContent = 'Multicast ' + p.mcast;
+      document.getElementById('svg-proto-timers').textContent = p.timersText;
+
+      // WAN 1 & WAN 2 styling
+      const wan1Line = document.getElementById('line-wan1');
+      const wan1Up = state.links.wan1 && state.r1.up;
+      wan1Line.setAttribute('stroke', wan1Up ? 'var(--link-wan)' : 'var(--link-down)');
+      wan1Line.setAttribute('stroke-dasharray', wan1Up ? '' : '7 5');
+      document.getElementById('label-wan1').textContent = state.links.wan1 ? (state.r1.up ? 'WAN 1 · UP' : 'WAN 1 · R1 NERE') : 'WAN 1 · NERE';
+      document.getElementById('wan1-cut-mark').classList.toggle('hidden', state.links.wan1);
+
+      const wan2Line = document.getElementById('line-wan2');
+      const wan2Up = state.links.wan2 && state.r2.up;
+      wan2Line.setAttribute('stroke', wan2Up ? 'var(--link-wan)' : 'var(--link-down)');
+      wan2Line.setAttribute('stroke-dasharray', wan2Up ? '' : '7 5');
+      document.getElementById('label-wan2').textContent = state.links.wan2 ? (state.r2.up ? 'WAN 2 · UP' : 'WAN 2 · R2 NERE') : 'WAN 2 · NERE';
+      document.getElementById('wan2-cut-mark').classList.toggle('hidden', state.links.wan2);
+
+      // LAN 1 & LAN 2 styling
+      const lan1Line = document.getElementById('line-lan1');
+      const lan1Up = state.links.lan1 && state.r1.up;
+      lan1Line.setAttribute('stroke', lan1Up ? 'var(--link-lan)' : 'var(--link-down)');
+      lan1Line.setAttribute('stroke-dasharray', lan1Up ? '' : '7 5');
+      document.getElementById('lan1-cut-mark').classList.toggle('hidden', state.links.lan1);
+
+      const lan2Line = document.getElementById('line-lan2');
+      const lan2Up = state.links.lan2 && state.r2.up;
+      lan2Line.setAttribute('stroke', lan2Up ? 'var(--link-lan)' : 'var(--link-down)');
+      lan2Line.setAttribute('stroke-dasharray', lan2Up ? '' : '7 5');
+      document.getElementById('lan2-cut-mark').classList.toggle('hidden', state.links.lan2);
+
+      // Router R1 & R2 boxes
+      ['r1', 'r2'].forEach(function (rid) {
+        const r = state[rid];
+        const box = document.getElementById(rid + '-box');
+        const roleEl = document.getElementById(rid + '-role-label');
+        const prioEl = document.getElementById(rid + '-prio-svg');
+        const effPrio = getEffPriority(rid);
+
+        if (!r.up) {
+          box.setAttribute('fill', 'var(--node-down-fill)');
+          box.setAttribute('stroke', 'var(--node-down-stroke)');
+          roleEl.textContent = 'KRASCHAD';
+          roleEl.setAttribute('fill', 'var(--link-down)');
+        } else if (!isLanReachable(rid)) {
+          box.setAttribute('fill', 'var(--node-down-fill)');
+          box.setAttribute('stroke', 'var(--link-down)');
+          roleEl.textContent = 'LAN NERE';
+          roleEl.setAttribute('fill', 'var(--link-down)');
+        } else if (state.activeOwner === rid) {
+          box.setAttribute('fill', 'var(--node-fill)');
+          box.setAttribute('stroke', 'var(--active-accent)');
+          roleEl.textContent = p.activeRole.toUpperCase();
+          roleEl.setAttribute('fill', 'var(--active-accent)');
+        } else {
+          box.setAttribute('fill', 'var(--node-fill)');
+          box.setAttribute('stroke', 'var(--standby-accent)');
+          roleEl.textContent = r.fsmState.toUpperCase();
+          roleEl.setAttribute('fill', 'var(--standby-accent)');
+        }
+
+        const prioText = effPrio !== r.priority
+          ? 'Prio: ' + effPrio + ' (-' + r.trackDecrement + ')'
+          : 'Prio: ' + r.priority;
+        prioEl.textContent = prioText + ' · Preempt: ' + (r.preempt ? 'PÅ' : 'AV');
+      });
+
+      // Switch & PC1 mini labels
+      const ownerTag = state.sw1VmacPort === 'Gi0/1' ? 'Gi0/1 (R1)' : state.sw1VmacPort === 'Gi0/2' ? 'Gi0/2 (R2)' : 'Ingen';
+      document.getElementById('sw1-cam-mini').textContent = 'vMAC → ' + ownerTag;
+      document.getElementById('pc1-arp-mini').textContent = state.pc1ArpLearned ? ('ARP: ' + state.pc1ArpMac) : 'ARP: Frågar...';
+    }
+
+    function renderGhostRouter() {
+      const p = P();
+      const ghost = document.getElementById('ghost-router-group');
+      const beam = document.getElementById('ghost-dock-beam');
+      const title = document.getElementById('ghost-title');
+      document.getElementById('ghost-vmac').textContent = 'vMAC: ' + p.vmac;
+
+      if (state.activeOwner === 'r1') {
+        ghost.setAttribute('transform', 'translate(226, 114)');
+        ghost.style.transform = 'translate(226px, 114px)';
+        ghost.style.opacity = '1';
+        beam.style.opacity = '1';
+        title.textContent = 'SPÖK-ROUTER (' + p.activeRole.toUpperCase() + ' PÅ R1)';
+      } else if (state.activeOwner === 'r2') {
+        ghost.setAttribute('transform', 'translate(622, 114)');
+        ghost.style.transform = 'translate(622px, 114px)';
+        ghost.style.opacity = '1';
+        beam.style.opacity = '1';
+        title.textContent = 'SPÖK-ROUTER (' + p.activeRole.toUpperCase() + ' PÅ R2)';
+      } else {
+        ghost.setAttribute('transform', 'translate(424, 114)');
+        ghost.style.transform = 'translate(424px, 114px)';
+        ghost.style.opacity = '0.45';
+        beam.style.opacity = '0';
+        title.textContent = 'SPÖK-ROUTER (INGEN ' + p.activeRole.toUpperCase() + ')';
+      }
+    }
+
+    function renderHoldHud() {
+      const r1Hud = document.getElementById('r1-hold-hud');
+      const r2Hud = document.getElementById('r2-hold-hud');
+      r1Hud.classList.add('hidden');
+      r2Hud.classList.add('hidden');
+
+      if (!state.holdCountdown.active || !state.holdCountdown.watcher) return;
+      const w = state.holdCountdown.watcher;
+      const hud = document.getElementById(w + '-hold-hud');
+      const bar = document.getElementById(w + '-hold-bar');
+      const txt = document.getElementById(w + '-hold-text');
+      const ratio = Math.max(0, state.holdCountdown.remaining / state.holdCountdown.total);
+
+      hud.classList.remove('hidden');
+      bar.setAttribute('width', (196 * ratio).toFixed(1));
+      const lbl = state.protocol === 'HSRP' ? 'Hold time: ' : 'Master Down: ';
+      txt.textContent = lbl + state.holdCountdown.remaining.toFixed(1) + 's';
+    }
+
+    function renderTables() {
+      const p = P();
+      document.getElementById('arp-gw-mac').textContent = state.pc1ArpLearned ? state.pc1ArpMac : '(Söker via ARP...)';
+      document.getElementById('arp-gw-type').textContent = state.pc1ArpLearned ? 'Dynamisk (vMAC)' : 'Ej inlärd';
+
+      document.getElementById('cam-vmac-addr').textContent = p.vmac;
+      document.getElementById('cam-vmac-port').textContent = state.sw1VmacPort;
+      document.getElementById('cam-vmac-owner').textContent =
+        state.sw1VmacPort === 'Gi0/1'
+          ? 'Virtuell GW (R1)'
+          : state.sw1VmacPort === 'Gi0/2'
+          ? 'Virtuell GW (R2)'
+          : 'Ingen aktiv gateway';
+
+      document.getElementById('cam-r1-port').textContent = isLanReachable('r1') ? 'Gi0/1' : 'Åldrad';
+      document.getElementById('cam-r2-port').textContent = isLanReachable('r2') ? 'Gi0/2' : 'Åldrad';
+    }
+
+    function renderControls() {
+      const p = P();
+
+      // Action button styles
+      function styleToggleBtn(btnId, textId, stateId, isUp, downText, upText, stateUpLabel, stateDownLabel) {
+        const btn = document.getElementById(btnId);
+        document.getElementById(textId).textContent = isUp ? downText : upText;
+        document.getElementById(stateId).textContent = isUp ? stateUpLabel : stateDownLabel;
+        btn.className = 'w-full px-4 py-2.5 text-xs font-semibold rounded-lg border transition-colors text-left flex items-center justify-between gap-2 ' + (
+          isUp
+            ? 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-800 dark:text-slate-100 hover:bg-red-50 dark:hover:bg-red-950/40 hover:border-red-300 dark:hover:border-red-700'
+            : 'border-red-400 dark:border-red-600 bg-red-50 dark:bg-red-950/50 text-red-900 dark:text-red-100 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:border-emerald-400'
+        );
+      }
+
+      styleToggleBtn('btn-toggle-r1', 'btn-toggle-r1-text', 'btn-toggle-r1-state', state.r1.up,
+        'Krascha / Stäng av R1', 'Återställ / Starta R1 igen (Preempt-test)', 'R1 UPPE', 'R1 NERE');
+      styleToggleBtn('btn-toggle-lan1', 'btn-toggle-lan1-text', 'btn-toggle-lan1-state', state.links.lan1,
+        'Klipp LAN-kabel till R1 (Gi0/0)', 'Koppla in R1:s LAN-kabel igen', 'LAN 1 UP', 'LAN 1 KLIPPT');
+      styleToggleBtn('btn-toggle-wan1', 'btn-toggle-wan1-text', 'btn-toggle-wan1-state', state.links.wan1,
+        'Klipp R1:s WAN-länk (Gi0/1)', 'Återställ R1:s WAN-länk (Gi0/1)', 'WAN 1 UP', 'WAN 1 KLIPPT');
+      styleToggleBtn('btn-toggle-r2', 'btn-toggle-r2-text', 'btn-toggle-r2-state', state.r2.up,
+        'Krascha / Stäng av R2', 'Återställ / Starta R2 igen', 'R2 UPPE', 'R2 NERE');
+
+      // Priority & Checkboxes
+      const r1Eff = getEffPriority('r1');
+      document.getElementById('r1-prio-slider').value = state.r1.priority;
+      document.getElementById('r1-base-prio-val').textContent = state.r1.priority;
+      document.getElementById('r1-eff-prio-readout').textContent =
+        r1Eff !== state.r1.priority
+          ? 'Bas: ' + state.r1.priority + ' → Effektiv: ' + r1Eff
+          : 'Prioritet: ' + state.r1.priority;
+
+      document.getElementById('r2-prio-slider').value = state.r2.priority;
+      document.getElementById('r2-base-prio-val').textContent = state.r2.priority;
+      document.getElementById('r2-eff-prio-readout').textContent = 'Prioritet: ' + state.r2.priority;
+
+      document.getElementById('r1-preempt-cb').checked = state.r1.preempt;
+      document.getElementById('r2-preempt-cb').checked = state.r2.preempt;
+      document.getElementById('r1-preempt-cmd-hint').textContent = p.preemptHint;
+      document.getElementById('r2-preempt-cmd-hint').textContent = p.preemptHint;
+      document.getElementById('r1-track-cb').checked = state.r1.trackWan;
+      document.getElementById('show-hellos-cb').checked = state.showHellos;
+
+      // Decrement buttons
+      const dec5 = document.getElementById('dec-5-btn');
+      const dec20 = document.getElementById('dec-20-btn');
+      const decActive = 'px-3 py-1 font-semibold transition-colors bg-sky-600 text-white dark:bg-sky-500 dark:text-slate-950';
+      const decIdle = 'px-3 py-1 font-semibold transition-colors bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300';
+      dec5.className = state.r1.trackDecrement === 5 ? decActive : decIdle;
+      dec20.className = state.r1.trackDecrement === 20 ? decActive : decIdle;
+    }
+
+    function renderFsm() {
+      const p = P();
+      document.getElementById('fsm-title').textContent = p.fsmLabel;
+      const r1El = document.getElementById('fsm-r1-state');
+      const r2El = document.getElementById('fsm-r2-state');
+
+      function applyFsmStyle(el, rid) {
+        const st = state[rid].fsmState;
+        el.textContent = st;
+        if (!state[rid].up || !isLanReachable(rid)) {
+          el.className = 'font-bold text-red-600 dark:text-red-400';
+        } else if (state.activeOwner === rid) {
+          el.className = 'font-bold text-emerald-700 dark:text-emerald-400';
+        } else {
+          el.className = 'font-bold text-amber-700 dark:text-amber-400';
+        }
+      }
+
+      applyFsmStyle(r1El, 'r1');
+      applyFsmStyle(r2El, 'r2');
+    }
+
+    function renderLogs() {
+      const container = document.getElementById('teacher-log-list');
+      container.innerHTML = '';
+      state.logs.forEach(function (entry) {
+        const row = document.createElement('div');
+        row.className = 'pb-2.5 border-b border-slate-100 dark:border-slate-800 last:border-b-0 last:pb-0';
+        const toneCls = entry.tone === 'error'
+          ? 'text-red-700 dark:text-red-400'
+          : entry.tone === 'warn'
+          ? 'text-amber-700 dark:text-amber-400'
+          : entry.tone === 'success'
+          ? 'text-emerald-700 dark:text-emerald-400'
+          : 'text-sky-700 dark:text-sky-400';
+
+        row.innerHTML =
+          '<div class="flex items-baseline justify-between gap-2">' +
+            '<span class="font-semibold ' + toneCls + '"></span>' +
+            '<span class="font-mono text-[10.5px] text-slate-400 shrink-0 tabular-nums"></span>' +
+          '</div>' +
+          '<p class="text-slate-600 dark:text-slate-300 mt-0.5"></p>';
+        row.querySelector('span').textContent = entry.title;
+        row.querySelectorAll('span')[1].textContent = entry.time;
+        row.querySelector('p').textContent = entry.detail;
+        container.appendChild(row);
+      });
+    }
+
+    function renderCli() {
+      const rid = state.selectedCliRouter;
+      const r = state[rid];
+      const other = state[otherOf(rid)];
+      const p = P();
+      const effPrio = getEffPriority(rid);
+
+      const tab1 = document.getElementById('cli-tab-r1');
+      const tab2 = document.getElementById('cli-tab-r2');
+      const selCls = 'px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap bg-white dark:bg-slate-800 text-sky-700 dark:text-sky-300 shadow-sm';
+      const unselCls = 'px-3 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap text-slate-600 dark:text-slate-400';
+      tab1.className = rid === 'r1' ? selCls : unselCls;
+      tab2.className = rid === 'r2' ? selCls : unselCls;
+      tab1.setAttribute('aria-selected', rid === 'r1' ? 'true' : 'false');
+      tab2.setAttribute('aria-selected', rid === 'r2' ? 'true' : 'false');
+
+      document.getElementById('cli-cfg-cmd').textContent = r.name + '# show running-config interface Gi0/0';
+      document.getElementById('cli-brief-cmd').textContent = r.name + '# ' + (state.protocol === 'HSRP' ? 'show standby brief' : 'show vrrp brief');
+
+      // Running-config output
+      const cfgLines = [
+        'interface GigabitEthernet0/0',
+        ' description LAN mot Switch SW1',
+        ' ip address ' + r.ip + ' 255.255.255.0'
+      ];
+
+      if (state.protocol === 'HSRP') {
+        cfgLines.push(' standby 1 ip 192.168.1.1');
+        cfgLines.push(' standby 1 priority ' + r.priority);
+        if (r.preempt) cfgLines.push(' standby 1 preempt');
+        if (rid === 'r1' && r.trackWan) {
+          cfgLines.push(' standby 1 track GigabitEthernet0/1 ' + r.trackDecrement);
+        }
+      } else {
+        cfgLines.push(' vrrp 1 ip 192.168.1.1');
+        cfgLines.push(' vrrp 1 priority ' + r.priority);
+        if (!r.preempt) cfgLines.push(' no vrrp 1 preempt');
+        else cfgLines.push(' vrrp 1 preempt');
+        if (rid === 'r1' && r.trackWan) {
+          cfgLines.push(' vrrp 1 track 1 decrement ' + r.trackDecrement + '  ! (Gi0/1)');
+        }
+      }
+
+      if (!r.up) {
+        cfgLines.push(' ! [ENHETEN ÄR AVSTÄNGD / KRASCHAD]');
+      } else if (!isLanReachable(rid)) {
+        cfgLines.push(' ! [LÄNK NERE: line protocol is down]');
+      }
+      cfgLines.push('!');
+
+      document.getElementById('cli-cfg-output').textContent = cfgLines.join('\n');
+
+      // show standby brief / show vrrp brief
+      if (!r.up) {
+        document.getElementById('cli-brief-output').textContent = '% Konsolen svarar inte — ' + r.name + ' är avstängd.';
+        return;
+      }
+
+      const pFlag = r.preempt ? 'P' : ' ';
+      const localState = !isLanReachable(rid) ? 'Init' : r.fsmState;
+      const activeCol = state.activeOwner === rid
+        ? 'local'
+        : (state.activeOwner && isLanReachable(rid) ? state[state.activeOwner].ip : 'unknown');
+      const standbyCol = state.activeOwner === rid
+        ? (isLanReachable(other.id) ? other.ip : 'unknown')
+        : (isLanReachable(rid) ? 'local' : 'unknown');
+
+      function pad(str, len) {
+        str = String(str);
+        return str.length >= len ? str : str + ' '.repeat(len - str.length);
+      }
+
+      if (state.protocol === 'HSRP') {
+        const lines = [
+          '                     P indicates configured to preempt.',
+          '                     |',
+          'Interface   Grp  Pri P State    Active          Standby         Virtual IP',
+          pad('Gi0/0', 12) + pad('1', 5) + pad(effPrio, 4) + pad(pFlag, 2) + pad(localState, 9) + pad(activeCol, 16) + pad(standbyCol, 16) + '192.168.1.1'
+        ];
+        if (rid === 'r1' && r.trackWan && !state.links.wan1) {
+          lines.push('  Track Gi0/1 state Down decrement ' + r.trackDecrement + ' (Bas ' + r.priority + ' -> ' + effPrio + ')');
+        }
+        document.getElementById('cli-brief-output').textContent = lines.join('\n');
+      } else {
+        const lines = [
+          'Interface          Grp Pri Time  Own Pre State   Master addr     Group addr',
+          pad('Gi0/0', 19) + pad('1', 4) + pad(effPrio, 4) + pad('3609', 6) + pad('-', 4) + pad(r.preempt ? 'Y' : 'N', 4) + pad(localState, 8) + pad(activeCol === 'local' ? r.ip : activeCol, 16) + '192.168.1.1'
+        ];
+        if (rid === 'r1' && r.trackWan && !state.links.wan1) {
+          lines.push('  Track object 1 (Gi0/1) Down decrement ' + r.trackDecrement + ' (Bas ' + r.priority + ' -> ' + effPrio + ')');
+        }
+        document.getElementById('cli-brief-output').textContent = lines.join('\n');
+      }
+    }
+
+    function renderDynamicSvg() {
+      const pktLayer = document.getElementById('packet-layer');
+      const calloutLayer = document.getElementById('callout-layer');
+
+      // Render packets
+      let pktHtml = '';
+      for (let i = 0; i < state.packets.length; i++) {
+        const pk = state.packets[i];
+        const a = pk.waypoints[pk.segIndex];
+        const b = pk.waypoints[pk.segIndex + 1];
+        if (!a || !b) continue;
+        const x = a.x + (b.x - a.x) * pk.segProgress;
+        const y = a.y + (b.y - a.y) * pk.segProgress;
+
+        if (pk.type === 'hello') {
+          pktHtml +=
+            '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+              '<rect x="-42" y="-10" width="84" height="20" rx="5" fill="' + pk.color + '" opacity="0.92" />' +
+              '<text x="0" y="3.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="#ffffff" class="font-mono">' + escapeXml(pk.label) + '</text>' +
+            '</g>';
+        } else {
+          const w = pk.sublabel ? 156 : 124;
+          const h = pk.sublabel ? 34 : 22;
+          pktHtml +=
+            '<g transform="translate(' + x.toFixed(1) + ',' + y.toFixed(1) + ')">' +
+              '<rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="6" fill="' + pk.color + '" stroke="#ffffff" stroke-width="1.5" />' +
+              '<text x="0" y="' + (pk.sublabel ? -2 : 4) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" class="font-mono">' + escapeXml(pk.label) + '</text>' +
+              (pk.sublabel ? '<text x="0" y="11" text-anchor="middle" font-size="9" font-weight="500" fill="#e0f2fe" class="font-mono">' + escapeXml(pk.sublabel) + '</text>' : '') +
+            '</g>';
+        }
+      }
+      pktLayer.innerHTML = pktHtml;
+
+      // Render callouts
+      let calHtml = '';
+      for (let i = 0; i < state.callouts.length; i++) {
+        const c = state.callouts[i];
+        const alpha = Math.min(1, c.life / 0.5);
+        const w = Math.max(130, c.text.length * 6.8 + 20);
+        calHtml +=
+          '<g transform="translate(' + c.x.toFixed(1) + ',' + c.y.toFixed(1) + ')" opacity="' + alpha.toFixed(2) + '">' +
+            '<rect x="' + (-w / 2) + '" y="-13" width="' + w + '" height="24" rx="6" fill="' + c.color + '" stroke="#ffffff" stroke-width="1.4" />' +
+            '<text x="0" y="3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff" class="font-sans">' + escapeXml(c.text) + '</text>' +
+          '</g>';
+      }
+      calloutLayer.innerHTML = calHtml;
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // ==================== THEME & TEACHER DOWNLOAD ====================
+    function toggleTheme() {
+      const root = document.documentElement;
+      const isDark = root.classList.toggle('dark');
+      document.getElementById('theme-icon').textContent = isDark ? '☀' : '☾';
+      document.getElementById('theme-label').textContent = isDark ? 'Ljust läge' : 'Mörkt läge';
+    }
+
+    function downloadTeacherHtml() {
+      // Clone full document and remove the teacher download button & dev-injected artifacts
+      const clone = document.documentElement.cloneNode(true);
+      clone.classList.remove('dark');
+
+      const dlBtn = clone.querySelector('#download-teacher-btn');
+      if (dlBtn) dlBtn.remove();
+
+      // Remove any Vite dev client scripts or dynamically injected Tailwind styles so standalone file initializes cleanly
+      clone.querySelectorAll('script[src*="@vite"], script[src*="/src/"]').forEach(function (el) { el.remove(); });
+      clone.querySelectorAll('head style').forEach(function (el) {
+        if (el.id !== 'fhrp-base-styles') el.remove();
+      });
+
+      // Clear transient runtime SVG layers & logs in the cloned HTML
+      const pkt = clone.querySelector('#packet-layer');
+      if (pkt) pkt.innerHTML = '';
+      const cal = clone.querySelector('#callout-layer');
+      if (cal) cal.innerHTML = '';
+      const logList = clone.querySelector('#teacher-log-list');
+      if (logList) logList.innerHTML = '';
+      const banner = clone.querySelector('#pedagogical-banner');
+      if (banner) banner.classList.add('hidden');
+
+      const htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
+    // ==================== EVENT WIRING ====================
+    function bindEvents() {
+      document.getElementById('theme-toggle-btn').addEventListener('click', toggleTheme);
+      const dlBtn = document.getElementById('download-teacher-btn');
+      if (dlBtn) dlBtn.addEventListener('click', downloadTeacherHtml);
+
+      document.getElementById('proto-hsrp-btn').addEventListener('click', function () { switchProtocol('HSRP'); });
+      document.getElementById('proto-vrrp-btn').addEventListener('click', function () { switchProtocol('VRRP'); });
+
+      document.getElementById('play-pause-btn').addEventListener('click', function () {
+        state.paused = !state.paused;
+        renderHeaderAndToolbar();
+      });
+      document.getElementById('step-forward-btn').addEventListener('click', stepForwardOnce);
+
+      document.getElementById('speed-slider').addEventListener('input', function (e) {
+        state.speed = parseFloat(e.target.value);
+        renderHeaderAndToolbar();
+      });
+
+      document.getElementById('reset-lab-btn').addEventListener('click', function () {
+        const keepProto = state.protocol;
+        state = createInitialState();
+        state.protocol = keepProto;
+        const p = P();
+        state.pc1ArpMac = p.vmac;
+        state.r1.fsmState = p.activeRole;
+        state.r2.fsmState = p.standbyRole;
+        hideBanner();
+        addLog('Labb återställd', 'Topologi och konfiguration återställdes till utgångsläget (R1 Prio 110, R2 Prio 100).', 'info');
+        renderAll();
+      });
+
+      document.getElementById('banner-close-btn').addEventListener('click', hideBanner);
+      document.getElementById('clear-log-btn').addEventListener('click', function () {
+        state.logs = [];
+        renderLogs();
+      });
+
+      // Traffic buttons
+      document.getElementById('btn-send-arp').addEventListener('click', triggerArpRequest);
+      document.getElementById('btn-send-ping').addEventListener('click', triggerPing);
+
+      // Failure buttons
+      document.getElementById('btn-toggle-r1').addEventListener('click', function () { toggleRouter('r1'); });
+      document.getElementById('btn-toggle-r2').addEventListener('click', function () { toggleRouter('r2'); });
+      document.getElementById('btn-toggle-lan1').addEventListener('click', function () { toggleLan('r1'); });
+      document.getElementById('btn-toggle-wan1').addEventListener('click', function () { toggleWan('r1'); });
+
+      // Direct clicks on SVG cables & routers
+      document.getElementById('topology-svg').addEventListener('click', function (e) {
+        const target = e.target.closest('[data-action]');
+        if (!target) return;
+        const act = target.getAttribute('data-action');
+        if (act === 'toggle-r1') toggleRouter('r1');
+        else if (act === 'toggle-r2') toggleRouter('r2');
+        else if (act === 'toggle-lan1') toggleLan('r1');
+        else if (act === 'toggle-lan2') toggleLan('r2');
+        else if (act === 'toggle-wan1') toggleWan('r1');
+        else if (act === 'toggle-wan2') toggleWan('r2');
+      });
+
+      // Priority sliders
+      document.getElementById('r1-prio-slider').addEventListener('input', function (e) {
+        state.r1.priority = parseInt(e.target.value, 10);
+        hideBanner();
+        evaluateElection('prio-change');
+      });
+      document.getElementById('r2-prio-slider').addEventListener('input', function (e) {
+        state.r2.priority = parseInt(e.target.value, 10);
+        hideBanner();
+        evaluateElection('prio-change');
+      });
+
+      // Tie-breaker button
+      document.getElementById('btn-tiebreaker').addEventListener('click', function () {
+        state.r1.priority = 100;
+        state.r2.priority = 100;
+        hideBanner();
+        addLog(
+          'Prioritet satt till 100 på både R1 och R2',
+          'Vid lika prioritet används högst fysisk LAN-IP som tie-breaker: R2 (192.168.1.3) > R1 (192.168.1.2).',
+          'info'
+        );
+        evaluateElection('tiebreaker');
+      });
+
+      // Preempt checkboxes
+      document.getElementById('r1-preempt-cb').addEventListener('change', function (e) {
+        state.r1.preempt = e.target.checked;
+        hideBanner();
+        addLog('Preempt på R1: ' + (state.r1.preempt ? 'PÅ' : 'AV'), state.r1.preempt ? 'R1 kan nu ta tillbaka rollen som ' + P().activeRole + ' när den har högre prioritet.' : 'R1 kommer INTE ta tillbaka rollen automatiskt vid återstart.', 'info');
+        evaluateElection('preempt-change');
+      });
+      document.getElementById('r2-preempt-cb').addEventListener('change', function (e) {
+        state.r2.preempt = e.target.checked;
+        hideBanner();
+        addLog('Preempt på R2: ' + (state.r2.preempt ? 'PÅ' : 'AV'), state.r2.preempt ? 'R2 kan nu ta över som ' + P().activeRole + ' om R1:s prioritet sjunker under R2.' : 'R2 tar bara över om Hold Timer löper ut, inte vid lägre prioritet på R1.', 'info');
+        evaluateElection('preempt-change');
+      });
+
+      // Interface tracking
+      document.getElementById('r1-track-cb').addEventListener('change', function (e) {
+        state.r1.trackWan = e.target.checked;
+        hideBanner();
+        addLog(
+          'Interface Tracking på R1: ' + (state.r1.trackWan ? 'PÅ (Gi0/1, -' + state.r1.trackDecrement + ')' : 'AV'),
+          state.r1.trackWan
+            ? 'R1 övervakar nu sin WAN-länk Gi0/1 och sänker sin prioritet med ' + state.r1.trackDecrement + ' om länken går ner.'
+            : 'R1 övervakar inte längre Gi0/1 i ' + P().name + '.',
+          'info'
+        );
+        evaluateElection(state.r1.trackWan && !state.links.wan1 ? 'wan1-down-track' : 'track-change');
+      });
+
+      document.getElementById('dec-5-btn').addEventListener('click', function () {
+        state.r1.trackDecrement = 5;
+        hideBanner();
+        evaluateElection(state.r1.trackWan && !state.links.wan1 ? 'wan1-down-track' : 'dec-change');
+      });
+      document.getElementById('dec-20-btn').addEventListener('click', function () {
+        state.r1.trackDecrement = 20;
+        hideBanner();
+        evaluateElection(state.r1.trackWan && !state.links.wan1 ? 'wan1-down-track' : 'dec-change');
+      });
+
+      // Hello toggle
+      document.getElementById('show-hellos-cb').addEventListener('change', function (e) {
+        state.showHellos = e.target.checked;
+      });
+
+      // CLI tabs
+      document.getElementById('cli-tab-r1').addEventListener('click', function () {
+        state.selectedCliRouter = 'r1';
+        renderCli();
+      });
+      document.getElementById('cli-tab-r2').addEventListener('click', function () {
+        state.selectedCliRouter = 'r2';
+        renderCli();
+      });
+    }
+
+    // ==================== INIT ====================
+    function init() {
+      bindEvents();
+      addLog(
+        'Simulatorn startad (HSRP Grupp 1)',
+        'R1 (Prio 110) är Active och äger den virtuella routern 192.168.1.1 (vMAC 0000.0c07.ac01). R2 (Prio 100) är Standby.',
+        'success'
+      );
+      renderAll();
+      requestAnimationFrame(animationLoop);
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', init);
+    } else {
+      init();
+    }
+  })();
+  </script>
+
+
+</body></html>
