@@ -41,7 +41,7 @@
         <a href="#guide" class="hover:text-slate-900 dark:hover:text-white whitespace-nowrap">Lärguide</a>
       </nav>
       <button id="themeToggle" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 whitespace-nowrap shrink-0">
-        Växla tema
+        Light mode
       </button>
     </div>
   </header>
@@ -590,8 +590,21 @@
       });
     });
 
+    function syncThemeButton() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+      document.getElementById('themeToggle').textContent = isDark ? 'Light mode' : 'Dark mode';
+    }
+    try {
+      const savedTheme = localStorage.getItem('zbfw-theme');
+      if (savedTheme === 'light') document.documentElement.classList.remove('dark');
+      if (savedTheme === 'dark') document.documentElement.classList.add('dark');
+    } catch (e) {}
+    syncThemeButton();
     document.getElementById('themeToggle').addEventListener('click', () => {
-      document.documentElement.classList.toggle('dark');
+      const isDark = document.documentElement.classList.toggle('dark');
+      try { localStorage.setItem('zbfw-theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      syncThemeButton();
     });
     document.getElementById('clearSessionsBtn').addEventListener('click', () => {
       sessions = [];
