@@ -1,0 +1,3199 @@
+<!DOCTYPE html>
+<html lang="sv" class="h-full antialiased"><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VLAN &amp; Router-on-a-Stick Labb — Interaktiv CCNA-simulator</title>
+  <meta name="description" content="Interaktiv CCNA-simulator på svenska för VLAN, 802.1Q Trunking, Native VLAN, Allowed VLANs och Inter-VLAN Routing (ROAS).">
+  <meta property="og:title" content="VLAN &amp; Router-on-a-Stick Labb">
+  <meta property="og:description" content="Interaktiv CCNA-simulator på svenska för VLAN, 802.1Q Trunking, Native VLAN, Allowed VLANs och Inter-VLAN Routing (ROAS).">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style id="app-custom-styles">
+    :root {
+      --bg-page: #f3f5f8;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-canvas: #ffffff;
+      --border-hairline: #dce2ec;
+      --border-strong: #c4cfdf;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --svg-grid-dot: #cbd5e1;
+      --svg-device-bg: #ffffff;
+      --svg-device-stroke: #334155;
+      --svg-device-inner: #f1f5f9;
+      --svg-trunk-outer: #334155;
+      --svg-trunk-inner: #cbd5e1;
+      --svg-plaque-bg: #f8fafc;
+      --svg-plaque-border: #cbd5e1;
+      --svg-packet-bg: #ffffff;
+      --svg-packet-stroke: #0f172a;
+      --svg-packet-text: #0f172a;
+      --svg-packet-sub: #475569;
+      --cli-bg: #0f172a;
+      --cli-text: #e2e8f0;
+    }
+
+    html.dark {
+      --bg-page: #0b1120;
+      --bg-surface: #111827;
+      --bg-subtle: #182234;
+      --bg-canvas: #0f172a;
+      --border-hairline: #233044;
+      --border-strong: #334561;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #7c8ea6;
+      --svg-grid-dot: #1e2d45;
+      --svg-device-bg: #162235;
+      --svg-device-stroke: #94a3b8;
+      --svg-device-inner: #1e2d45;
+      --svg-trunk-outer: #94a3b8;
+      --svg-trunk-inner: #1e293b;
+      --svg-plaque-bg: #162235;
+      --svg-plaque-border: #334561;
+      --svg-packet-bg: #1e293b;
+      --svg-packet-stroke: #f8fafc;
+      --svg-packet-text: #f8fafc;
+      --svg-packet-sub: #cbd5e1;
+      --cli-bg: #090e1a;
+      --cli-text: #e2e8f0;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      transition: background-color 180ms ease, color 180ms ease;
+    }
+
+    .surface-panel {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Custom clean scrollbars */
+    .thin-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 3px;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.55);
+    }
+
+    /* Packet & explosion SVG animations */
+    @keyframes dropPulse {
+      0% { transform: scale(0.4); opacity: 1; }
+      60% { transform: scale(1.25); opacity: 0.9; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .drop-ring-anim {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: dropPulse 0.9s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    @keyframes successRing {
+      0% { transform: scale(0.85); opacity: 0.9; }
+      100% { transform: scale(1.35); opacity: 0; }
+    }
+    .success-ring-anim {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: successRing 1.1s ease-out infinite;
+    }
+
+    @keyframes routerPulse {
+      0%, 100% { stroke-opacity: 0.9; }
+      50% { stroke-opacity: 0.35; }
+    }
+    .router-active-ring {
+      animation: routerPulse 0.9s ease-in-out infinite;
+    }
+
+    /* Range slider polish */
+    input[type="range"] {
+      accent-color: #2563eb;
+    }
+    html.dark input[type="range"] {
+      accent-color: #3b82f6;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .drop-ring-anim, .success-ring-anim, .router-active-ring {
+        animation: none;
+      }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=29045eb3"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4"></script></head>
+<body class="min-h-full flex flex-col">
+
+  <!-- TOP BAR (Clean 3-Zone Contract) -->
+  <header class="surface-panel border-x-0 border-t-0 sticky top-0 z-30">
+    <div class="max-w-[1520px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <svg class="w-6 h-6 shrink-0 text-blue-600 dark:text-blue-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2" y="14" width="20" height="6" rx="1.5"></rect>
+          <path d="M6 17h.01M10 17h.01M14 17h4"></path>
+          <circle cx="12" cy="6" r="3.5"></circle>
+          <path d="M12 9.5V14"></path>
+        </svg>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight whitespace-nowrap truncate">
+          VLAN &amp; Router-on-a-Stick Labb
+        </h1>
+      </div>
+
+      <div class="hidden md:flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+        <span>802.1Q Trunking</span>
+        <span aria-hidden="true">·</span>
+        <span>Native &amp; Allowed VLANs</span>
+        <span aria-hidden="true">·</span>
+        <span>Inter-VLAN Routing (ROAS)</span>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button id="theme-toggle-btn" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" aria-label="Växla mellan ljust och mörkt tema">
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+          <svg id="theme-icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+          <span id="theme-toggle-label">Mörkt läge</span>
+        </button>
+
+        
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+
+    <!-- SIMULATION & TRAFFIC TOOLBAR -->
+    <section class="surface-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3" aria-label="Trafik- och animationskontroller">
+      <div class="flex flex-wrap items-center gap-3">
+        <!-- Traffic Source -->
+        <div class="flex items-center gap-2">
+          <label for="src-pc-select" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Från:</label>
+          <select id="src-pc-select" class="text-xs font-mono font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"><option value="PC1" selected="">PC1 (VLAN 10 · 192.168.10.11)</option><option value="PC2">PC2 (VLAN 20 · 192.168.20.12)</option><option value="PC3">PC3 (VLAN 10 · 192.168.10.13)</option><option value="PC4">PC4 (VLAN 10 · 192.168.10.14)</option><option value="PC5">PC5 (VLAN 20 · 192.168.20.15)</option><option value="PC6">PC6 (VLAN 20 · 192.168.20.16)</option></select>
+        </div>
+
+        <!-- Traffic Dest -->
+        <div class="flex items-center gap-2 opacity-45" id="dst-pc-wrapper">
+          <label for="dst-pc-select" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap">Till:</label>
+          <select id="dst-pc-select" class="text-xs font-mono font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500" disabled=""><option value="PC1">PC1 (VLAN 10 · 192.168.10.11)</option><option value="PC2">PC2 (VLAN 20 · 192.168.20.12)</option><option value="PC3">PC3 (VLAN 10 · 192.168.10.13)</option><option value="PC4">PC4 (VLAN 10 · 192.168.10.14)</option><option value="PC5" selected="">PC5 (VLAN 20 · 192.168.20.15)</option><option value="PC6">PC6 (VLAN 20 · 192.168.20.16)</option></select>
+        </div>
+
+        <!-- Packet Type Segmented Control -->
+        <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700" role="group" aria-label="Pakettyp">
+          <button id="type-unicast-btn" type="button" class="px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
+            Unicast (Ping)
+          </button>
+          <button id="type-broadcast-btn" type="button" class="px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
+            Broadcast (ARP)
+          </button>
+        </div>
+
+        <!-- Scenario Preset Quick Loader -->
+        <div class="flex items-center gap-2">
+          <label for="preset-select" class="text-xs font-semibold text-slate-600 dark:text-slate-300 whitespace-nowrap hidden xl:inline">Scenario:</label>
+          <select id="preset-select" aria-label="Välj förinställt övningsscenario" class="text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+            <option value="">Förvalda CCNA-scenarier...</option>
+            <option value="same-vlan">1. Samma VLAN över Trunk (PC1 → PC4)</option>
+            <option value="inter-vlan">2. Inter-VLAN Routing via ROAS (PC1 → PC5)</option>
+            <option value="allowed-block">3. Blockerat i Allowed VLANs (DROP)</option>
+            <option value="native-untagged">4. Native VLAN skickas otaggat (VLAN 10)</option>
+            <option value="native-mismatch">5. Native VLAN Mismatch (SW1=10, SW2=20)</option>
+            <option value="native-none">6. Otaggad ram droppas (Inget Native VLAN)</option>
+            <option value="subif-down">7. Inaktiverat Subinterface på R1 (DROP)</option>
+            <option value="arp-broadcast">8. ARP Broadcast &amp; Broadcast-domäner</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Playback Controls & Speed Slider -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="send-packet-btn" type="button" class="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+          <span>Skicka paket</span>
+        </button>
+
+        <button id="pause-resume-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0" disabled="">
+          <span id="pause-resume-label">Pausa</span>
+        </button>
+
+        <button id="step-forward-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors whitespace-nowrap shrink-0" title="Kör eller stega framåt ett steg i taget">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"></polygon><line x1="19" y1="5" x2="19" y2="19"></line></svg>
+          <span>Stega framåt</span>
+        </button>
+
+        <button id="reset-sim-btn" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0">
+          Rensa
+        </button>
+
+        <div class="h-5 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
+
+        <div class="flex items-center gap-2">
+          <label for="speed-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300 whitespace-nowrap">Hastighet:</label>
+          <input id="speed-slider" type="range" min="0.4" max="2.4" step="0.1" value="1.0" class="w-24 cursor-pointer">
+          <span id="speed-readout" class="text-xs font-mono font-semibold tabular-nums text-slate-700 dark:text-slate-200 w-20 whitespace-nowrap">1.0x (2.6s)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TWO-ZONE SANDBOX GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+      <!-- LEFT / MAIN STAGE (8 cols on lg+) -->
+      <div class="lg:col-span-8 flex flex-col gap-4 min-w-0">
+
+        <!-- STANDALONE LIVE STEP CALLOUT CARD (Fixed 3-line height, top-aligned to prevent layout jump) -->
+        <section id="live-step-banner" class="surface-panel rounded-xl px-4 py-3 h-[86px] overflow-y-auto thin-scroll flex items-start justify-between gap-4" aria-label="Aktuellt simuleringssteg" aria-live="polite">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <span id="step-counter" class="text-xs font-mono font-bold tabular-nums text-blue-600 dark:text-blue-400 whitespace-nowrap shrink-0 leading-snug pt-[1px]">Redo</span>
+            <span class="text-slate-300 dark:text-slate-600 leading-snug select-none shrink-0" aria-hidden="true">|</span>
+            <p id="step-banner-text" class="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug">Välj käll-PC och mål-PC ovan och klicka på <strong class="font-semibold">Skicka paket</strong> eller <strong class="font-semibold">Stega framåt</strong> för att följa 802.1Q-taggning och routing.</p>
+          </div>
+          <div id="step-mode-indicator" class="text-xs font-mono font-semibold text-amber-700 dark:text-amber-300 whitespace-nowrap shrink-0 leading-snug pt-[1px] hidden">Simulering klar</div>
+        </section>
+
+        <!-- INTERACTIVE SVG TOPOLOGY CARD -->
+        <section class="surface-panel rounded-xl overflow-hidden flex flex-col" aria-label="Nätverkstopologi">
+          <!-- SVG Stage -->
+          <div class="relative w-full overflow-x-auto" style="background-color: var(--bg-canvas);">
+            <svg id="topology-svg" viewBox="0 0 1000 555" class="w-full h-auto min-w-[740px] block select-none" role="img" aria-label="Interaktiv nätverkstopologi med Router R1, Switch SW1, Switch SW2 och datorerna PC1 till PC6">
+              <defs>
+                <pattern id="bg-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+                  <circle cx="2" cy="2" r="1.15" fill="var(--svg-grid-dot)" opacity="0.65"></circle>
+                </pattern>
+                <filter id="packet-shadow" x="-20%" y="-25%" width="140%" height="160%">
+                  <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.22"></feDropShadow>
+                </filter>
+                <filter id="device-shadow" x="-10%" y="-10%" width="120%" height="130%">
+                  <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.1"></feDropShadow>
+                </filter>
+              </defs>
+
+              <!-- Subtle Architectural Grid -->
+              <rect x="0" y="0" width="1000" height="555" fill="url(#bg-dots)"></rect>
+
+              <!-- Dynamic Static Topology Layer -->
+              <g id="links-layer"></g>
+              <g id="devices-layer"></g>
+              <g id="labels-layer"></g>
+
+              <!-- Dynamic Animation Layers -->
+              <g id="effects-layer"></g>
+              <g id="packet-layer"></g>
+            </svg>
+          </div>
+        </section>
+
+        <!-- BOTTOM DECK: PACKET DIARY + LIVE CISCO IOS CLI -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- Paketets Dagbok (Steg-för-steg-logg) -->
+          <section class="surface-panel rounded-xl flex flex-col h-[310px]" aria-label="Paketets Dagbok">
+            <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold tracking-tight">Paketets Dagbok</h2>
+              <button id="clear-log-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors whitespace-nowrap">
+                Rensa logg
+              </button>
+            </div>
+            <div id="event-log-list" class="flex-1 overflow-y-auto thin-scroll p-3 space-y-2 text-xs leading-relaxed"><div class="text-slate-500 dark:text-slate-400 py-8 text-center">Ingen trafik skickad ännu. Starta en simulering för att se exakt vad som händer vid varje port och hopp.</div></div>
+          </section>
+
+          <!-- Live Cisco IOS CLI -->
+          <section class="surface-panel rounded-xl flex flex-col h-[310px] overflow-hidden" aria-label="Live Cisco IOS CLI">
+            <div class="px-3 py-2 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1" role="tablist" aria-label="Välj Cisco-enhet">
+                <button data-cli-tab="SW1" role="tab" type="button" class="cli-tab-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap bg-slate-900 text-white dark:bg-blue-600 dark:text-white">SW1</button>
+                <button data-cli-tab="SW2" role="tab" type="button" class="cli-tab-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">SW2</button>
+                <button data-cli-tab="R1" role="tab" type="button" class="cli-tab-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">Router R1</button>
+              </div>
+              <button id="copy-cli-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors whitespace-nowrap">
+                Kopiera CLI
+              </button>
+            </div>
+            <pre id="cli-output" class="flex-1 overflow-auto thin-scroll p-3.5 text-[11.5px] leading-relaxed font-mono m-0" style="background-color: var(--cli-bg); color: var(--cli-text);"></pre>
+          </section>
+
+        </div>
+      </div>
+
+      <!-- RIGHT SIDEBAR: CONFIGURATION DECK (4 cols on lg+) -->
+      <aside class="lg:col-span-4 surface-panel rounded-xl flex flex-col overflow-hidden" aria-label="Nätverkskonfiguration">
+        <div class="px-4 pt-3.5 pb-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold tracking-tight">Konfigurationspanel</h2>
+          <button id="reset-config-btn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100 transition-colors whitespace-nowrap">
+            Återställ standard
+          </button>
+        </div>
+
+        <!-- Config Navigation Tabs -->
+        <div class="px-3 py-2 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50">
+          <div class="grid grid-cols-4 gap-1 p-0.5 rounded-lg bg-slate-200/70 dark:bg-slate-800" role="tablist" aria-label="Konfigurationsflikar">
+            <button data-cfg-tab="vlans" role="tab" type="button" class="cfg-tab-btn px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">VLAN</button>
+            <button data-cfg-tab="access" role="tab" type="button" class="cfg-tab-btn px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">Portar</button>
+            <button data-cfg-tab="trunks" role="tab" type="button" class="cfg-tab-btn px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">Trunkar</button>
+            <button data-cfg-tab="router" role="tab" type="button" class="cfg-tab-btn px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">Router R1</button>
+          </div>
+        </div>
+
+        <!-- Tab Body Container -->
+        <div id="config-tab-body" class="p-4 space-y-4 overflow-y-auto thin-scroll max-h-[820px]"></div>
+
+        <!-- Compact Global Warning Footer (Only visible if Native VLAN Mismatch or disabled subinterface exists) -->
+        <div id="config-health-bar" class="hidden px-4 py-2.5 border-t border-amber-300/70 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/40 text-xs text-amber-900 dark:text-amber-200 leading-snug"></div>
+      </aside>
+
+    </div>
+  </main>
+
+  <!-- Toast feedback container -->
+  <div id="toast-banner" class="fixed bottom-4 right-4 z-50 hidden px-4 py-2.5 rounded-lg bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-semibold shadow-lg transition-opacity"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+       * 1. STATE & DATA MODEL
+       * ======================================================================= */
+      const VLAN_META = {
+        A: {
+          key: 'A',
+          slotName: 'VLAN A',
+          defaultId: 10,
+          defaultLabel: 'Kontor',
+          color: '#2563EB',
+          darkColor: '#3B82F6',
+          softBg: 'rgba(37, 99, 235, 0.12)',
+          textClass: 'text-blue-700 dark:text-blue-400',
+          isUserVlan: true
+        },
+        B: {
+          key: 'B',
+          slotName: 'VLAN B',
+          defaultId: 20,
+          defaultLabel: 'Teknik',
+          color: '#059669',
+          darkColor: '#10B981',
+          softBg: 'rgba(5, 150, 105, 0.12)',
+          textClass: 'text-emerald-700 dark:text-emerald-400',
+          isUserVlan: true
+        },
+        C: {
+          key: 'C',
+          slotName: 'VLAN C',
+          defaultId: 30,
+          defaultLabel: 'Gäst',
+          color: '#EA580C',
+          darkColor: '#F97316',
+          softBg: 'rgba(234, 88, 12, 0.12)',
+          textClass: 'text-orange-700 dark:text-orange-400',
+          isUserVlan: true
+        },
+        N: {
+          key: 'N',
+          slotName: 'Extra / Native',
+          defaultId: 99,
+          defaultLabel: 'Native/Mgmt',
+          color: '#CA8A04',
+          darkColor: '#EAB308',
+          softBg: 'rgba(202, 138, 4, 0.14)',
+          textClass: 'text-amber-700 dark:text-amber-400',
+          isUserVlan: false
+        }
+      };
+
+      const PC_DEFS = [
+        { id: 'PC1', sw: 'SW1', port: 'Fa0/1', hostOctet: 11, mac: 'AA:01', x: 100, y: 468, portX: 200, portY: 295 },
+        { id: 'PC2', sw: 'SW1', port: 'Fa0/2', hostOctet: 12, mac: 'AA:02', x: 260, y: 468, portX: 260, portY: 295 },
+        { id: 'PC3', sw: 'SW1', port: 'Fa0/3', hostOctet: 13, mac: 'AA:03', x: 420, y: 468, portX: 320, portY: 295 },
+        { id: 'PC4', sw: 'SW2', port: 'Fa0/1', hostOctet: 14, mac: 'AA:04', x: 580, y: 468, portX: 680, portY: 295 },
+        { id: 'PC5', sw: 'SW2', port: 'Fa0/2', hostOctet: 15, mac: 'AA:05', x: 740, y: 468, portX: 740, portY: 295 },
+        { id: 'PC6', sw: 'SW2', port: 'Fa0/3', hostOctet: 16, mac: 'AA:06', x: 900, y: 468, portX: 800, portY: 295 }
+      ];
+
+      const COORDS = {
+        R1: { x: 500, y: 74, portX: 500, portY: 112 },
+        SW1: { x: 260, y: 260, topX: 260, topY: 224, rightX: 348, rightY: 260 },
+        SW2: { x: 740, y: 260, leftX: 652, leftY: 260 },
+        trunk2ElbowR1: { x: 500, y: 164 },
+        trunk2ElbowSW1: { x: 260, y: 164 }
+      };
+
+      function createDefaultState() {
+        return {
+          darkMode: false,
+          activeConfigTab: 'vlans',
+          activeCliTab: 'SW1',
+          activeUserVlanCount: 2, // 2 or 3
+          vlans: {
+            A: { id: 10, name: 'Kontor' },
+            B: { id: 20, name: 'Teknik' },
+            C: { id: 30, name: 'Gäst' },
+            N: { id: 99, name: 'Native' }
+          },
+          pcVlans: {
+            PC1: 'A',
+            PC2: 'B',
+            PC3: 'A',
+            PC4: 'A',
+            PC5: 'B',
+            PC6: 'B'
+          },
+          trunks: {
+            trunk1: {
+              // SW1 Gi0/2 <-> SW2 Gi0/2
+              allowed: { A: true, B: true, C: true, N: true },
+              nativeSw1: 'N', // 'none' | 'A' | 'B' | 'C' | 'N'
+              nativeSw2: 'N'
+            },
+            trunk2: {
+              // SW1 Gi0/1 <-> R1 Gi0/0
+              allowed: { A: true, B: true, C: true, N: true },
+              nativeSw1: 'N',
+              nativeR1: 'N'
+            }
+          },
+          routerSubifs: {
+            A: { enabled: true },
+            B: { enabled: true },
+            C: { enabled: true },
+            N: { enabled: true }
+          },
+          traffic: {
+            src: 'PC1',
+            dst: 'PC5',
+            type: 'unicast' // 'unicast' | 'broadcast'
+          },
+          speed: 1.0,
+          vlanError: ''
+        };
+      }
+
+      let state = createDefaultState();
+
+      // Animation Runtime State
+      let sim = {
+        running: false,
+        paused: false,
+        stepMode: false,
+        waitingForStep: false,
+        steps: [],
+        currentStepIndex: -1,
+        stepElapsed: 0,
+        lastTimestamp: 0,
+        rafId: null,
+        activeNodeGlow: null
+      };
+
+      /* =======================================================================
+       * 2. HELPER FUNCTIONS (IPs, Colors, VLANs, Geometry)
+       * ======================================================================= */
+      function getActiveUserVlanKeys() {
+        return state.activeUserVlanCount === 3 ? ['A', 'B', 'C'] : ['A', 'B'];
+      }
+
+      function getAllSelectableVlanKeys() {
+        return state.activeUserVlanCount === 3 ? ['A', 'B', 'C', 'N'] : ['A', 'B', 'N'];
+      }
+
+      function getVlanColor(key) {
+        if (!key || !VLAN_META[key]) return '#64748b';
+        return state.darkMode ? VLAN_META[key].darkColor : VLAN_META[key].color;
+      }
+
+      function getVlanId(key) {
+        return state.vlans[key] ? state.vlans[key].id : 0;
+      }
+
+      function getVlanLabel(key) {
+        if (!key || key === 'none') return 'Inget';
+        return `VLAN ${getVlanId(key)}`;
+      }
+
+      function getSubnetPrefix(vlanId) {
+        const id = Number(vlanId) || 1;
+        if (id >= 1 && id <= 254) {
+          return `192.168.${id}`;
+        }
+        const oct2 = Math.floor(id / 254) + 1;
+        const oct3 = (id % 254) || 1;
+        return `10.${oct2}.${oct3}`;
+      }
+
+      function getSubnetCidr(vlanKey) {
+        return `${getSubnetPrefix(getVlanId(vlanKey))}.0/24`;
+      }
+
+      function getGatewayIp(vlanKey) {
+        return `${getSubnetPrefix(getVlanId(vlanKey))}.1`;
+      }
+
+      function getPcIp(pcId) {
+        const pc = PC_DEFS.find(p => p.id === pcId);
+        const vKey = state.pcVlans[pcId];
+        return `${getSubnetPrefix(getVlanId(vKey))}.${pc.hostOctet}`;
+      }
+
+      function getPcById(pcId) {
+        return PC_DEFS.find(p => p.id === pcId);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function polylineLength(pts) {
+        let len = 0;
+        for (let i = 1; i < pts.length; i++) {
+          len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        }
+        return len;
+      }
+
+      function interpolatePolyline(pts, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        if (pts.length === 1) return pts[0];
+        const total = polylineLength(pts);
+        if (total === 0) return pts[0];
+        let target = total * clamped;
+        for (let i = 1; i < pts.length; i++) {
+          const seg = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+          if (target <= seg || i === pts.length - 1) {
+            const ratio = seg === 0 ? 0 : target / seg;
+            return {
+              x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * ratio,
+              y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * ratio
+            };
+          }
+          target -= seg;
+        }
+        return pts[pts.length - 1];
+      }
+
+      function easeInOutQuad(t) {
+        return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      }
+
+      function getPathPoints(segment) {
+        // Returns array of {x, y} along physical cable segments
+        switch (segment) {
+          case 'SW1_TO_SW2':
+            return [{ x: COORDS.SW1.rightX, y: COORDS.SW1.rightY }, { x: COORDS.SW2.leftX, y: COORDS.SW2.leftY }];
+          case 'SW2_TO_SW1':
+            return [{ x: COORDS.SW2.leftX, y: COORDS.SW2.leftY }, { x: COORDS.SW1.rightX, y: COORDS.SW1.rightY }];
+          case 'SW1_TO_R1':
+            return [
+              { x: COORDS.SW1.topX, y: COORDS.SW1.topY },
+              { x: COORDS.trunk2ElbowSW1.x, y: COORDS.trunk2ElbowSW1.y },
+              { x: COORDS.trunk2ElbowR1.x, y: COORDS.trunk2ElbowR1.y },
+              { x: COORDS.R1.portX, y: COORDS.R1.portY }
+            ];
+          case 'R1_TO_SW1':
+            return [
+              { x: COORDS.R1.portX, y: COORDS.R1.portY },
+              { x: COORDS.trunk2ElbowR1.x, y: COORDS.trunk2ElbowR1.y },
+              { x: COORDS.trunk2ElbowSW1.x, y: COORDS.trunk2ElbowSW1.y },
+              { x: COORDS.SW1.topX, y: COORDS.SW1.topY }
+            ];
+          default:
+            return [{ x: 500, y: 260 }];
+        }
+      }
+
+      function getPcToSwitchPath(pcId) {
+        const pc = getPcById(pcId);
+        return [
+          { x: pc.x, y: pc.y - 44 },
+          { x: pc.portX, y: pc.portY }
+        ];
+      }
+
+      function getSwitchToPcPath(pcId) {
+        const pc = getPcById(pcId);
+        return [
+          { x: pc.portX, y: pc.portY },
+          { x: pc.x, y: pc.y - 44 }
+        ];
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast-banner');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => {
+          el.classList.add('hidden');
+        }, 2800);
+      }
+
+      /* =======================================================================
+       * 3. SVG TOPOLOGY RENDERER
+       * ======================================================================= */
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      function svgEl(tag, attrs = {}, textContent = null) {
+        const el = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          el.setAttribute(k, v);
+        }
+        if (textContent !== null) el.textContent = textContent;
+        return el;
+      }
+
+      function renderTopology() {
+        const linksLayer = document.getElementById('links-layer');
+        const devicesLayer = document.getElementById('devices-layer');
+        const labelsLayer = document.getElementById('labels-layer');
+        linksLayer.innerHTML = '';
+        devicesLayer.innerHTML = '';
+        labelsLayer.innerHTML = '';
+
+        const selectableKeys = getAllSelectableVlanKeys();
+
+        // --- 1. TRUNK 2 (SW1 Gi0/1 <-> R1 Gi0/0) ---
+        const t2Mismatch = state.trunks.trunk2.nativeSw1 !== state.trunks.trunk2.nativeR1;
+        const t2PathD = `M ${COORDS.R1.portX} ${COORDS.R1.portY} L ${COORDS.trunk2ElbowR1.x} ${COORDS.trunk2ElbowR1.y} L ${COORDS.trunk2ElbowSW1.x} ${COORDS.trunk2ElbowSW1.y} L ${COORDS.SW1.topX} ${COORDS.SW1.topY}`;
+
+        linksLayer.appendChild(svgEl('path', {
+          d: t2PathD,
+          fill: 'none',
+          stroke: t2Mismatch ? '#dc2626' : 'var(--svg-trunk-outer)',
+          'stroke-width': '7',
+          'stroke-linejoin': 'round',
+          'stroke-linecap': 'round'
+        }));
+        linksLayer.appendChild(svgEl('path', {
+          d: t2PathD,
+          fill: 'none',
+          stroke: t2Mismatch ? '#fca5a5' : 'var(--svg-trunk-inner)',
+          'stroke-width': '2',
+          'stroke-dasharray': '7 5',
+          'stroke-linejoin': 'round'
+        }));
+
+        // --- 2. TRUNK 1 (SW1 Gi0/2 <-> SW2 Gi0/2) ---
+        const t1Mismatch = state.trunks.trunk1.nativeSw1 !== state.trunks.trunk1.nativeSw2;
+        const t1PathD = `M ${COORDS.SW1.rightX} ${COORDS.SW1.rightY} L ${COORDS.SW2.leftX} ${COORDS.SW2.leftY}`;
+
+        linksLayer.appendChild(svgEl('path', {
+          d: t1PathD,
+          fill: 'none',
+          stroke: t1Mismatch ? '#dc2626' : 'var(--svg-trunk-outer)',
+          'stroke-width': '7',
+          'stroke-linecap': 'round'
+        }));
+        linksLayer.appendChild(svgEl('path', {
+          d: t1PathD,
+          fill: 'none',
+          stroke: t1Mismatch ? '#fca5a5' : 'var(--svg-trunk-inner)',
+          'stroke-width': '2',
+          'stroke-dasharray': '7 5'
+        }));
+
+        // --- 3. ACCESS CABLES (SW1 & SW2 -> PC1..PC6) ---
+        PC_DEFS.forEach(pc => {
+          const vKey = state.pcVlans[pc.id];
+          const color = getVlanColor(vKey);
+          linksLayer.appendChild(svgEl('line', {
+            x1: pc.portX,
+            y1: pc.portY,
+            x2: pc.x,
+            y2: pc.y - 44,
+            stroke: color,
+            'stroke-width': '3.5',
+            'stroke-linecap': 'round'
+          }));
+
+          // Switch port color connector dot
+          linksLayer.appendChild(svgEl('circle', {
+            cx: pc.portX,
+            cy: pc.portY,
+            r: '5.5',
+            fill: color,
+            stroke: 'var(--svg-device-bg)',
+            'stroke-width': '2'
+          }));
+
+          // Port text label (Fa0/1..3)
+          const labelOffsetX = pc.port === 'Fa0/1' ? -18 : (pc.port === 'Fa0/3' ? 18 : 0);
+          labelsLayer.appendChild(svgEl('text', {
+            x: pc.portX + labelOffsetX,
+            y: pc.portY + 18,
+            'text-anchor': 'middle',
+            fill: 'var(--text-secondary)',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '10',
+            'font-weight': '600'
+          }, pc.port));
+        });
+
+        // --- 4. TRUNK INFO PLAQUES & PORT LABELS ---
+        // Trunk 2 Plaque
+        const t2AllowedIds = selectableKeys.filter(k => state.trunks.trunk2.allowed[k]).map(k => getVlanId(k));
+        const t2AllowedText = t2AllowedIds.length ? t2AllowedIds.join(', ') : 'Inga!';
+        const t2NatLeft = state.trunks.trunk2.nativeSw1 === 'none' ? 'Inget' : getVlanId(state.trunks.trunk2.nativeSw1);
+        const t2NatRight = state.trunks.trunk2.nativeR1 === 'none' ? 'Inget' : getVlanId(state.trunks.trunk2.nativeR1);
+
+        const t2Plaque = svgEl('g', { transform: 'translate(282, 108)' });
+        t2Plaque.appendChild(svgEl('rect', {
+          x: '0', y: '0', width: '192', height: '46', rx: '7',
+          fill: 'var(--svg-plaque-bg)',
+          stroke: t2Mismatch ? '#dc2626' : 'var(--svg-plaque-border)',
+          'stroke-width': t2Mismatch ? '1.8' : '1.2'
+        }));
+        t2Plaque.appendChild(svgEl('text', {
+          x: '10', y: '16',
+          fill: t2Mismatch ? '#dc2626' : 'var(--text-primary)',
+          'font-size': '10.5', 'font-weight': '700'
+        }, t2Mismatch ? 'TRUNK 2 · NATIVE MISMATCH!' : 'TRUNK 2 (802.1Q ROAS)'));
+        t2Plaque.appendChild(svgEl('text', {
+          x: '10', y: '30',
+          fill: 'var(--text-secondary)',
+          'font-family': '"JetBrains Mono", monospace',
+          'font-size': '9.5'
+        }, `Allowed: ${t2AllowedText}`));
+        t2Plaque.appendChild(svgEl('text', {
+          x: '10', y: '41',
+          fill: t2Mismatch ? '#dc2626' : 'var(--text-secondary)',
+          'font-family': '"JetBrains Mono", monospace',
+          'font-size': '9.5',
+          'font-weight': t2Mismatch ? '700' : '500'
+        }, `Native SW1:${t2NatLeft} ↔ R1:${t2NatRight}`));
+        labelsLayer.appendChild(t2Plaque);
+
+        // Trunk 2 Port Labels
+        labelsLayer.appendChild(svgEl('text', {
+          x: COORDS.R1.portX + 10, y: COORDS.R1.portY + 18,
+          fill: 'var(--text-primary)', 'font-family': '"JetBrains Mono", monospace', 'font-size': '10.5', 'font-weight': '700'
+        }, 'Gi0/0'));
+        labelsLayer.appendChild(svgEl('text', {
+          x: COORDS.SW1.topX - 10, y: COORDS.SW1.topY - 9,
+          'text-anchor': 'end',
+          fill: 'var(--text-primary)', 'font-family': '"JetBrains Mono", monospace', 'font-size': '10.5', 'font-weight': '700'
+        }, 'Gi0/1'));
+
+        // Trunk 1 Plaque
+        const t1AllowedIds = selectableKeys.filter(k => state.trunks.trunk1.allowed[k]).map(k => getVlanId(k));
+        const t1AllowedText = t1AllowedIds.length ? t1AllowedIds.join(', ') : 'Inga!';
+        const t1NatSw1 = state.trunks.trunk1.nativeSw1 === 'none' ? 'Inget' : getVlanId(state.trunks.trunk1.nativeSw1);
+        const t1NatSw2 = state.trunks.trunk1.nativeSw2 === 'none' ? 'Inget' : getVlanId(state.trunks.trunk1.nativeSw2);
+
+        const t1Plaque = svgEl('g', { transform: 'translate(396, 278)' });
+        t1Plaque.appendChild(svgEl('rect', {
+          x: '0', y: '0', width: '208', height: '48', rx: '7',
+          fill: 'var(--svg-plaque-bg)',
+          stroke: t1Mismatch ? '#dc2626' : 'var(--svg-plaque-border)',
+          'stroke-width': t1Mismatch ? '1.8' : '1.2'
+        }));
+        t1Plaque.appendChild(svgEl('text', {
+          x: '104', y: '16', 'text-anchor': 'middle',
+          fill: t1Mismatch ? '#dc2626' : 'var(--text-primary)',
+          'font-size': '10.5', 'font-weight': '700'
+        }, t1Mismatch ? 'TRUNK 1 · NATIVE MISMATCH!' : 'TRUNK 1 (802.1Q SW1 ↔ SW2)'));
+        t1Plaque.appendChild(svgEl('text', {
+          x: '104', y: '30', 'text-anchor': 'middle',
+          fill: 'var(--text-secondary)',
+          'font-family': '"JetBrains Mono", monospace', 'font-size': '9.5'
+        }, `Allowed: ${t1AllowedText}`));
+        t1Plaque.appendChild(svgEl('text', {
+          x: '104', y: '42', 'text-anchor': 'middle',
+          fill: t1Mismatch ? '#dc2626' : 'var(--text-secondary)',
+          'font-family': '"JetBrains Mono", monospace', 'font-size': '9.5',
+          'font-weight': t1Mismatch ? '700' : '500'
+        }, `Native SW1:${t1NatSw1} ↔ SW2:${t1NatSw2}`));
+        labelsLayer.appendChild(t1Plaque);
+
+        // Trunk 1 Port Labels
+        labelsLayer.appendChild(svgEl('text', {
+          x: COORDS.SW1.rightX + 8, y: COORDS.SW1.rightY - 10,
+          fill: 'var(--text-primary)', 'font-family': '"JetBrains Mono", monospace', 'font-size': '10.5', 'font-weight': '700'
+        }, 'Gi0/2'));
+        labelsLayer.appendChild(svgEl('text', {
+          x: COORDS.SW2.leftX - 8, y: COORDS.SW2.leftY - 10,
+          'text-anchor': 'end',
+          fill: 'var(--text-primary)', 'font-family': '"JetBrains Mono", monospace', 'font-size': '10.5', 'font-weight': '700'
+        }, 'Gi0/2'));
+
+        // --- 5. ROUTER R1 (TOP CENTER) ---
+        const r1G = svgEl('g', { id: 'node-R1', filter: 'url(#device-shadow)' });
+        r1G.appendChild(svgEl('circle', {
+          cx: COORDS.R1.x, cy: COORDS.R1.y, r: '38',
+          fill: 'var(--svg-device-bg)',
+          stroke: 'var(--svg-device-stroke)',
+          'stroke-width': '2.4'
+        }));
+        r1G.appendChild(svgEl('circle', {
+          cx: COORDS.R1.x, cy: COORDS.R1.y, r: '31',
+          fill: 'var(--svg-device-inner)',
+          stroke: 'none'
+        }));
+        // Crossing router arrows
+        const arrowColor = state.darkMode ? '#60a5fa' : '#2563eb';
+        r1G.appendChild(svgEl('path', {
+          d: `M ${COORDS.R1.x - 16} ${COORDS.R1.y - 9} L ${COORDS.R1.x + 16} ${COORDS.R1.y - 9} M ${COORDS.R1.x + 11} ${COORDS.R1.y - 13} L ${COORDS.R1.x + 16} ${COORDS.R1.y - 9} L ${COORDS.R1.x + 11} ${COORDS.R1.y - 5}`,
+          stroke: arrowColor, 'stroke-width': '2', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+        r1G.appendChild(svgEl('path', {
+          d: `M ${COORDS.R1.x + 16} ${COORDS.R1.y + 9} L ${COORDS.R1.x - 16} ${COORDS.R1.y + 9} M ${COORDS.R1.x - 11} ${COORDS.R1.y + 5} L ${COORDS.R1.x - 16} ${COORDS.R1.y + 9} L ${COORDS.R1.x - 11} ${COORDS.R1.y + 13}`,
+          stroke: arrowColor, 'stroke-width': '2', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+        r1G.appendChild(svgEl('text', {
+          x: COORDS.R1.x, y: COORDS.R1.y + 4,
+          'text-anchor': 'middle', fill: 'var(--text-primary)',
+          'font-size': '13', 'font-weight': '800'
+        }, 'R1'));
+        r1G.appendChild(svgEl('text', {
+          x: COORDS.R1.x, y: COORDS.R1.y - 45,
+          'text-anchor': 'middle', fill: 'var(--text-primary)',
+          'font-size': '12', 'font-weight': '700'
+        }, 'Router R1 (Router-on-a-Stick)'));
+        devicesLayer.appendChild(r1G);
+
+        // Router R1 Subinterfaces Info Panel (to the right of R1)
+        const subifKeys = getActiveUserVlanKeys().slice();
+        if (state.trunks.trunk2.nativeR1 === 'N') subifKeys.push('N');
+        const subBoxH = 26 + subifKeys.length * 18;
+        const subG = svgEl('g', { transform: `translate(556, ${Math.max(24, 72 - subBoxH / 2)})` });
+        subG.appendChild(svgEl('rect', {
+          x: '0', y: '0', width: '250', height: String(subBoxH), rx: '8',
+          fill: 'var(--svg-plaque-bg)',
+          stroke: 'var(--svg-plaque-border)',
+          'stroke-width': '1.2'
+        }));
+        subG.appendChild(svgEl('text', {
+          x: '10', y: '16',
+          fill: 'var(--text-primary)', 'font-size': '10.5', 'font-weight': '700'
+        }, 'Subinterfaces på R1 (Gi0/0)'));
+
+        subifKeys.forEach((vKey, idx) => {
+          const y = 33 + idx * 18;
+          const vId = getVlanId(vKey);
+          const enabled = state.routerSubifs[vKey].enabled;
+          const isNative = state.trunks.trunk2.nativeR1 === vKey;
+          const color = getVlanColor(vKey);
+
+          subG.appendChild(svgEl('rect', {
+            x: '10', y: String(y - 9), width: '8', height: '8', rx: '2',
+            fill: enabled ? color : '#94a3b8'
+          }));
+
+          const labelTxt = vKey === 'N'
+            ? `Gi0/0.${vId} · dot1Q ${vId} native`
+            : `Gi0/0.${vId} · ${getGatewayIp(vKey)}${isNative ? ' [native]' : ''}`;
+
+          subG.appendChild(svgEl('text', {
+            x: '24', y: String(y - 1),
+            fill: enabled ? 'var(--text-primary)' : '#dc2626',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9.5',
+            'font-weight': '600',
+            'text-decoration': enabled ? 'none' : 'line-through'
+          }, labelTxt));
+
+          subG.appendChild(svgEl('text', {
+            x: '240', y: String(y - 1),
+            'text-anchor': 'end',
+            fill: enabled ? '#059669' : '#dc2626',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9',
+            'font-weight': '700'
+          }, enabled ? 'UP' : 'DOWN'));
+        });
+        labelsLayer.appendChild(subG);
+
+        // --- 6. SWITCHES SW1 & SW2 ---
+        [
+          { id: 'SW1', label: 'Switch SW1', sub: 'Access + Trunk', cx: COORDS.SW1.x, cy: COORDS.SW1.y },
+          { id: 'SW2', label: 'Switch SW2', sub: 'Access + Trunk', cx: COORDS.SW2.x, cy: COORDS.SW2.y }
+        ].forEach(sw => {
+          const g = svgEl('g', { id: `node-${sw.id}`, filter: 'url(#device-shadow)' });
+          g.appendChild(svgEl('rect', {
+            x: sw.cx - 88, y: sw.cy - 36, width: '176', height: '72', rx: '10',
+            fill: 'var(--svg-device-bg)',
+            stroke: 'var(--svg-device-stroke)',
+            'stroke-width': '2.2'
+          }));
+          // Inner top bar
+          g.appendChild(svgEl('rect', {
+            x: sw.cx - 80, y: sw.cy - 28, width: '160', height: '24', rx: '5',
+            fill: 'var(--svg-device-inner)'
+          }));
+          // Switch icon arrows inside top bar
+          g.appendChild(svgEl('path', {
+            d: `M ${sw.cx - 68} ${sw.cy - 19} h 18 m -4 -3 l 4 3 l -4 3 M ${sw.cx - 50} ${sw.cy - 11} h -18 m 4 -3 l -4 3 l 4 3`,
+            stroke: arrowColor, 'stroke-width': '1.6', fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+          }));
+          g.appendChild(svgEl('text', {
+            x: sw.cx + 12, y: sw.cy - 12,
+            'text-anchor': 'middle', fill: 'var(--text-primary)',
+            'font-size': '13', 'font-weight': '800'
+          }, sw.label));
+          g.appendChild(svgEl('text', {
+            x: sw.cx, y: sw.cy + 14,
+            'text-anchor': 'middle', fill: 'var(--text-secondary)',
+            'font-size': '10.5', 'font-weight': '600'
+          }, 'Layer 2 Switch (802.1Q)'));
+          devicesLayer.appendChild(g);
+        });
+
+        // --- 7. COMPUTERS PC1–PC6 ---
+        PC_DEFS.forEach(pc => {
+          const vKey = state.pcVlans[pc.id];
+          const vId = getVlanId(vKey);
+          const color = getVlanColor(vKey);
+          const ip = getPcIp(pc.id);
+          const gw = getGatewayIp(vKey);
+          const isSrc = state.traffic.src === pc.id;
+          const isDst = state.traffic.type === 'unicast' && state.traffic.dst === pc.id;
+
+          const g = svgEl('g', {
+            id: `node-${pc.id}`,
+            class: 'cursor-pointer',
+            filter: 'url(#device-shadow)'
+          });
+
+          // Card frame
+          g.appendChild(svgEl('rect', {
+            x: pc.x - 68, y: pc.y - 44, width: '136', height: '104', rx: '9',
+            fill: 'var(--svg-device-bg)',
+            stroke: (isSrc || isDst) ? color : 'var(--svg-plaque-border)',
+            'stroke-width': (isSrc || isDst) ? '2.4' : '1.4'
+          }));
+
+          // Top VLAN color accent strip (horizontal top edge, clean hardware style)
+          g.appendChild(svgEl('path', {
+            d: `M ${pc.x - 67} ${pc.y - 36} Q ${pc.x - 67} ${pc.y - 43} ${pc.x - 60} ${pc.y - 43} L ${pc.x + 60} ${pc.y - 43} Q ${pc.x + 67} ${pc.y - 43} ${pc.x + 67} ${pc.y - 36} L ${pc.x + 67} ${pc.y - 37} L ${pc.x - 67} ${pc.y - 37} Z`,
+            fill: color
+          }));
+
+          // Compact Monitor Icon + PC Name + VLAN label
+          g.appendChild(svgEl('rect', {
+            x: pc.x - 58, y: pc.y - 29, width: '18', height: '13', rx: '2',
+            fill: 'none', stroke: color, 'stroke-width': '1.8'
+          }));
+          g.appendChild(svgEl('line', {
+            x1: pc.x - 53, y1: pc.y - 13, x2: pc.x - 45, y2: pc.y - 13,
+            stroke: color, 'stroke-width': '1.8', 'stroke-linecap': 'round'
+          }));
+
+          g.appendChild(svgEl('text', {
+            x: pc.x - 34, y: pc.y - 18,
+            fill: 'var(--text-primary)', 'font-size': '12.5', 'font-weight': '800'
+          }, pc.id));
+
+          g.appendChild(svgEl('text', {
+            x: pc.x + 58, y: pc.y - 18,
+            'text-anchor': 'end', fill: color,
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '10.5', 'font-weight': '700'
+          }, `VLAN ${vId}`));
+
+          // IP address
+          g.appendChild(svgEl('text', {
+            x: pc.x, y: pc.y + 4,
+            'text-anchor': 'middle', fill: 'var(--text-primary)',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '10.5', 'font-weight': '700'
+          }, `${ip}/24`));
+
+          // Default Gateway
+          g.appendChild(svgEl('text', {
+            x: pc.x, y: pc.y + 20,
+            'text-anchor': 'middle', fill: 'var(--text-secondary)',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9.2', 'font-weight': '500'
+          }, `GW: ${gw}`));
+
+          // MAC & Access Port
+          g.appendChild(svgEl('text', {
+            x: pc.x, y: pc.y + 35,
+            'text-anchor': 'middle', fill: 'var(--text-muted)',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9'
+          }, `MAC ${pc.mac} · ${pc.sw} ${pc.port}`));
+
+          // Role indicator footer (FRÅN / TILL)
+          if (isSrc || isDst) {
+            const roleText = isSrc && isDst ? 'FRÅN / TILL' : (isSrc ? 'AVSÄNDARE (FRÅN)' : 'MOTTAGARE (TILL)');
+            g.appendChild(svgEl('rect', {
+              x: pc.x - 54, y: pc.y + 43, width: '108', height: '14', rx: '4',
+              fill: isSrc ? '#2563eb' : '#0f172a'
+            }));
+            g.appendChild(svgEl('text', {
+              x: pc.x, y: pc.y + 53,
+              'text-anchor': 'middle', fill: '#ffffff',
+              'font-size': '8.5', 'font-weight': '700', 'letter-spacing': '0.03em'
+            }, roleText));
+          }
+
+          g.addEventListener('click', () => {
+            if (sim.running) return;
+            if (state.traffic.src !== pc.id) {
+              if (state.traffic.type === 'unicast' && state.traffic.dst === pc.id) {
+                state.traffic.dst = state.traffic.src;
+              }
+              state.traffic.src = pc.id;
+              renderAll();
+              showToast(`${pc.id} vald som avsändare (Från).`);
+            }
+          });
+
+          devicesLayer.appendChild(g);
+        });
+      }
+
+      /* =======================================================================
+       * 4. PACKET SIMULATION ENGINE (CCNA ACCURATE)
+       * ======================================================================= */
+      function buildSimulationSteps() {
+        const steps = [];
+        const srcPc = getPcById(state.traffic.src);
+        const srcVlan = state.pcVlans[srcPc.id];
+        const srcVlanId = getVlanId(srcVlan);
+        const srcIp = getPcIp(srcPc.id);
+
+        if (state.traffic.type === 'broadcast') {
+          return buildBroadcastSteps(srcPc, srcVlan, srcVlanId, srcIp);
+        }
+
+        const dstPc = getPcById(state.traffic.dst);
+        const dstVlan = state.pcVlans[dstPc.id];
+        const dstVlanId = getVlanId(dstVlan);
+        const dstIp = getPcIp(dstPc.id);
+
+        if (srcPc.id === dstPc.id) {
+          steps.push({
+            type: 'deliver',
+            duration: 1800,
+            logLevel: 'info',
+            title: `${srcPc.id} pingar sig själv (Loopback / Lokal)`,
+            desc: `Välj två olika datorer (t.ex. PC1 och PC5) för att studera switching, 802.1Q-trunking och Inter-VLAN routing.`,
+            packets: [{
+              pos: { x: srcPc.x, y: srcPc.y - 54 },
+              macText: `${srcPc.mac} → ${srcPc.mac}`,
+              ipText: `${srcIp} → ${dstIp}`,
+              tagKey: null
+            }],
+            highlightNode: srcPc.id
+          });
+          return steps;
+        }
+
+        const sameVlan = srcVlan === dstVlan;
+
+        // Initial L2 MAC destination: dstPc if same VLAN, otherwise Router R1 (Default Gateway)
+        let currentMacText = sameVlan
+          ? `${srcPc.mac} → ${dstPc.mac}`
+          : `${srcPc.mac} → R1 (GW)`;
+        const ipText = `${srcIp} → ${dstIp}`;
+
+        // STEP 1: PC -> Local Switch (Access port, UNTAGGED)
+        steps.push({
+          type: 'travel',
+          duration: 2500,
+          logLevel: 'info',
+          title: `${srcPc.id} → ${srcPc.sw} (${srcPc.port})`,
+          desc: sameVlan
+            ? `${srcPc.id} vet inte vad VLAN är – skickar en vanlig OTAGGAD Ethernet-ram till ${srcPc.sw} (${srcPc.port}). Målet (${dstIp}) ligger i samma subnät.`
+            : `${srcPc.id} ser att målet (${dstIp}) ligger i ett ANNAT subnät! Skickar en OTAGGAD Ethernet-ram adresserad till sin Default Gateway (Router R1: ${getGatewayIp(srcVlan)}).`,
+          packets: [{
+            path: getPcToSwitchPath(srcPc.id),
+            macText: currentMacText,
+            ipText: ipText,
+            tagKey: null,
+            badgeNote: 'OTAGGAD (Access)'
+          }]
+        });
+
+        // STEP 2: Switch Ingress classification
+        const swCoord = COORDS[srcPc.sw];
+        steps.push({
+          type: 'pause',
+          duration: 1700,
+          logLevel: 'info',
+          title: `Ingress i ${srcPc.sw} (${srcPc.port})`,
+          desc: `${srcPc.sw} tar emot ramen på accessport ${srcPc.port} och klassificerar den internt som VLAN ${srcVlanId}.`,
+          packets: [{
+            pos: { x: swCoord.x, y: swCoord.y },
+            macText: currentMacText,
+            ipText: ipText,
+            tagKey: null,
+            badgeNote: `Internt: VLAN ${srcVlanId}`
+          }],
+          highlightNode: srcPc.sw
+        });
+
+        // Helper: traverse Trunk 1 (SW1 <-> SW2)
+        // Returns { ok: boolean, nextVlanKey: string, carriedTagKey: string | null }
+        function addTrunk1Traversal(fromSw, vlanKey, macStr) {
+          const toSw = fromSw === 'SW1' ? 'SW2' : 'SW1';
+          const outPortCoord = fromSw === 'SW1'
+            ? { x: COORDS.SW1.rightX, y: COORDS.SW1.rightY }
+            : { x: COORDS.SW2.leftX, y: COORDS.SW2.leftY };
+          const inPortCoord = toSw === 'SW2'
+            ? { x: COORDS.SW2.leftX, y: COORDS.SW2.leftY }
+            : { x: COORDS.SW1.rightX, y: COORDS.SW1.rightY };
+          const vId = getVlanId(vlanKey);
+          const allowed = !!state.trunks.trunk1.allowed[vlanKey];
+          const egressNative = fromSw === 'SW1' ? state.trunks.trunk1.nativeSw1 : state.trunks.trunk1.nativeSw2;
+          const ingressNative = toSw === 'SW1' ? state.trunks.trunk1.nativeSw1 : state.trunks.trunk1.nativeSw2;
+
+          // Check 1: Allowed VLANs
+          if (!allowed) {
+            steps.push({
+              type: 'drop',
+              duration: 2400,
+              logLevel: 'drop',
+              title: `DROP på ${fromSw} Gi0/2 (Allowed VLANs)`,
+              desc: `BLOCKERAD! VLAN ${vId} är INTE med i Allowed VLANs på Trunk 1 (${fromSw} Gi0/2). Ramen droppas omedelbart.`,
+              packets: [{
+                pos: outPortCoord,
+                macText: macStr,
+                ipText: ipText,
+                tagKey: null
+              }],
+              dropAt: outPortCoord,
+              dropReason: `VLAN ${vId} ej tillåtet!`
+            });
+            return { ok: false };
+          }
+
+          // Check 2: Egress Native VLAN
+          let sentTagged = egressNative !== vlanKey;
+          if (sentTagged) {
+            steps.push({
+              type: 'tag',
+              duration: 2000,
+              logLevel: 'tag',
+              title: `802.1Q-taggning på ${fromSw} Gi0/2`,
+              desc: `VLAN ${vId} är tillåtet och INTE Native VLAN på ${fromSw} Gi0/2. ${fromSw} stämplar på 802.1Q-brickan [VLAN ${vId}] mitt i Ethernet-ramen!`,
+              packets: [{
+                pos: outPortCoord,
+                macText: macStr,
+                ipText: ipText,
+                tagKey: vlanKey,
+                tagAnim: 'attach'
+              }]
+            });
+          } else {
+            steps.push({
+              type: 'native-note',
+              duration: 2000,
+              logLevel: 'native',
+              title: `Native VLAN matchar på ${fromSw} Gi0/2`,
+              desc: `VLAN ${vId} matchar Native VLAN på ${fromSw} Gi0/2! Ramen skickas därför OTAGGAD (utan 802.1Q-bricka) över Trunk 1.`,
+              packets: [{
+                pos: outPortCoord,
+                macText: macStr,
+                ipText: ipText,
+                tagKey: null,
+                badgeNote: `OTAGGAD (Native VLAN ${vId})`
+              }]
+            });
+          }
+
+          // Travel across Trunk 1
+          steps.push({
+            type: 'travel',
+            duration: 2600,
+            logLevel: sentTagged ? 'tag' : 'native',
+            title: `Transport över Trunk 1 (${fromSw} → ${toSw})`,
+            desc: sentTagged
+              ? `Ramen färdas över Trunk 1 med synlig 802.1Q-bricka [VLAN ${vId}] till ${toSw} Gi0/2.`
+              : `Ramen färdas OTAGGAD över Trunk 1 (Native VLAN ${vId}) till ${toSw} Gi0/2.`,
+            packets: [{
+              path: getPathPoints(fromSw === 'SW1' ? 'SW1_TO_SW2' : 'SW2_TO_SW1'),
+              macText: macStr,
+              ipText: ipText,
+              tagKey: sentTagged ? vlanKey : null,
+              badgeNote: sentTagged ? null : `OTAGGAD (Native)`
+            }]
+          });
+
+          // Ingress on toSw
+          if (!sentTagged) {
+            if (ingressNative === 'none') {
+              steps.push({
+                type: 'drop',
+                duration: 2400,
+                logLevel: 'drop',
+                title: `DROP på ${toSw} Gi0/2 (Inget Native VLAN)`,
+                desc: `BLOCKERAD! Ramen anlände OTAGGAD till ${toSw} Gi0/2, men ${toSw} har "Inget Native VLAN" konfigurerat och droppar all otaggad trafik.`,
+                packets: [{
+                  pos: inPortCoord,
+                  macText: macStr,
+                  ipText: ipText,
+                  tagKey: null
+                }],
+                dropAt: inPortCoord,
+                dropReason: 'Otaggat droppas!'
+              });
+              return { ok: false };
+            }
+
+            if (ingressNative !== vlanKey) {
+              const wrongId = getVlanId(ingressNative);
+              steps.push({
+                type: 'mismatch',
+                duration: 2500,
+                logLevel: 'warning',
+                title: `NATIVE VLAN MISMATCH på ${toSw} Gi0/2!`,
+                desc: `FELKONFIGURATION! ${fromSw} skickade VLAN ${vId} otaggat, men ${toSw} har Native VLAN ${wrongId}. ${toSw} klassificerar felaktigt in ramen i VLAN ${wrongId}!`,
+                packets: [{
+                  pos: inPortCoord,
+                  macText: macStr,
+                  ipText: ipText,
+                  tagKey: null,
+                  badgeNote: `FELKLASSAD → VLAN ${wrongId}!`,
+                  mismatchWarning: true
+                }],
+                highlightNode: toSw
+              });
+              return { ok: true, nextVlanKey: ingressNative, carriedTagKey: null, mismatchedFrom: vlanKey };
+            }
+
+            steps.push({
+              type: 'pause',
+              duration: 1600,
+              logLevel: 'native',
+              title: `Ingress på ${toSw} Gi0/2 (Native VLAN ${vId})`,
+              desc: `${toSw} tar emot den otaggade ramen och kopplar den korrekt till sitt Native VLAN (VLAN ${vId}).`,
+              packets: [{
+                pos: inPortCoord,
+                macText: macStr,
+                ipText: ipText,
+                tagKey: null,
+                badgeNote: `Native → VLAN ${vId}`
+              }],
+              highlightNode: toSw
+            });
+            return { ok: true, nextVlanKey: vlanKey, carriedTagKey: null };
+          } else {
+            // Arrived tagged
+            if (ingressNative === vlanKey) {
+              steps.push({
+                type: 'mismatch',
+                duration: 2100,
+                logLevel: 'warning',
+                title: `Native VLAN Mismatch-varning på ${toSw} Gi0/2`,
+                desc: `Obs! Ramen kom in med 802.1Q-tagg [VLAN ${vId}], trots att ${toSw} har VLAN ${vId} som Native VLAN (förväntade sig otaggat). ${toSw} läser taggen men varnar för Native Mismatch.`,
+                packets: [{
+                  pos: inPortCoord,
+                  macText: macStr,
+                  ipText: ipText,
+                  tagKey: vlanKey,
+                  mismatchWarning: true
+                }],
+                highlightNode: toSw
+              });
+            } else {
+              steps.push({
+                type: 'pause',
+                duration: 1500,
+                logLevel: 'tag',
+                title: `Ingress på ${toSw} Gi0/2`,
+                desc: `${toSw} läser 802.1Q-brickan [VLAN ${vId}] och vet att ramen tillhör VLAN ${vId}.`,
+                packets: [{
+                  pos: inPortCoord,
+                  macText: macStr,
+                  ipText: ipText,
+                  tagKey: vlanKey
+                }],
+                highlightNode: toSw
+              });
+            }
+            return { ok: true, nextVlanKey: vlanKey, carriedTagKey: vlanKey };
+          }
+        }
+
+        // Helper: final access delivery from switch to dstPc
+        function addAccessDelivery(swId, vlanKeyAtSw, carriedTagKey, macStr) {
+          const expectedVlan = state.pcVlans[dstPc.id];
+          const swCenter = COORDS[swId];
+          if (vlanKeyAtSw !== expectedVlan) {
+            steps.push({
+              type: 'drop',
+              duration: 2400,
+              logLevel: 'drop',
+              title: `DROP i ${swId} (Fel VLAN efter Mismatch)`,
+              desc: `Ramen ligger nu i VLAN ${getVlanId(vlanKeyAtSw)} inne i ${swId}, men måldatorn ${dstPc.id} sitter på en port i VLAN ${getVlanId(expectedVlan)}. ${swId} kan inte leverera ramen till ${dstPc.id}!`,
+              packets: [{
+                pos: swCenter,
+                macText: macStr,
+                ipText: ipText,
+                tagKey: carriedTagKey
+              }],
+              dropAt: swCenter,
+              dropReason: `Fel VLAN (${getVlanId(vlanKeyAtSw)} ≠ ${getVlanId(expectedVlan)})`
+            });
+            return;
+          }
+
+          // Untagging step if frame has a 802.1Q tag
+          if (carriedTagKey) {
+            steps.push({
+              type: 'untag',
+              duration: 2000,
+              logLevel: 'tag',
+              title: `Untagging på ${swId} ${dstPc.port}`,
+              desc: `Innan ramen lämnar accessporten ${dstPc.port} till ${dstPc.id} plockar ${swId} bort 802.1Q-brickan [VLAN ${getVlanId(carriedTagKey)}] så att datorn får en vanlig otaggad Ethernet-ram.`,
+              packets: [{
+                pos: { x: dstPc.portX, y: dstPc.portY },
+                macText: macStr,
+                ipText: ipText,
+                tagKey: carriedTagKey,
+                tagAnim: 'detach'
+              }]
+            });
+          }
+
+          // Travel down access port to dstPc
+          steps.push({
+            type: 'travel',
+            duration: 2300,
+            logLevel: 'info',
+            title: `${swId} (${dstPc.port}) → ${dstPc.id}`,
+            desc: `Den otaggade Ethernet-ramen skickas ut på accessport ${dstPc.port} ner till ${dstPc.id} (${dstIp}).`,
+            packets: [{
+              path: getSwitchToPcPath(dstPc.id),
+              macText: macStr,
+              ipText: ipText,
+              tagKey: null,
+              badgeNote: 'OTAGGAD (Access)'
+            }]
+          });
+
+          // Delivered!
+          steps.push({
+            type: 'deliver',
+            duration: 2000,
+            logLevel: 'success',
+            title: `Framme hos ${dstPc.id}!`,
+            desc: sameVlan
+              ? `Ping lyckades! ${dstPc.id} tog emot en vanlig otaggad Ethernet-ram inom VLAN ${dstVlanId}.`
+              : `Inter-VLAN Ping lyckades! Router R1 routade paketet från VLAN ${srcVlanId} till VLAN ${dstVlanId}, och ${dstPc.id} tog emot det otaggat.`,
+            packets: [{
+              pos: { x: dstPc.x, y: dstPc.y - 54 },
+              macText: macStr,
+              ipText: ipText,
+              tagKey: null
+            }],
+            successAt: { x: dstPc.x, y: dstPc.y },
+            highlightNode: dstPc.id
+          });
+        }
+
+        // --- BRANCH A: SAME VLAN ---
+        if (sameVlan) {
+          if (srcPc.sw === dstPc.sw) {
+            addAccessDelivery(srcPc.sw, srcVlan, null, currentMacText);
+            return steps;
+          } else {
+            const res = addTrunk1Traversal(srcPc.sw, srcVlan, currentMacText);
+            if (!res.ok) return steps;
+            addAccessDelivery(dstPc.sw, res.nextVlanKey, res.carriedTagKey, currentMacText);
+            return steps;
+          }
+        }
+
+        // --- BRANCH B: DIFFERENT VLANS (INTER-VLAN ROUTING VIA ROUTER-ON-A-STICK) ---
+        let vlanAtSw1 = srcVlan;
+        let tagAtSw1 = null;
+
+        // If source PC is on SW2, first cross Trunk 1 from SW2 -> SW1
+        if (srcPc.sw === 'SW2') {
+          const res1 = addTrunk1Traversal('SW2', srcVlan, currentMacText);
+          if (!res1.ok) return steps;
+          vlanAtSw1 = res1.nextVlanKey;
+          tagAtSw1 = res1.carriedTagKey;
+        }
+
+        // Now frame is at SW1 and needs to go UP Trunk 2 (SW1 Gi0/1 -> R1 Gi0/0)
+        const vUpId = getVlanId(vlanAtSw1);
+        const t2AllowedUp = !!state.trunks.trunk2.allowed[vlanAtSw1];
+        const sw1T2Port = { x: COORDS.SW1.topX, y: COORDS.SW1.topY };
+        const r1Port = { x: COORDS.R1.portX, y: COORDS.R1.portY };
+
+        if (!t2AllowedUp) {
+          steps.push({
+            type: 'drop',
+            duration: 2400,
+            logLevel: 'drop',
+            title: `DROP på SW1 Gi0/1 (Allowed VLANs på Trunk 2)`,
+            desc: `BLOCKERAD! VLAN ${vUpId} är INTE med i Allowed VLANs på Trunk 2 (SW1 Gi0/1 ↔ Router R1). Paketet når aldrig routern.`,
+            packets: [{
+              pos: sw1T2Port,
+              macText: currentMacText,
+              ipText: ipText,
+              tagKey: tagAtSw1
+            }],
+            dropAt: sw1T2Port,
+            dropReason: `VLAN ${vUpId} ej tillåtet på Trunk 2!`
+          });
+          return steps;
+        }
+
+        const sw1T2Native = state.trunks.trunk2.nativeSw1;
+        const sentUpTagged = sw1T2Native !== vlanAtSw1;
+
+        if (sentUpTagged) {
+          steps.push({
+            type: 'tag',
+            duration: 2000,
+            logLevel: 'tag',
+            title: `802.1Q-taggning på SW1 Gi0/1 (Mot Router R1)`,
+            desc: `SW1 skickar ramen upp mot Router R1 på Trunk 2 med 802.1Q-bricka [VLAN ${vUpId}] så att R1 vet vilket subinterface som ska ta emot den.`,
+            packets: [{
+              pos: sw1T2Port,
+              macText: currentMacText,
+              ipText: ipText,
+              tagKey: vlanAtSw1,
+              tagAnim: 'attach'
+            }]
+          });
+        } else {
+          steps.push({
+            type: 'native-note',
+            duration: 2000,
+            logLevel: 'native',
+            title: `Native VLAN på SW1 Gi0/1 (Otaggat mot R1)`,
+            desc: `VLAN ${vUpId} är satt som Native VLAN på SW1 Gi0/1! Ramen skickas OTAGGAD upp till Router R1.`,
+            packets: [{
+              pos: sw1T2Port,
+              macText: currentMacText,
+              ipText: ipText,
+              tagKey: null,
+              badgeNote: `OTAGGAD (Native VLAN ${vUpId})`
+            }]
+          });
+        }
+
+        // Travel UP Trunk 2 to R1
+        steps.push({
+          type: 'travel',
+          duration: 2700,
+          logLevel: sentUpTagged ? 'tag' : 'native',
+          title: `Uppför Trunk 2 (SW1 Gi0/1 → R1 Gi0/0)`,
+          desc: sentUpTagged
+            ? `Ramen åker uppför Router-on-a-Stick-länken med 802.1Q-bricka [VLAN ${vUpId}] till Router R1.`
+            : `Ramen åker OTAGGAD uppför Router-on-a-Stick-länken till Router R1.`,
+          packets: [{
+            path: getPathPoints('SW1_TO_R1'),
+            macText: currentMacText,
+            ipText: ipText,
+            tagKey: sentUpTagged ? vlanAtSw1 : null,
+            badgeNote: sentUpTagged ? null : 'OTAGGAD (Native)'
+          }]
+        });
+
+        // --- ROUTER R1 INGRESS CHECKS ---
+        const r1Native = state.trunks.trunk2.nativeR1;
+        let r1ReceivedVlanKey = null;
+
+        if (!sentUpTagged) {
+          if (r1Native === 'none') {
+            steps.push({
+              type: 'drop',
+              duration: 2500,
+              logLevel: 'drop',
+              title: `DROP i Router R1 (Inget Native-subinterface)`,
+              desc: `BLOCKERAD! Ramen anlände OTAGGAD på R1 Gi0/0, men Router R1 har inget Native VLAN konfigurerat (ingen 'encapsulation dot1Q ... native').`,
+              packets: [{ pos: r1Port, macText: currentMacText, ipText: ipText, tagKey: null }],
+              dropAt: r1Port,
+              dropReason: 'R1 saknar Native VLAN!'
+            });
+            return steps;
+          }
+          r1ReceivedVlanKey = r1Native;
+          if (r1Native !== srcVlan) {
+            steps.push({
+              type: 'drop',
+              duration: 2600,
+              logLevel: 'drop',
+              title: `DROP i Router R1 (Native VLAN Mismatch!)`,
+              desc: `NATIVE VLAN MISMATCH! SW1 skickade VLAN ${vUpId} otaggat, men R1 har Native VLAN ${getVlanId(r1Native)} (Gi0/0.${getVlanId(r1Native)}). Käll-IP (${srcIp}) matchar inte subinterfacets subnät – paketet droppas!`,
+              packets: [{ pos: r1Port, macText: currentMacText, ipText: ipText, tagKey: null, mismatchWarning: true }],
+              dropAt: r1Port,
+              dropReason: `Native Mismatch (R1=${getVlanId(r1Native)})`
+            });
+            return steps;
+          }
+        } else {
+          // Arrived tagged at R1
+          r1ReceivedVlanKey = vlanAtSw1;
+          if (r1Native === vlanAtSw1) {
+            steps.push({
+              type: 'drop',
+              duration: 2500,
+              logLevel: 'drop',
+              title: `DROP i Router R1 (Native VLAN Mismatch!)`,
+              desc: `NATIVE VLAN MISMATCH! Ramen kom in med 802.1Q-tagg [VLAN ${vUpId}], men R1 har konfigurerat Gi0/0.${vUpId} med 'native' och förväntar sig otaggad trafik!`,
+              packets: [{ pos: r1Port, macText: currentMacText, ipText: ipText, tagKey: vlanAtSw1, mismatchWarning: true }],
+              dropAt: r1Port,
+              dropReason: `R1 förväntade otaggad VLAN ${vUpId}!`
+            });
+            return steps;
+          }
+          if (vlanAtSw1 !== srcVlan) {
+            steps.push({
+              type: 'drop',
+              duration: 2500,
+              logLevel: 'drop',
+              title: `DROP i Router R1 (Fel VLAN efter Mismatch på Trunk 1)`,
+              desc: `Ramen kom in på R1 Gi0/0.${vUpId} efter en tidigare Native VLAN Mismatch på Trunk 1, men käll-IP (${srcIp}) tillhör inte VLAN ${vUpId}. Paketet droppas.`,
+              packets: [{ pos: r1Port, macText: currentMacText, ipText: ipText, tagKey: vlanAtSw1 }],
+              dropAt: r1Port,
+              dropReason: `Fel subinterface Gi0/0.${vUpId}!`
+            });
+            return steps;
+          }
+        }
+
+        // Check if incoming R1 subinterface is enabled
+        if (!state.routerSubifs[r1ReceivedVlanKey].enabled) {
+          steps.push({
+            type: 'drop',
+            duration: 2400,
+            logLevel: 'drop',
+            title: `DROP i Router R1 (Gi0/0.${srcVlanId} är avstängt)`,
+            desc: `BLOCKERAD! Subinterface Gi0/0.${srcVlanId} på Router R1 är inaktiverat (shutdown). Aktivera subinterfacet under fliken "Router R1".`,
+            packets: [{ pos: COORDS.R1, macText: currentMacText, ipText: ipText, tagKey: sentUpTagged ? srcVlan : null }],
+            dropAt: COORDS.R1,
+            dropReason: `Gi0/0.${srcVlanId} shutdown!`
+          });
+          return steps;
+        }
+
+        // --- ROUTER-ON-A-STICK PROCESSING (3 CLEAR PEDAGOGICAL SUB-STEPS!) ---
+        // Sub-step 1: Strip incoming 802.1Q tag
+        steps.push({
+          type: 'untag',
+          duration: 2100,
+          logLevel: 'route',
+          title: `Router R1 tar emot på Gi0/0.${srcVlanId}`,
+          desc: sentUpTagged
+            ? `R1 tar emot ramen på subinterface Gi0/0.${srcVlanId} och rycker loss den gamla VLAN ${srcVlanId}-brickan för att inspektera L3 IP-paketet.`
+            : `R1 tar emot den otaggade native-ramen på Gi0/0.${srcVlanId} och läser L3 IP-paketet.`,
+          packets: [{
+            pos: { x: COORDS.R1.x, y: COORDS.R1.y },
+            macText: currentMacText,
+            ipText: ipText,
+            tagKey: sentUpTagged ? srcVlan : null,
+            tagAnim: sentUpTagged ? 'detach' : null,
+            badgeNote: `In: Gi0/0.${srcVlanId}`
+          }],
+          highlightNode: 'R1'
+        });
+
+        // Sub-step 2: Routing Table Lookup & Check Outgoing Subinterface
+        if (!state.routerSubifs[dstVlan].enabled) {
+          steps.push({
+            type: 'drop',
+            duration: 2500,
+            logLevel: 'drop',
+            title: `DROP i Router R1 (Utgående Gi0/0.${dstVlanId} är avstängt)`,
+            desc: `R1 hittar målnätet ${getSubnetCidr(dstVlan)}, men utgående subinterface Gi0/0.${dstVlanId} är inaktiverat (shutdown). Paketet kan inte skickas vidare.`,
+            packets: [{
+              pos: { x: COORDS.R1.x, y: COORDS.R1.y },
+              macText: currentMacText,
+              ipText: ipText,
+              tagKey: null
+            }],
+            dropAt: COORDS.R1,
+            dropReason: `Gi0/0.${dstVlanId} shutdown!`
+          });
+          return steps;
+        }
+
+        // Rewrite L2 MAC addresses for destination VLAN
+        const routedMacText = `R1 → ${dstPc.mac}`;
+        const sentDownTagged = r1Native !== dstVlan;
+
+        steps.push({
+          type: sentDownTagged ? 'tag' : 'native-note',
+          duration: 2400,
+          logLevel: 'route',
+          title: `Inter-VLAN Routing i R1 (VLAN ${srcVlanId} → VLAN ${dstVlanId})`,
+          desc: sentDownTagged
+            ? `R1 ser i routingtabellen att ${dstIp} ligger på ${getSubnetCidr(dstVlan)} (Gi0/0.${dstVlanId}). R1 skriver om MAC-adresserna (R1 → ${dstPc.mac}) och stämplar på en NY 802.1Q-bricka [VLAN ${dstVlanId}]!`
+            : `R1 routar paketet till Gi0/0.${dstVlanId} (${getSubnetCidr(dstVlan)}) och skriver om MAC-adresserna. Eftersom VLAN ${dstVlanId} är Native på R1 skickas ramen OTAGGAD nerför kabeln!`,
+          packets: [{
+            pos: { x: COORDS.R1.x, y: COORDS.R1.y },
+            macText: routedMacText,
+            ipText: ipText,
+            tagKey: sentDownTagged ? dstVlan : null,
+            tagAnim: sentDownTagged ? 'attach' : null,
+            badgeNote: sentDownTagged ? `Ut: Gi0/0.${dstVlanId}` : `OTAGGAD (R1 Native ${dstVlanId})`
+          }],
+          highlightNode: 'R1'
+        });
+
+        // Travel DOWN Trunk 2 (R1 Gi0/0 -> SW1 Gi0/1)
+        steps.push({
+          type: 'travel',
+          duration: 2700,
+          logLevel: sentDownTagged ? 'tag' : 'native',
+          title: `Nerför Trunk 2 (R1 Gi0/0 → SW1 Gi0/1)`,
+          desc: sentDownTagged
+            ? `Ramen åker tillbaka nerför SAMMA fysiska kabel med sin nya 802.1Q-bricka [VLAN ${dstVlanId}] till SW1 Gi0/1.`
+            : `Ramen åker tillbaka nerför SAMMA fysiska kabel OTAGGAD (Native VLAN ${dstVlanId}) till SW1 Gi0/1.`,
+          packets: [{
+            path: getPathPoints('R1_TO_SW1'),
+            macText: routedMacText,
+            ipText: ipText,
+            tagKey: sentDownTagged ? dstVlan : null,
+            badgeNote: sentDownTagged ? null : 'OTAGGAD (Native)'
+          }]
+        });
+
+        // --- SW1 INGRESS ON TRUNK 2 (Gi0/1) ---
+        let vlanDownAtSw1 = dstVlan;
+        let tagDownAtSw1 = sentDownTagged ? dstVlan : null;
+
+        if (!sentDownTagged) {
+          if (sw1T2Native === 'none') {
+            steps.push({
+              type: 'drop',
+              duration: 2400,
+              logLevel: 'drop',
+              title: `DROP på SW1 Gi0/1 (Inget Native VLAN)`,
+              desc: `BLOCKERAD! R1 skickade VLAN ${dstVlanId} otaggat, men SW1 Gi0/1 har inget Native VLAN konfigurerat – ramen droppas!`,
+              packets: [{ pos: sw1T2Port, macText: routedMacText, ipText: ipText, tagKey: null }],
+              dropAt: sw1T2Port,
+              dropReason: 'Otaggat droppas på SW1!'
+            });
+            return steps;
+          }
+          if (sw1T2Native !== dstVlan) {
+            const wrongSw1Id = getVlanId(sw1T2Native);
+            steps.push({
+              type: 'mismatch',
+              duration: 2400,
+              logLevel: 'warning',
+              title: `NATIVE VLAN MISMATCH på SW1 Gi0/1!`,
+              desc: `R1 skickade VLAN ${dstVlanId} otaggat (R1 Native), men SW1 har Native VLAN ${wrongSw1Id}. SW1 placerar ramen i fel VLAN (${wrongSw1Id})!`,
+              packets: [{
+                pos: sw1T2Port,
+                macText: routedMacText,
+                ipText: ipText,
+                tagKey: null,
+                badgeNote: `FELKLASSAD → VLAN ${wrongSw1Id}!`,
+                mismatchWarning: true
+              }],
+              highlightNode: 'SW1'
+            });
+            vlanDownAtSw1 = sw1T2Native;
+          }
+        }
+
+        // Check if incoming down-VLAN is allowed on Trunk 2 (SW1 Gi0/1)
+        if (!state.trunks.trunk2.allowed[vlanDownAtSw1]) {
+          steps.push({
+            type: 'drop',
+            duration: 2400,
+            logLevel: 'drop',
+            title: `DROP på SW1 Gi0/1 (Allowed VLANs på Trunk 2)`,
+            desc: `BLOCKERAD! VLAN ${getVlanId(vlanDownAtSw1)} är INTE tillåtet i Allowed VLANs på Trunk 2 (SW1 Gi0/1). Ramen blockeras på vägen ner från R1.`,
+            packets: [{ pos: sw1T2Port, macText: routedMacText, ipText: ipText, tagKey: tagDownAtSw1 }],
+            dropAt: sw1T2Port,
+            dropReason: `VLAN ${getVlanId(vlanDownAtSw1)} ej tillåtet!`
+          });
+          return steps;
+        }
+
+        // Deliver from SW1 to dstPc (either local on SW1 or via Trunk 1 to SW2)
+        if (dstPc.sw === 'SW1') {
+          addAccessDelivery('SW1', vlanDownAtSw1, tagDownAtSw1, routedMacText);
+        } else {
+          const resDown = addTrunk1Traversal('SW1', vlanDownAtSw1, routedMacText);
+          if (!resDown.ok) return steps;
+          addAccessDelivery('SW2', resDown.nextVlanKey, resDown.carriedTagKey, routedMacText);
+        }
+
+        return steps;
+      }
+
+      /* =======================================================================
+       * 4B. BROADCAST (ARP) SIMULATION BUILDER
+       * ======================================================================= */
+      function buildBroadcastSteps(srcPc, srcVlan, srcVlanId, srcIp) {
+        const steps = [];
+        const macText = `${srcPc.mac} → FF:FF:FF`;
+        const ipText = `ARP Broadcast (VLAN ${srcVlanId})`;
+        const otherSw = srcPc.sw === 'SW1' ? 'SW2' : 'SW1';
+
+        // Step 1: PC -> Switch
+        steps.push({
+          type: 'travel',
+          duration: 2400,
+          logLevel: 'info',
+          title: `${srcPc.id} skickar ARP Broadcast (Otaggad)`,
+          desc: `${srcPc.id} skickar en L2 Broadcast-ram (MAC FF:FF:FF:FF:FF:FF) otaggad in till ${srcPc.sw} (${srcPc.port}).`,
+          packets: [{
+            path: getPcToSwitchPath(srcPc.id),
+            macText,
+            ipText,
+            tagKey: null,
+            badgeNote: 'OTAGGAD (Broadcast)'
+          }]
+        });
+
+        // Step 2: Local switch floods to local PCs in same VLAN + checks trunks
+        const localTargets = PC_DEFS.filter(p => p.sw === srcPc.sw && p.id !== srcPc.id && state.pcVlans[p.id] === srcVlan);
+        const t1Allowed = !!state.trunks.trunk1.allowed[srcVlan];
+        const t1EgressNative = srcPc.sw === 'SW1' ? state.trunks.trunk1.nativeSw1 : state.trunks.trunk1.nativeSw2;
+        const t1Tagged = t1EgressNative !== srcVlan;
+
+        const sw1IsSrc = srcPc.sw === 'SW1';
+        const t2Allowed = !!state.trunks.trunk2.allowed[srcVlan];
+        const t2Tagged = state.trunks.trunk2.nativeSw1 !== srcVlan;
+
+        const floodPackets = [];
+        const floodNames = [];
+        localTargets.forEach(p => {
+          floodPackets.push({
+            path: getSwitchToPcPath(p.id),
+            macText,
+            ipText,
+            tagKey: null,
+            badgeNote: 'OTAGGAD'
+          });
+          floodNames.push(p.id);
+        });
+
+        if (t1Allowed) {
+          floodPackets.push({
+            path: getPathPoints(sw1IsSrc ? 'SW1_TO_SW2' : 'SW2_TO_SW1'),
+            macText,
+            ipText,
+            tagKey: t1Tagged ? srcVlan : null,
+            badgeNote: t1Tagged ? null : 'OTAGGAD (Native)'
+          });
+          floodNames.push(`Trunk 1 → ${otherSw}`);
+        }
+
+        if (sw1IsSrc && t2Allowed) {
+          floodPackets.push({
+            path: getPathPoints('SW1_TO_R1'),
+            macText,
+            ipText,
+            tagKey: t2Tagged ? srcVlan : null,
+            badgeNote: t2Tagged ? null : 'OTAGGAD (Native)'
+          });
+          floodNames.push('Trunk 2 → R1');
+        }
+
+        steps.push({
+          type: 'pause',
+          duration: 1800,
+          logLevel: 'info',
+          title: `${srcPc.sw} flödar Broadcast inom VLAN ${srcVlanId}`,
+          desc: `${srcPc.sw} skickar vidare broadcasten ut på alla lokala accessportar i VLAN ${srcVlanId} (${localTargets.length ? localTargets.map(p => p.id).join(', ') : 'inga andra'}) samt tillåtna trunkar.${!t1Allowed ? ` Trunk 1 blockerar VLAN ${srcVlanId} (ej i Allowed VLANs).` : ''}`,
+          packets: [{
+            pos: { x: COORDS[srcPc.sw].x, y: COORDS[srcPc.sw].y },
+            macText,
+            ipText,
+            tagKey: null,
+            badgeNote: `Flood VLAN ${srcVlanId}`
+          }],
+          highlightNode: srcPc.sw
+        });
+
+        if (floodPackets.length > 0) {
+          steps.push({
+            type: 'travel',
+            duration: 2700,
+            logLevel: t1Tagged ? 'tag' : 'native',
+            title: `Broadcast sprids från ${srcPc.sw}`,
+            desc: `Ramar flödas samtidigt till: ${floodNames.join(', ')}. Över trunk skickas ramen ${t1Tagged ? `med 802.1Q-tagg [VLAN ${srcVlanId}]` : 'OTAGGAD (Native VLAN)'}.`,
+            packets: floodPackets,
+            dropAt: !t1Allowed ? (sw1IsSrc ? { x: COORDS.SW1.rightX, y: COORDS.SW1.rightY } : { x: COORDS.SW2.leftX, y: COORDS.SW2.leftY }) : null,
+            dropReason: !t1Allowed ? `VLAN ${srcVlanId} blockerat på Trunk 1` : null
+          });
+        } else if (!t1Allowed) {
+          const dropPt = sw1IsSrc ? { x: COORDS.SW1.rightX, y: COORDS.SW1.rightY } : { x: COORDS.SW2.leftX, y: COORDS.SW2.leftY };
+          steps.push({
+            type: 'drop',
+            duration: 2200,
+            logLevel: 'drop',
+            title: `Broadcast stoppad på ${srcPc.sw} Gi0/2`,
+            desc: `Inga andra lokala PC:s i VLAN ${srcVlanId}, och Trunk 1 tillåter inte VLAN ${srcVlanId}.`,
+            packets: [{ pos: dropPt, macText, ipText, tagKey: null }],
+            dropAt: dropPt,
+            dropReason: `VLAN ${srcVlanId} ej tillåtet!`
+          });
+        }
+
+        // If SW1 was source and broadcast reached R1, show R1 stopping broadcast
+        if (sw1IsSrc && t2Allowed) {
+          steps.push({
+            type: 'pause',
+            duration: 2000,
+            logLevel: 'route',
+            title: `Router R1 stoppar L2 Broadcast!`,
+            desc: `Viktig CCNA-regel: En router skickar ALDRIG vidare Layer 2-broadcast till andra VLAN. Router R1 begränsar broadcast-domänen till VLAN ${srcVlanId}.`,
+            packets: [{
+              pos: { x: COORDS.R1.x, y: COORDS.R1.y },
+              macText,
+              ipText,
+              tagKey: t2Tagged ? srcVlan : null,
+              badgeNote: 'Broadcast stoppas här!'
+            }],
+            highlightNode: 'R1'
+          });
+        }
+
+        // If Broadcast crossed Trunk 1 to otherSw
+        if (t1Allowed) {
+          const t1IngressNative = otherSw === 'SW1' ? state.trunks.trunk1.nativeSw1 : state.trunks.trunk1.nativeSw2;
+          const inPt = otherSw === 'SW2'
+            ? { x: COORDS.SW2.leftX, y: COORDS.SW2.leftY }
+            : { x: COORDS.SW1.rightX, y: COORDS.SW1.rightY };
+
+          if (!t1Tagged && t1IngressNative === 'none') {
+            steps.push({
+              type: 'drop',
+              duration: 2300,
+              logLevel: 'drop',
+              title: `DROP på ${otherSw} Gi0/2 (Inget Native VLAN)`,
+              desc: `Broadcasten kom över Trunk 1 OTAGGAD, men ${otherSw} har inget Native VLAN konfigurerat och droppar den.`,
+              packets: [{ pos: inPt, macText, ipText, tagKey: null }],
+              dropAt: inPt,
+              dropReason: 'Otaggat droppas!'
+            });
+            return steps;
+          }
+
+          let vlanAtOther = srcVlan;
+          let leaked = false;
+          if (!t1Tagged && t1IngressNative !== srcVlan) {
+            vlanAtOther = t1IngressNative;
+            leaked = true;
+            steps.push({
+              type: 'mismatch',
+              duration: 2500,
+              logLevel: 'warning',
+              title: `NATIVE VLAN MISMATCH – VLAN-läckage på ${otherSw}!`,
+              desc: `SÄKERHETSRISK! ${srcPc.sw} skickade broadcast från VLAN ${srcVlanId} otaggat, men ${otherSw} tror att det är VLAN ${getVlanId(vlanAtOther)}. Broadcasten läcker nu in i FEL VLAN på ${otherSw}!`,
+              packets: [{
+                pos: inPt,
+                macText,
+                ipText: `LÄCKER → VLAN ${getVlanId(vlanAtOther)}!`,
+                tagKey: null,
+                mismatchWarning: true
+              }],
+              highlightNode: otherSw
+            });
+          }
+
+          const remoteTargets = PC_DEFS.filter(p => p.sw === otherSw && state.pcVlans[p.id] === vlanAtOther);
+          const remotePackets = remoteTargets.map(p => ({
+            path: getSwitchToPcPath(p.id),
+            macText,
+            ipText: leaked ? `LÄCKT ARP (VLAN ${srcVlanId}→${getVlanId(vlanAtOther)})` : ipText,
+            tagKey: null,
+            badgeNote: 'OTAGGAD (Access)'
+          }));
+
+          // If otherSw is SW1 and Trunk 2 allows vlanAtOther, also send up to R1
+          const sendUpR1 = otherSw === 'SW1' && !!state.trunks.trunk2.allowed[vlanAtOther];
+          const upTagged = state.trunks.trunk2.nativeSw1 !== vlanAtOther;
+          if (sendUpR1) {
+            remotePackets.push({
+              path: getPathPoints('SW1_TO_R1'),
+              macText,
+              ipText,
+              tagKey: upTagged ? vlanAtOther : null,
+              badgeNote: upTagged ? null : 'OTAGGAD (Native)'
+            });
+          }
+
+          if (remotePackets.length > 0) {
+            steps.push({
+              type: 'travel',
+              duration: 2500,
+              logLevel: leaked ? 'warning' : 'success',
+              title: `${otherSw} untaggar och flödar i VLAN ${getVlanId(vlanAtOther)}`,
+              desc: remoteTargets.length
+                ? `${otherSw} plockar bort eventuell 802.1Q-tagg och levererar broadcasten otaggad till: ${remoteTargets.map(p => p.id).join(', ')}.${sendUpR1 ? ' (Går även upp till R1 där L2-broadcast stoppas.)' : ''}`
+                : `Inga datorer på ${otherSw} tillhör VLAN ${getVlanId(vlanAtOther)}, men ramen skickas till R1 där L2-broadcast stoppas.`,
+              packets: remotePackets
+            });
+          } else {
+            steps.push({
+              type: 'pause',
+              duration: 1800,
+              logLevel: 'info',
+              title: `Inga mottagare i VLAN ${getVlanId(vlanAtOther)} på ${otherSw}`,
+              desc: `${otherSw} har inga accessportar i VLAN ${getVlanId(vlanAtOther)}, så broadcasten slutar här.`,
+              packets: [{ pos: { x: COORDS[otherSw].x, y: COORDS[otherSw].y }, macText, ipText, tagKey: null }]
+            });
+          }
+
+          if (sendUpR1) {
+            steps.push({
+              type: 'pause',
+              duration: 1900,
+              logLevel: 'route',
+              title: `Router R1 stoppar L2 Broadcast!`,
+              desc: `Router R1 tar emot broadcasten på subinterfacet men skickar INTE vidare den till andra VLAN.`,
+              packets: [{ pos: { x: COORDS.R1.x, y: COORDS.R1.y }, macText, ipText, tagKey: upTagged ? vlanAtOther : null, badgeNote: 'Broadcast stoppas!' }],
+              highlightNode: 'R1'
+            });
+          }
+        }
+
+        // Final summary
+        steps.push({
+          type: 'deliver',
+          duration: 1600,
+          logLevel: 'success',
+          title: `ARP Broadcast avslutad`,
+          desc: `Endast datorer i samma broadcast-domän (VLAN ${srcVlanId}, eller felklassat VLAN vid Native Mismatch) tog emot ramen. Router R1 isolerade övriga VLAN.`,
+          packets: []
+        });
+
+        return steps;
+      }
+
+      /* =======================================================================
+       * 5. PACKET SVG DRAWING & ANIMATION LOOP
+       * ======================================================================= */
+      function renderPacketEnvelope(pkt, x, y, stepProgress) {
+        const g = svgEl('g', {
+          transform: `translate(${x.toFixed(1)}, ${y.toFixed(1)})`,
+          filter: 'url(#packet-shadow)'
+        });
+
+        const hasTag = !!pkt.tagKey;
+        const w = 176;
+        const h = 44;
+
+        // Main Envelope Body
+        g.appendChild(svgEl('rect', {
+          x: -w / 2,
+          y: -h / 2,
+          width: w,
+          height: h,
+          rx: '7',
+          fill: 'var(--svg-packet-bg)',
+          stroke: pkt.mismatchWarning ? '#dc2626' : (hasTag ? getVlanColor(pkt.tagKey) : 'var(--svg-packet-stroke)'),
+          'stroke-width': pkt.mismatchWarning ? '2.6' : '2'
+        }));
+
+        // L2 Header row
+        g.appendChild(svgEl('text', {
+          x: '0',
+          y: '-5',
+          'text-anchor': 'middle',
+          fill: 'var(--svg-packet-text)',
+          'font-family': '"JetBrains Mono", monospace',
+          'font-size': '9.5',
+          'font-weight': '700'
+        }, `L2: ${pkt.macText}`));
+
+        // Divider hairline inside envelope
+        g.appendChild(svgEl('line', {
+          x1: -w / 2 + 8,
+          y1: '1',
+          x2: w / 2 - 8,
+          y2: '1',
+          stroke: 'var(--border-hairline)',
+          'stroke-width': '1'
+        }));
+
+        // L3 IP row
+        g.appendChild(svgEl('text', {
+          x: '0',
+          y: '14',
+          'text-anchor': 'middle',
+          fill: 'var(--svg-packet-sub)',
+          'font-family': '"JetBrains Mono", monospace',
+          'font-size': '8.8',
+          'font-weight': '600'
+        }, `L3: ${pkt.ipText}`));
+
+        // 802.1Q Tag Brick (animated attach / detach / steady)
+        if (hasTag) {
+          const tagColor = getVlanColor(pkt.tagKey);
+          const tagId = getVlanId(pkt.tagKey);
+          let ty = -h / 2 - 14;
+          let opacity = 1;
+          let scale = 1;
+
+          if (pkt.tagAnim === 'attach') {
+            // Slides down from -46 to -36 and pops
+            const p = easeInOutQuad(Math.min(1, stepProgress * 1.45));
+            ty = (-h / 2 - 38) + (24 * p);
+            opacity = Math.min(1, stepProgress * 2.4);
+            scale = stepProgress > 0.65 && stepProgress < 0.85 ? 1.1 : 1;
+          } else if (pkt.tagAnim === 'detach') {
+            // Pops up from -36 to -66 and fades out
+            const p = easeInOutQuad(Math.max(0, (stepProgress - 0.15) / 0.85));
+            ty = (-h / 2 - 14) - (32 * p);
+            opacity = Math.max(0, 1 - p * 1.25);
+          }
+
+          const tagG = svgEl('g', {
+            transform: `translate(0, ${ty.toFixed(1)}) scale(${scale})`,
+            opacity: opacity.toFixed(2)
+          });
+          tagG.appendChild(svgEl('rect', {
+            x: '-68',
+            y: '-11',
+            width: '136',
+            height: '20',
+            rx: '4',
+            fill: tagColor,
+            stroke: '#ffffff',
+            'stroke-width': '1.4'
+          }));
+          tagG.appendChild(svgEl('text', {
+            x: '0',
+            y: '2.5',
+            'text-anchor': 'middle',
+            fill: '#ffffff',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9.5',
+            'font-weight': '700'
+          }, `802.1Q: VLAN ${tagId}`));
+          g.appendChild(tagG);
+        } else if (pkt.badgeNote) {
+          const noteG = svgEl('g', { transform: `translate(0, ${-h / 2 - 14})` });
+          const noteBg = pkt.mismatchWarning ? '#dc2626' : '#334155';
+          const noteW = Math.max(118, pkt.badgeNote.length * 6.5 + 18);
+          noteG.appendChild(svgEl('rect', {
+            x: -noteW / 2,
+            y: '-10',
+            width: noteW,
+            height: '19',
+            rx: '4',
+            fill: noteBg
+          }));
+          noteG.appendChild(svgEl('text', {
+            x: '0',
+            y: '2.5',
+            'text-anchor': 'middle',
+            fill: '#ffffff',
+            'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9',
+            'font-weight': '700'
+          }, pkt.badgeNote));
+          g.appendChild(noteG);
+        }
+
+        return g;
+      }
+
+      function renderDropExplosion(pt, reason) {
+        const g = svgEl('g', { transform: `translate(${pt.x}, ${pt.y})` });
+        g.appendChild(svgEl('circle', {
+          cx: '0', cy: '0', r: '26',
+          fill: 'rgba(220, 38, 38, 0.22)',
+          stroke: '#dc2626',
+          'stroke-width': '2.5',
+          class: 'drop-ring-anim'
+        }));
+        g.appendChild(svgEl('circle', {
+          cx: '0', cy: '0', r: '17',
+          fill: '#dc2626',
+          stroke: '#ffffff',
+          'stroke-width': '2'
+        }));
+        g.appendChild(svgEl('path', {
+          d: 'M -6 -6 L 6 6 M 6 -6 L -6 6',
+          stroke: '#ffffff',
+          'stroke-width': '3',
+          'stroke-linecap': 'round'
+        }));
+        if (reason) {
+          const bw = Math.max(126, reason.length * 6.8 + 20);
+          g.appendChild(svgEl('rect', {
+            x: -bw / 2, y: '23', width: bw, height: '22', rx: '5',
+            fill: '#991b1b', stroke: '#fca5a5', 'stroke-width': '1'
+          }));
+          g.appendChild(svgEl('text', {
+            x: '0', y: '37.5', 'text-anchor': 'middle',
+            fill: '#ffffff', 'font-family': '"JetBrains Mono", monospace',
+            'font-size': '9.5', 'font-weight': '700'
+          }, `DROP: ${reason}`));
+        }
+        return g;
+      }
+
+      function renderSuccessEffect(pt) {
+        const g = svgEl('g', { transform: `translate(${pt.x}, ${pt.y})` });
+        g.appendChild(svgEl('rect', {
+          x: '-72', y: '-48', width: '144', height: '112', rx: '12',
+          fill: 'none', stroke: '#059669', 'stroke-width': '3',
+          class: 'success-ring-anim'
+        }));
+        return g;
+      }
+
+      function renderNodeHighlight(nodeId) {
+        const g = svgEl('g');
+        if (nodeId === 'R1') {
+          g.appendChild(svgEl('circle', {
+            cx: COORDS.R1.x, cy: COORDS.R1.y, r: '44',
+            fill: 'none', stroke: '#2563eb', 'stroke-width': '3',
+            'stroke-dasharray': '6 4', class: 'router-active-ring'
+          }));
+        } else if (nodeId === 'SW1' || nodeId === 'SW2') {
+          const c = COORDS[nodeId];
+          g.appendChild(svgEl('rect', {
+            x: c.x - 94, y: c.y - 42, width: '188', height: '84', rx: '13',
+            fill: 'none', stroke: '#2563eb', 'stroke-width': '2.6',
+            'stroke-dasharray': '6 4', class: 'router-active-ring'
+          }));
+        }
+        return g;
+      }
+
+      function appendLogEntry(step, index, total) {
+        const list = document.getElementById('event-log-list');
+        if (index === 0) {
+          list.innerHTML = '';
+        }
+
+        const styleMap = {
+          info: 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100',
+          tag: 'bg-blue-50/80 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800/70 text-slate-900 dark:text-slate-100',
+          native: 'bg-amber-50/80 dark:bg-amber-950/35 border-amber-200 dark:border-amber-800/60 text-slate-900 dark:text-slate-100',
+          route: 'bg-indigo-50/80 dark:bg-indigo-950/45 border-indigo-200 dark:border-indigo-800/70 text-slate-900 dark:text-slate-100',
+          warning: 'bg-orange-50 dark:bg-orange-950/45 border-orange-300 dark:border-orange-700 text-orange-950 dark:text-orange-100',
+          drop: 'bg-red-50 dark:bg-red-950/50 border-red-300 dark:border-red-800 text-red-950 dark:text-red-100',
+          success: 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100'
+        };
+
+        const badgeColor = {
+          info: 'text-slate-500 dark:text-slate-400',
+          tag: 'text-blue-700 dark:text-blue-400',
+          native: 'text-amber-700 dark:text-amber-400',
+          route: 'text-indigo-700 dark:text-indigo-400',
+          warning: 'text-orange-700 dark:text-orange-400',
+          drop: 'text-red-700 dark:text-red-400',
+          success: 'text-emerald-700 dark:text-emerald-400'
+        };
+
+        const card = document.createElement('div');
+        card.className = `rounded-lg border px-3 py-2 ${styleMap[step.logLevel] || styleMap.info}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <span class="font-bold ${badgeColor[step.logLevel] || ''}">${escapeHtml(step.title)}</span>
+            <span class="font-mono text-[10px] tabular-nums opacity-65 shrink-0">Steg ${index + 1}/${total}</span>
+          </div>
+          <p class="text-[11.5px] opacity-90 leading-snug">${escapeHtml(step.desc)}</p>
+        `;
+        list.appendChild(card);
+        list.scrollTop = list.scrollHeight;
+      }
+
+      function updateStepBanner(step, idx, total) {
+        const counter = document.getElementById('step-counter');
+        const text = document.getElementById('step-banner-text');
+        const modeEl = document.getElementById('step-mode-indicator');
+        if (!step) {
+          counter.textContent = 'Redo';
+          text.innerHTML = 'Välj käll-PC och mål-PC ovan och klicka på <strong class="font-semibold">Skicka paket</strong> eller <strong class="font-semibold">Stega framåt</strong> för att följa 802.1Q-taggning och routing.';
+          modeEl.classList.add('hidden');
+          return;
+        }
+        counter.textContent = `Steg ${idx + 1} / ${total}`;
+        text.textContent = `${step.title} — ${step.desc}`;
+        if (sim.waitingForStep) {
+          modeEl.textContent = 'Pausad (klicka Stega framåt)';
+          modeEl.classList.remove('hidden');
+        } else if (sim.paused) {
+          modeEl.textContent = 'Pausad';
+          modeEl.classList.remove('hidden');
+        } else {
+          modeEl.classList.add('hidden');
+        }
+      }
+
+      function updatePlaybackButtons() {
+        const pauseBtn = document.getElementById('pause-resume-btn');
+        const pauseLabel = document.getElementById('pause-resume-label');
+        if (!sim.running) {
+          pauseBtn.disabled = true;
+          pauseLabel.textContent = 'Pausa';
+        } else {
+          pauseBtn.disabled = false;
+          pauseLabel.textContent = (sim.paused || sim.waitingForStep) ? 'Fortsätt' : 'Pausa';
+        }
+      }
+
+      function renderCurrentAnimationFrame() {
+        const packetLayer = document.getElementById('packet-layer');
+        const effectsLayer = document.getElementById('effects-layer');
+        packetLayer.innerHTML = '';
+        effectsLayer.innerHTML = '';
+
+        if (sim.currentStepIndex < 0 || sim.currentStepIndex >= sim.steps.length) return;
+        const step = sim.steps[sim.currentStepIndex];
+        const effectiveDuration = step.duration / state.speed;
+        const rawProgress = Math.max(0, Math.min(1, sim.stepElapsed / effectiveDuration));
+
+        if (step.highlightNode) {
+          effectsLayer.appendChild(renderNodeHighlight(step.highlightNode));
+        }
+
+        if (step.successAt) {
+          effectsLayer.appendChild(renderSuccessEffect(step.successAt));
+        }
+
+        if (step.packets && step.packets.length) {
+          step.packets.forEach(pkt => {
+            let pos;
+            if (pkt.path) {
+              pos = interpolatePolyline(pkt.path, easeInOutQuad(rawProgress));
+            } else {
+              pos = pkt.pos;
+            }
+            const envelope = renderPacketEnvelope(pkt, pos.x, pos.y, rawProgress);
+            if (step.type === 'drop') {
+              // Subtle fade & shake on drop
+              const shake = rawProgress < 0.35 ? Math.sin(rawProgress * 50) * 5 : 0;
+              envelope.setAttribute('transform', `translate(${(pos.x + shake).toFixed(1)}, ${pos.y.toFixed(1)})`);
+              envelope.setAttribute('opacity', String(Math.max(0.25, 1 - rawProgress * 0.75).toFixed(2)));
+            }
+            packetLayer.appendChild(envelope);
+          });
+        }
+
+        if (step.dropAt) {
+          effectsLayer.appendChild(renderDropExplosion(step.dropAt, step.dropReason));
+        }
+      }
+
+      function enterStep(idx) {
+        sim.currentStepIndex = idx;
+        sim.stepElapsed = 0;
+        const step = sim.steps[idx];
+        appendLogEntry(step, idx, sim.steps.length);
+        updateStepBanner(step, idx, sim.steps.length);
+        renderCurrentAnimationFrame();
+      }
+
+      function animationTick(timestamp) {
+        if (!sim.running) return;
+        if (!sim.lastTimestamp) sim.lastTimestamp = timestamp;
+        const dt = Math.min(100, timestamp - sim.lastTimestamp);
+        sim.lastTimestamp = timestamp;
+
+        if (!sim.paused && !sim.waitingForStep) {
+          const step = sim.steps[sim.currentStepIndex];
+          const effectiveDuration = step.duration / state.speed;
+          sim.stepElapsed += dt;
+
+          if (sim.stepElapsed >= effectiveDuration) {
+            sim.stepElapsed = effectiveDuration;
+            renderCurrentAnimationFrame();
+
+            if (sim.currentStepIndex < sim.steps.length - 1) {
+              if (sim.stepMode) {
+                sim.waitingForStep = true;
+                updateStepBanner(step, sim.currentStepIndex, sim.steps.length);
+                updatePlaybackButtons();
+              } else {
+                enterStep(sim.currentStepIndex + 1);
+              }
+            } else {
+              // Finished all steps
+              sim.running = false;
+              sim.paused = false;
+              sim.stepMode = false;
+              sim.waitingForStep = false;
+              updatePlaybackButtons();
+              const modeEl = document.getElementById('step-mode-indicator');
+              modeEl.textContent = 'Simulering klar';
+              modeEl.classList.remove('hidden');
+              return;
+            }
+          } else {
+            renderCurrentAnimationFrame();
+          }
+        }
+
+        sim.rafId = requestAnimationFrame(animationTick);
+      }
+
+      function stopSimulation(clearVisuals = true) {
+        if (sim.rafId) cancelAnimationFrame(sim.rafId);
+        sim.running = false;
+        sim.paused = false;
+        sim.stepMode = false;
+        sim.waitingForStep = false;
+        sim.steps = [];
+        sim.currentStepIndex = -1;
+        sim.stepElapsed = 0;
+        sim.lastTimestamp = 0;
+        if (clearVisuals) {
+          document.getElementById('packet-layer').innerHTML = '';
+          document.getElementById('effects-layer').innerHTML = '';
+          updateStepBanner(null, 0, 0);
+        }
+        updatePlaybackButtons();
+      }
+
+      function startSimulation(inStepMode = false) {
+        stopSimulation(true);
+        sim.steps = buildSimulationSteps();
+        if (!sim.steps.length) return;
+        sim.running = true;
+        sim.paused = false;
+        sim.stepMode = inStepMode;
+        sim.waitingForStep = false;
+        sim.lastTimestamp = 0;
+        enterStep(0);
+        updatePlaybackButtons();
+        sim.rafId = requestAnimationFrame(animationTick);
+      }
+
+      function handleStepForward() {
+        if (!sim.running) {
+          startSimulation(true);
+          return;
+        }
+        // Advance immediately to next step and pause after it completes
+        sim.stepMode = true;
+        sim.paused = false;
+        sim.waitingForStep = false;
+        if (sim.currentStepIndex < sim.steps.length - 1) {
+          enterStep(sim.currentStepIndex + 1);
+        } else {
+          // Already on last step: finish it
+          const step = sim.steps[sim.currentStepIndex];
+          sim.stepElapsed = step.duration / state.speed;
+          renderCurrentAnimationFrame();
+          sim.running = false;
+          sim.stepMode = false;
+        }
+        sim.lastTimestamp = 0;
+        updatePlaybackButtons();
+      }
+
+      function handlePauseResume() {
+        if (!sim.running) return;
+        if (sim.paused || sim.waitingForStep) {
+          const wasWaiting = sim.waitingForStep;
+          sim.paused = false;
+          sim.waitingForStep = false;
+          sim.stepMode = false;
+          if (wasWaiting && sim.currentStepIndex < sim.steps.length - 1) {
+            enterStep(sim.currentStepIndex + 1);
+          }
+          sim.lastTimestamp = 0;
+        } else {
+          sim.paused = true;
+        }
+        updateStepBanner(sim.steps[sim.currentStepIndex], sim.currentStepIndex, sim.steps.length);
+        updatePlaybackButtons();
+      }
+
+      /* =======================================================================
+       * 6. LIVE CISCO IOS CLI GENERATOR
+       * ======================================================================= */
+      function generateCiscoCli(device) {
+        const allKeys = getAllSelectableVlanKeys();
+        const userKeys = getActiveUserVlanKeys();
+
+        if (device === 'SW1' || device === 'SW2') {
+          const lines = [];
+          lines.push(`hostname ${device}`);
+          lines.push('!');
+
+          // VLAN database
+          allKeys.forEach(k => {
+            lines.push(`vlan ${getVlanId(k)}`);
+            lines.push(` name ${state.vlans[k].name || VLAN_META[k].defaultLabel}`);
+          });
+          lines.push('!');
+
+          // Access ports
+          PC_DEFS.filter(p => p.sw === device).forEach(pc => {
+            const vKey = state.pcVlans[pc.id];
+            lines.push(`interface FastEthernet0/${pc.port.split('/')[1]}`);
+            lines.push(` description Ansluten till ${pc.id} (${getPcIp(pc.id)})`);
+            lines.push(` switchport mode access`);
+            lines.push(` switchport access vlan ${getVlanId(vKey)}`);
+            lines.push('!');
+          });
+
+          // Trunk 2 (SW1 Gi0/1 -> R1)
+          if (device === 'SW1') {
+            const t2Allowed = allKeys.filter(k => state.trunks.trunk2.allowed[k]).map(k => getVlanId(k));
+            const t2Nat = state.trunks.trunk2.nativeSw1;
+            lines.push('interface GigabitEthernet0/1');
+            lines.push(' description TRUNK 2 till Router R1 (Gi0/0)');
+            lines.push(' switchport trunk encapsulation dot1q');
+            lines.push(' switchport mode trunk');
+            lines.push(` switchport trunk allowed vlan ${t2Allowed.length ? t2Allowed.join(',') : 'none'}`);
+            if (t2Nat === 'none') {
+              lines.push(' ! Inget Native VLAN (otaggad trafik droppas)');
+              lines.push(' vlan dot1q tag native');
+            } else {
+              lines.push(` switchport trunk native vlan ${getVlanId(t2Nat)}`);
+            }
+            lines.push('!');
+          }
+
+          // Trunk 1 (SW1 Gi0/2 <-> SW2 Gi0/2)
+          const t1Allowed = allKeys.filter(k => state.trunks.trunk1.allowed[k]).map(k => getVlanId(k));
+          const t1Nat = device === 'SW1' ? state.trunks.trunk1.nativeSw1 : state.trunks.trunk1.nativeSw2;
+          const peer = device === 'SW1' ? 'SW2' : 'SW1';
+          lines.push('interface GigabitEthernet0/2');
+          lines.push(` description TRUNK 1 till ${peer} (Gi0/2)`);
+          lines.push(' switchport trunk encapsulation dot1q');
+          lines.push(' switchport mode trunk');
+          lines.push(` switchport trunk allowed vlan ${t1Allowed.length ? t1Allowed.join(',') : 'none'}`);
+          if (t1Nat === 'none') {
+            lines.push(' ! Inget Native VLAN (otaggad trafik droppas)');
+            lines.push(' vlan dot1q tag native');
+          } else {
+            lines.push(` switchport trunk native vlan ${getVlanId(t1Nat)}`);
+          }
+          lines.push('end');
+          return lines.join('\n');
+        }
+
+        // Router R1
+        const lines = [];
+        lines.push('hostname R1');
+        lines.push('!');
+        lines.push('interface GigabitEthernet0/0');
+        lines.push(' description Fysisk Trunk-länk till SW1 (Gi0/1)');
+        lines.push(' no ip address');
+        lines.push(' no shutdown');
+        lines.push('!');
+
+        const r1SubKeys = userKeys.slice();
+        if (state.trunks.trunk2.nativeR1 === 'N') r1SubKeys.push('N');
+
+        r1SubKeys.forEach(k => {
+          const vId = getVlanId(k);
+          const isNative = state.trunks.trunk2.nativeR1 === k;
+          const enabled = state.routerSubifs[k].enabled;
+          lines.push(`interface GigabitEthernet0/0.${vId}`);
+          lines.push(` description ${k === 'N' ? 'Dedikerat Native VLAN' : `Default Gateway för VLAN ${vId} (${state.vlans[k].name})`}`);
+          lines.push(` encapsulation dot1Q ${vId}${isNative ? ' native' : ''}`);
+          if (k !== 'N') {
+            lines.push(` ip address ${getGatewayIp(k)} 255.255.255.0`);
+          } else {
+            lines.push(' no ip address');
+          }
+          lines.push(enabled ? ' no shutdown' : ' shutdown');
+          lines.push('!');
+        });
+
+        if (state.trunks.trunk2.nativeR1 === 'none') {
+          lines.push('! Obs: Inget Native VLAN konfigurerat på R1 Gi0/0');
+          lines.push('! (Otaggade ramar på Trunk 2 droppas av R1)');
+        }
+        lines.push('end');
+        return lines.join('\n');
+      }
+
+      function renderCli() {
+        const tabs = document.querySelectorAll('.cli-tab-btn');
+        tabs.forEach(btn => {
+          const active = btn.dataset.cliTab === state.activeCliTab;
+          btn.className = `cli-tab-btn px-2.5 py-1 text-xs font-mono font-semibold rounded-md transition-colors whitespace-nowrap ${
+            active
+              ? 'bg-slate-900 text-white dark:bg-blue-600 dark:text-white'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+          }`;
+        });
+
+        const raw = generateCiscoCli(state.activeCliTab);
+        const highlighted = escapeHtml(raw)
+          .replace(/^(!.*)$/gm, '<span class="text-slate-500">$1</span>')
+          .replace(/^(hostname|interface|vlan|end)\b/gm, '<span class="text-sky-400 font-semibold">$1</span>')
+          .replace(/\b(encapsulation dot1Q|switchport trunk allowed vlan|switchport trunk native vlan|switchport access vlan|switchport mode trunk|switchport mode access|ip address|no shutdown|shutdown)\b/g, '<span class="text-emerald-400">$1</span>')
+          .replace(/\b(native|none)\b/g, '<span class="text-amber-300 font-semibold">$1</span>');
+
+        document.getElementById('cli-output').innerHTML = highlighted;
+      }
+
+      /* =======================================================================
+       * 7. CONFIGURATION PANEL & TOOLBAR RENDERERS
+       * ======================================================================= */
+      function renderTrafficToolbar() {
+        const srcSel = document.getElementById('src-pc-select');
+        const dstSel = document.getElementById('dst-pc-select');
+        const dstWrap = document.getElementById('dst-pc-wrapper');
+
+        const buildOpts = (selectedId) => PC_DEFS.map(pc => {
+          const vId = getVlanId(state.pcVlans[pc.id]);
+          const ip = getPcIp(pc.id);
+          return `<option value="${pc.id}" ${pc.id === selectedId ? 'selected' : ''}>${pc.id} (VLAN ${vId} · ${ip})</option>`;
+        }).join('');
+
+        srcSel.innerHTML = buildOpts(state.traffic.src);
+        dstSel.innerHTML = buildOpts(state.traffic.dst);
+
+        const isUnicast = state.traffic.type === 'unicast';
+        dstWrap.classList.toggle('opacity-45', !isUnicast);
+        dstSel.disabled = !isUnicast;
+
+        const uniBtn = document.getElementById('type-unicast-btn');
+        const bcastBtn = document.getElementById('type-broadcast-btn');
+        uniBtn.className = `px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+          isUnicast
+            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+        }`;
+        bcastBtn.className = `px-3 py-1 text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
+          !isUnicast
+            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+        }`;
+
+        const secPerStep = (2.6 / state.speed).toFixed(1);
+        document.getElementById('speed-readout').textContent = `${state.speed.toFixed(1)}x (${secPerStep}s)`;
+      }
+
+      function renderConfigHealthBar() {
+        const bar = document.getElementById('config-health-bar');
+        const issues = [];
+        if (state.trunks.trunk1.nativeSw1 !== state.trunks.trunk1.nativeSw2) {
+          issues.push(`Native VLAN Mismatch på Trunk 1 (SW1=${getVlanLabel(state.trunks.trunk1.nativeSw1)}, SW2=${getVlanLabel(state.trunks.trunk1.nativeSw2)}).`);
+        }
+        if (state.trunks.trunk2.nativeSw1 !== state.trunks.trunk2.nativeR1) {
+          issues.push(`Native VLAN Mismatch på Trunk 2 (SW1=${getVlanLabel(state.trunks.trunk2.nativeSw1)}, R1=${getVlanLabel(state.trunks.trunk2.nativeR1)}).`);
+        }
+        const disabledSubs = getActiveUserVlanKeys().filter(k => !state.routerSubifs[k].enabled);
+        if (disabledSubs.length) {
+          issues.push(`Avstängda R1-subinterfaces: ${disabledSubs.map(k => 'Gi0/0.' + getVlanId(k)).join(', ')}.`);
+        }
+
+        if (issues.length) {
+          bar.innerHTML = `<strong class="font-semibold">Konfigurationsnotis:</strong> ${issues.map(escapeHtml).join(' ')}`;
+          bar.classList.remove('hidden');
+        } else {
+          bar.classList.add('hidden');
+        }
+      }
+
+      function renderConfigPanel() {
+        const tabBtns = document.querySelectorAll('.cfg-tab-btn');
+        tabBtns.forEach(btn => {
+          const active = btn.dataset.cfgTab === state.activeConfigTab;
+          btn.className = `cfg-tab-btn px-2 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            active
+              ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+          }`;
+        });
+
+        const body = document.getElementById('config-tab-body');
+        const allKeys = getAllSelectableVlanKeys();
+        const userKeys = getActiveUserVlanKeys();
+
+        if (state.activeConfigTab === 'vlans') {
+          body.innerHTML = `
+            <div class="space-y-4">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">Antal aktiva användar-VLAN</span>
+                  <div class="inline-flex p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    <button id="vlan-count-2" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${state.activeUserVlanCount === 2 ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">2 VLAN</button>
+                    <button id="vlan-count-3" type="button" class="px-2.5 py-1 text-xs font-semibold rounded-md transition-colors ${state.activeUserVlanCount === 3 ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-300'}">3 VLAN</button>
+                  </div>
+                </div>
+                <p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                  Ändra valfritt VLAN-ID (1–4094). IP-subnät, datorernas adresser, trunkar och routerns subinterfaces uppdateras automatiskt.
+                </p>
+              </div>
+
+              ${state.vlanError ? `<div class="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 font-medium">${escapeHtml(state.vlanError)}</div>` : ''}
+
+              <div class="space-y-2.5">
+                ${allKeys.map(k => {
+                  const meta = VLAN_META[k];
+                  const v = state.vlans[k];
+                  const col = getVlanColor(k);
+                  const isExtra = k === 'N';
+                  return `
+                    <div class="surface-subtle rounded-lg p-3 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                          <span class="w-3 h-3 rounded-sm shrink-0" style="background-color: ${col}"></span>
+                          <span class="text-xs font-bold text-slate-900 dark:text-slate-100">${meta.slotName}</span>
+                          <span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${isExtra ? 'Dedikerat Native/Mgmt' : `Subnät ${getSubnetCidr(k)}`}</span>
+                        </div>
+                        <span class="text-[11px] font-mono font-semibold tabular-nums" style="color: ${col}">ID ${v.id}</span>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <div>
+                          <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">VLAN-ID (1–4094)</label>
+                          <input
+                            type="number"
+                            min="1"
+                            max="4094"
+                            data-vlan-id-input="${k}"
+                            value="${v.id}"
+                            class="w-full text-xs font-mono font-semibold tabular-nums rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                          />
+                        </div>
+                        <div>
+                          <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Namn</label>
+                          <input
+                            type="text"
+                            maxlength="18"
+                            data-vlan-name-input="${k}"
+                            value="${escapeHtml(v.name)}"
+                            class="w-full text-xs font-medium rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+
+          document.getElementById('vlan-count-2').addEventListener('click', () => setVlanCount(2));
+          document.getElementById('vlan-count-3').addEventListener('click', () => setVlanCount(3));
+
+          body.querySelectorAll('[data-vlan-id-input]').forEach(inp => {
+            inp.addEventListener('change', (e) => {
+              const key = e.target.dataset.vlanIdInput;
+              const val = parseInt(e.target.value, 10);
+              if (isNaN(val) || val < 1 || val > 4094) {
+                state.vlanError = 'VLAN-ID måste vara ett heltal mellan 1 och 4094.';
+                renderConfigPanel();
+                return;
+              }
+              const duplicate = Object.keys(state.vlans).find(other => other !== key && state.vlans[other].id === val);
+              if (duplicate) {
+                state.vlanError = `VLAN-ID ${val} används redan av ${VLAN_META[duplicate].slotName}. Välj ett unikt ID.`;
+                renderConfigPanel();
+                return;
+              }
+              state.vlanError = '';
+              state.vlans[key].id = val;
+              stopSimulation(true);
+              renderAll();
+            });
+          });
+
+          body.querySelectorAll('[data-vlan-name-input]').forEach(inp => {
+            inp.addEventListener('input', (e) => {
+              const key = e.target.dataset.vlanNameInput;
+              state.vlans[key].name = e.target.value.replace(/\s+/g, '_') || VLAN_META[key].defaultLabel;
+              renderCli();
+            });
+          });
+        } else if (state.activeConfigTab === 'access') {
+          const renderSwitchGroup = (swId) => {
+            const pcs = PC_DEFS.filter(p => p.sw === swId);
+            return `
+              <div class="space-y-2">
+                <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200">${swId} — Accessportar</h3>
+                <div class="space-y-2">
+                  ${pcs.map(pc => {
+                    const curVlan = state.pcVlans[pc.id];
+                    const col = getVlanColor(curVlan);
+                    return `
+                      <div class="surface-subtle rounded-lg px-3 py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${col}"></span>
+                            <span class="text-xs font-bold text-slate-900 dark:text-slate-100">${pc.id}</span>
+                            <span class="text-[11px] font-mono text-slate-500 dark:text-slate-400">${pc.port}</span>
+                          </div>
+                          <div class="text-[11px] font-mono tabular-nums text-slate-600 dark:text-slate-300 mt-0.5">
+                            ${getPcIp(pc.id)}/24 · GW ${getGatewayIp(curVlan)}
+                          </div>
+                        </div>
+                        <select data-pc-vlan="${pc.id}" class="text-xs font-mono font-semibold rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2 py-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                          ${userKeys.map(k => `<option value="${k}" ${curVlan === k ? 'selected' : ''}>VLAN ${getVlanId(k)} (${state.vlans[k].name})</option>`).join('')}
+                        </select>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          };
+
+          body.innerHTML = `
+            <div class="space-y-4">
+              <p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                Tilldela varje accessport ett användar-VLAN. Datorns IP-adress, Gateway och kabelfärg uppdateras direkt.
+              </p>
+              ${renderSwitchGroup('SW1')}
+              ${renderSwitchGroup('SW2')}
+            </div>
+          `;
+
+          body.querySelectorAll('[data-pc-vlan]').forEach(sel => {
+            sel.addEventListener('change', (e) => {
+              state.pcVlans[e.target.dataset.pcVlan] = e.target.value;
+              stopSimulation(true);
+              renderAll();
+            });
+          });
+        } else if (state.activeConfigTab === 'trunks') {
+          const buildNativeOptions = (selectedVal) => {
+            let html = `<option value="none" ${selectedVal === 'none' ? 'selected' : ''}>Inget (otaggat droppas)</option>`;
+            allKeys.forEach(k => {
+              html += `<option value="${k}" ${selectedVal === k ? 'selected' : ''}>VLAN ${getVlanId(k)} (${state.vlans[k].name})</option>`;
+            });
+            return html;
+          };
+
+          const renderTrunkBlock = (trunkKey, title, subtitle, leftLabel, leftProp, rightLabel, rightProp) => {
+            const t = state.trunks[trunkKey];
+            const mismatch = t[leftProp] !== t[rightProp];
+            return `
+              <div class="surface-subtle rounded-lg p-3.5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100">${title}</h3>
+                    <p class="text-[11px] font-mono text-slate-500 dark:text-slate-400">${subtitle}</p>
+                  </div>
+                  ${mismatch ? '<span class="text-[11px] font-bold text-red-600 dark:text-red-400 whitespace-nowrap">MISMATCH!</span>' : ''}
+                </div>
+
+                <div>
+                  <span class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Allowed VLANs (Kryssa i tillåtna VLAN)</span>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    ${allKeys.map(k => {
+                      const col = getVlanColor(k);
+                      const checked = !!t.allowed[k];
+                      return `
+                        <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 cursor-pointer hover:border-slate-300 dark:hover:border-slate-600">
+                          <input type="checkbox" data-trunk-allow="${trunkKey}:${k}" ${checked ? 'checked' : ''} class="rounded text-blue-600 focus:ring-blue-500" />
+                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${col}"></span>
+                          <span class="text-xs font-mono font-semibold tabular-nums text-slate-800 dark:text-slate-100">VLAN ${getVlanId(k)}</span>
+                        </label>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 gap-2 pt-1 border-t border-slate-200 dark:border-slate-700">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">${leftLabel} — Native VLAN</label>
+                    <select data-trunk-native="${trunkKey}:${leftProp}" class="w-full text-xs font-mono font-medium rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                      ${buildNativeOptions(t[leftProp])}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">${rightLabel} — Native VLAN</label>
+                    <select data-trunk-native="${trunkKey}:${rightProp}" class="w-full text-xs font-mono font-medium rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 px-2.5 py-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500">
+                      ${buildNativeOptions(t[rightProp])}
+                    </select>
+                  </div>
+                </div>
+              </div>
+            `;
+          };
+
+          body.innerHTML = `
+            <div class="space-y-4">
+              <p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                Styr vilka VLAN som tillåts på varje trunk och konfigurera Native VLAN separat på båda sidor för att testa otaggad trafik och Native VLAN Mismatch.
+              </p>
+              ${renderTrunkBlock('trunk1', 'Trunk 1: Mellan Switcharna', 'SW1 Gi0/2 ↔ SW2 Gi0/2', 'SW1 Gi0/2', 'nativeSw1', 'SW2 Gi0/2', 'nativeSw2')}
+              ${renderTrunkBlock('trunk2', 'Trunk 2: Router-on-a-Stick', 'SW1 Gi0/1 ↔ Router R1 Gi0/0', 'SW1 Gi0/1', 'nativeSw1', 'Router R1 Gi0/0', 'nativeR1')}
+            </div>
+          `;
+
+          body.querySelectorAll('[data-trunk-allow]').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+              const [tKey, vKey] = e.target.dataset.trunkAllow.split(':');
+              state.trunks[tKey].allowed[vKey] = e.target.checked;
+              stopSimulation(true);
+              renderAll();
+            });
+          });
+
+          body.querySelectorAll('[data-trunk-native]').forEach(sel => {
+            sel.addEventListener('change', (e) => {
+              const [tKey, prop] = e.target.dataset.trunkNative.split(':');
+              state.trunks[tKey][prop] = e.target.value;
+              stopSimulation(true);
+              renderAll();
+            });
+          });
+        } else if (state.activeConfigTab === 'router') {
+          const r1SubKeys = userKeys.slice();
+          if (state.trunks.trunk2.nativeR1 === 'N') r1SubKeys.push('N');
+
+          body.innerHTML = `
+            <div class="space-y-4">
+              <div>
+                <h3 class="text-xs font-bold text-slate-900 dark:text-slate-100">Router R1 — Subinterfaces (Gi0/0)</h3>
+                <p class="text-[11.5px] text-slate-500 dark:text-slate-400 leading-relaxed mt-1">
+                  Varje aktivt VLAN kräver ett aktiverat subinterface (<span class="font-mono">no shutdown</span>) för Inter-VLAN Routing. Nyckelordet <span class="font-mono">native</span> styrs av R1:s Native VLAN på Trunk 2.
+                </p>
+              </div>
+
+              <div class="space-y-2.5">
+                ${r1SubKeys.map(k => {
+                  const vId = getVlanId(k);
+                  const col = getVlanColor(k);
+                  const enabled = state.routerSubifs[k].enabled;
+                  const isNative = state.trunks.trunk2.nativeR1 === k;
+                  return `
+                    <div class="surface-subtle rounded-lg p-3 space-y-2">
+                      <div class="flex items-center justify-between gap-2">
+                        <label class="flex items-center gap-2.5 cursor-pointer">
+                          <input type="checkbox" data-subif-toggle="${k}" ${enabled ? 'checked' : ''} class="rounded text-blue-600 focus:ring-blue-500" />
+                          <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background-color: ${col}"></span>
+                          <span class="text-xs font-mono font-bold text-slate-900 dark:text-slate-100">Gi0/0.${vId}</span>
+                        </label>
+                        <span class="text-[11px] font-mono font-bold ${enabled ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">
+                          ${enabled ? 'UP (no shutdown)' : 'DOWN (shutdown)'}
+                        </span>
+                      </div>
+                      <div class="pl-6 space-y-0.5 text-[11px] font-mono">
+                        <div class="text-slate-700 dark:text-slate-200">
+                          encapsulation dot1Q ${vId}${isNative ? ' <span class="text-amber-700 dark:text-amber-400 font-bold">native</span>' : ''}
+                        </div>
+                        <div class="text-slate-500 dark:text-slate-400">
+                          ${k === 'N' ? 'no ip address (Native/Mgmt)' : `ip address ${getGatewayIp(k)} 255.255.255.0`}
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="surface-subtle rounded-lg p-3 text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                <strong class="font-semibold text-slate-900 dark:text-slate-100">Tips:</strong> Prova att avmarkera t.ex. <span class="font-mono">Gi0/0.${getVlanId('B')}</span> och skicka en Ping från PC1 till PC5 för att se hur Router R1 droppar paketet.
+              </div>
+            </div>
+          `;
+
+          body.querySelectorAll('[data-subif-toggle]').forEach(cb => {
+            cb.addEventListener('change', (e) => {
+              state.routerSubifs[e.target.dataset.subifToggle].enabled = e.target.checked;
+              stopSimulation(true);
+              renderAll();
+            });
+          });
+        }
+
+        renderConfigHealthBar();
+      }
+
+      function setVlanCount(count) {
+        if (state.activeUserVlanCount === count) return;
+        state.activeUserVlanCount = count;
+        if (count === 2) {
+          // Move any PC on VLAN C back to VLAN A
+          Object.keys(state.pcVlans).forEach(pcId => {
+            if (state.pcVlans[pcId] === 'C') state.pcVlans[pcId] = 'A';
+          });
+          // Reset native selections referencing C
+          if (state.trunks.trunk1.nativeSw1 === 'C') state.trunks.trunk1.nativeSw1 = 'N';
+          if (state.trunks.trunk1.nativeSw2 === 'C') state.trunks.trunk1.nativeSw2 = 'N';
+          if (state.trunks.trunk2.nativeSw1 === 'C') state.trunks.trunk2.nativeSw1 = 'N';
+          if (state.trunks.trunk2.nativeR1 === 'C') state.trunks.trunk2.nativeR1 = 'N';
+        } else {
+          // Ensure VLAN C is enabled and allowed on trunks by default
+          state.trunks.trunk1.allowed.C = true;
+          state.trunks.trunk2.allowed.C = true;
+          state.routerSubifs.C.enabled = true;
+          // Assign PC6 to VLAN C so the student immediately sees 3 VLANs in action
+          state.pcVlans.PC6 = 'C';
+        }
+        stopSimulation(true);
+        renderAll();
+      }
+
+      /* =======================================================================
+       * 8. PRESET LAB SCENARIOS
+       * ======================================================================= */
+      function applyScenarioPreset(key) {
+        if (!key) return;
+        const keepDark = state.darkMode;
+        const keepSpeed = state.speed;
+        state = createDefaultState();
+        state.darkMode = keepDark;
+        state.speed = keepSpeed;
+
+        switch (key) {
+          case 'same-vlan':
+            state.traffic = { src: 'PC1', dst: 'PC4', type: 'unicast' };
+            state.activeConfigTab = 'trunks';
+            break;
+          case 'inter-vlan':
+            state.traffic = { src: 'PC1', dst: 'PC5', type: 'unicast' };
+            state.activeConfigTab = 'router';
+            break;
+          case 'allowed-block':
+            state.trunks.trunk1.allowed.A = false;
+            state.traffic = { src: 'PC1', dst: 'PC4', type: 'unicast' };
+            state.activeConfigTab = 'trunks';
+            break;
+          case 'native-untagged':
+            state.trunks.trunk1.nativeSw1 = 'A';
+            state.trunks.trunk1.nativeSw2 = 'A';
+            state.traffic = { src: 'PC1', dst: 'PC4', type: 'unicast' };
+            state.activeConfigTab = 'trunks';
+            break;
+          case 'native-mismatch':
+            state.trunks.trunk1.nativeSw1 = 'A';
+            state.trunks.trunk1.nativeSw2 = 'B';
+            state.traffic = { src: 'PC1', dst: 'PC4', type: 'unicast' };
+            state.activeConfigTab = 'trunks';
+            break;
+          case 'native-none':
+            state.trunks.trunk1.nativeSw1 = 'A';
+            state.trunks.trunk1.nativeSw2 = 'none';
+            state.traffic = { src: 'PC1', dst: 'PC4', type: 'unicast' };
+            state.activeConfigTab = 'trunks';
+            break;
+          case 'subif-down':
+            state.routerSubifs.B.enabled = false;
+            state.traffic = { src: 'PC1', dst: 'PC5', type: 'unicast' };
+            state.activeConfigTab = 'router';
+            break;
+          case 'arp-broadcast':
+            state.traffic = { src: 'PC1', dst: 'PC4', type: 'broadcast' };
+            state.activeConfigTab = 'access';
+            break;
+        }
+
+        stopSimulation(true);
+        renderAll();
+        showToast('Labbscenario laddat! Klicka på "Skicka paket" för att testa.');
+      }
+
+      /* =======================================================================
+       * 9. THEME & TEACHER SELF-DOWNLOAD
+       * ======================================================================= */
+      function applyTheme() {
+        const html = document.documentElement;
+        html.classList.toggle('dark', state.darkMode);
+        document.getElementById('theme-icon-sun').classList.toggle('hidden', !state.darkMode);
+        document.getElementById('theme-icon-moon').classList.toggle('hidden', state.darkMode);
+        document.getElementById('theme-toggle-label').textContent = state.darkMode ? 'Ljust läge' : 'Mörkt läge';
+      }
+
+      function downloadStudentHtml() {
+        const clone = document.documentElement.cloneNode(true);
+
+        // 1. Remove the teacher download button from the cloned HTML
+        const teacherBtn = clone.querySelector('#teacher-download-btn');
+        if (teacherBtn) teacherBtn.remove();
+
+        // 2. Clean any Vite dev-server injected module/client scripts if running inside a dev server
+        clone.querySelectorAll('script').forEach(sc => {
+          const src = sc.getAttribute('src') || '';
+          const type = sc.getAttribute('type') || '';
+          if (src.includes('@vite') || src.includes('@react-refresh') || type === 'module') {
+            sc.remove();
+          }
+        });
+
+        // 3. Remove runtime-generated Tailwind CDN <style> tags (keep only our custom style block)
+        clone.querySelectorAll('head style').forEach(st => {
+          if (st.id !== 'app-custom-styles') st.remove();
+        });
+
+        // 4. Reset transient DOM layers so the downloaded student version opens clean
+        const clearIds = ['links-layer', 'devices-layer', 'labels-layer', 'effects-layer', 'packet-layer', 'config-tab-body', 'cli-output'];
+        clearIds.forEach(id => {
+          const el = clone.querySelector('#' + id);
+          if (el) el.innerHTML = '';
+        });
+
+        const logEl = clone.querySelector('#event-log-list');
+        if (logEl) {
+          logEl.innerHTML = '<div class="text-slate-500 dark:text-slate-400 py-8 text-center">Ingen trafik skickad ännu. Starta en simulering för att se exakt vad som händer vid varje port och hopp.</div>';
+        }
+        const counter = clone.querySelector('#step-counter');
+        if (counter) counter.textContent = 'Redo';
+        const bannerText = clone.querySelector('#step-banner-text');
+        if (bannerText) {
+          bannerText.innerHTML = 'Välj käll-PC och mål-PC ovan och klicka på <strong class="font-semibold">Skicka paket</strong> eller <strong class="font-semibold">Stega framåt</strong> för att följa 802.1Q-taggning och routing.';
+        }
+        const toast = clone.querySelector('#toast-banner');
+        if (toast) {
+          toast.classList.add('hidden');
+          toast.textContent = '';
+        }
+
+        // Start student file in clean light mode default
+        clone.classList.remove('dark');
+
+        const htmlString = '<!DOCTYPE html>\n' + clone.outerHTML;
+        const blob = new Blob([htmlString], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('index.html nedladdad (lärarknappen borttagen i elevfilen).');
+      }
+
+      /* =======================================================================
+       * 10. MASTER RENDER & EVENT WIRING
+       * ======================================================================= */
+      function renderAll() {
+        applyTheme();
+        renderTrafficToolbar();
+        renderTopology();
+        renderConfigPanel();
+        renderCli();
+      }
+
+      function bindGlobalEvents() {
+        document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+          state.darkMode = !state.darkMode;
+          renderAll();
+          if (sim.running) renderCurrentAnimationFrame();
+        });
+
+        const dlBtn = document.getElementById('teacher-download-btn');
+        if (dlBtn) {
+          dlBtn.addEventListener('click', downloadStudentHtml);
+        }
+
+        document.getElementById('src-pc-select').addEventListener('change', (e) => {
+          state.traffic.src = e.target.value;
+          stopSimulation(true);
+          renderAll();
+        });
+
+        document.getElementById('dst-pc-select').addEventListener('change', (e) => {
+          state.traffic.dst = e.target.value;
+          stopSimulation(true);
+          renderAll();
+        });
+
+        document.getElementById('type-unicast-btn').addEventListener('click', () => {
+          state.traffic.type = 'unicast';
+          stopSimulation(true);
+          renderAll();
+        });
+
+        document.getElementById('type-broadcast-btn').addEventListener('click', () => {
+          state.traffic.type = 'broadcast';
+          stopSimulation(true);
+          renderAll();
+        });
+
+        document.getElementById('preset-select').addEventListener('change', (e) => {
+          const val = e.target.value;
+          if (val) {
+            applyScenarioPreset(val);
+            e.target.value = '';
+          }
+        });
+
+        document.getElementById('send-packet-btn').addEventListener('click', () => startSimulation(false));
+        document.getElementById('pause-resume-btn').addEventListener('click', handlePauseResume);
+        document.getElementById('step-forward-btn').addEventListener('click', handleStepForward);
+        document.getElementById('reset-sim-btn').addEventListener('click', () => stopSimulation(true));
+
+        document.getElementById('speed-slider').addEventListener('input', (e) => {
+          state.speed = parseFloat(e.target.value);
+          renderTrafficToolbar();
+        });
+
+        document.getElementById('clear-log-btn').addEventListener('click', () => {
+          document.getElementById('event-log-list').innerHTML =
+            '<div class="text-slate-500 dark:text-slate-400 py-8 text-center">Loggen är rensad. Starta en ny simulering för att följa paketet steg för steg.</div>';
+        });
+
+        document.getElementById('copy-cli-btn').addEventListener('click', () => {
+          const text = generateCiscoCli(state.activeCliTab);
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => {
+              showToast(`Cisco IOS-konfiguration för ${state.activeCliTab} kopierad!`);
+            });
+          } else {
+            showToast('Kopiering stöds ej i denna webbläsare.');
+          }
+        });
+
+        document.getElementById('reset-config-btn').addEventListener('click', () => {
+          const keepDark = state.darkMode;
+          const keepSpeed = state.speed;
+          state = createDefaultState();
+          state.darkMode = keepDark;
+          state.speed = keepSpeed;
+          stopSimulation(true);
+          renderAll();
+          showToast('Konfigurationen återställd till standard.');
+        });
+
+        document.querySelectorAll('.cfg-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeConfigTab = btn.dataset.cfgTab;
+            renderConfigPanel();
+          });
+        });
+
+        document.querySelectorAll('.cli-tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeCliTab = btn.dataset.cliTab;
+            renderCli();
+          });
+        });
+      }
+
+      // Initialize application
+      bindGlobalEvents();
+      renderAll();
+    })();
+  </script>
+
+
+</body></html>
