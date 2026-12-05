@@ -523,24 +523,72 @@
       renderAll();
     };
 
-    function renderTopology(evals, step) {
-      const coords = { PCA: [90, 270], R1: [320, 270], R2: [620, 270], R3: [920, 270], SERVERB: [1150, 270], ISP: [620, 68] };
-      const floatingActive = ['R2', 'R3'].some(r => evals[r].evaluatedStatic.some(s => s.ad > 1 && s.status === 'active'));
+    let packetRafId = null;
 
-      let pktSvg = '';
-      if (step) {
-        let [px, py] = coords[step.currentNode];
-        if (step.phase === 'transit' && step.fromNode && step.toNode) {
-          if (step.activeLinkId === 'LINK_23_PRI') { px = 770; py = 200; }
-          else if (step.activeLinkId === 'LINK_23_BAK') { px = 770; py = 320; }
-          else { px = (coords[step.fromNode][0] + coords[step.toNode][0]) / 2; py = (coords[step.fromNode][1] + coords[step.toNode][1]) / 2 - 26; }
-        } else if (step.currentNode === 'ISP') { px += 166; }
-        else if (step.currentNode === 'PCA' || step.currentNode === 'SERVERB') { py -= 118; }
-        else { py += 88; }
-        const fillCls = step.packetKind === 'echo_request' ? '#0369a1' : step.packetKind === 'echo_reply' ? '#047857' : '#be123c';
-        const kindTxt = step.packetKind === 'echo_request' ? 'Echo Request' : step.packetKind === 'echo_reply' ? 'Echo Reply' : step.packetKind === 'icmp_time_exceeded' ? 'Time Exceeded' : 'Dest Unreachable';
-        pktSvg = '<g transform="translate(' + px + ',' + py + ')"><rect x="-76" y="-20" width="152" height="38" rx="8" fill="' + fillCls + '" stroke="#ffffff" stroke-width="2"/><text x="0" y="-4" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + kindTxt + ' · TTL ' + step.ttl + '</text><text x="0" y="11" text-anchor="middle" fill="#f1f5f9" font-size="9.5" class="font-mono">Dst: ' + step.dstIp + '</text></g>';
+    function sampleStandalonePolyline(pts, t) {
+      if (!pts.length) return { x: 0, y: 0, partial: [] };
+      if (pts.length === 1 || t <= 0) return { x: pts[0][0], y: pts[0][1], partial: [pts[0]] };
+      if (t >= 1) return { x: pts[pts.length - 1][0], y: pts[pts.length - 1][1], partial: pts };
+      let total = 0;
+      const lens = [];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+        lens.push(d);
+        total += d;
       }
+      const target = t * total;
+      let acc = 0;
+      const partial = [pts[0]];
+      for (let i = 0; i < lens.length; i++) {
+        if (acc + lens[i] >= target && lens[i] > 0) {
+          const lt = (target - acc) / lens[i];
+          const p = [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * lt, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * lt];
+          partial.push(p);
+          return { x: p[0], y: p[1], partial };
+        }
+        acc += lens[i];
+        partial.push(pts[i + 1]);
+      }
+      const last = pts[pts.length - 1];
+      return { x: last[0], y: last[1], partial: pts };
+    }
+
+    function renderTopology(evals, step) {
+      if (packetRafId) { cancelAnimationFrame(packetRafId); packetRafId = null; }
+
+      const coords = { PCA: [95, 290], R1: [330, 290], R2: [660, 290], R3: [990, 290], SERVERB: [1225, 290], ISP: [660, 62] };
+      const fiberPts = [[660, 290], [735, 214], [915, 214], [990, 290]];
+      const backupPts = [[660, 290], [735, 366], [915, 366], [990, 290]];
+      const floatingActive = ['R2', 'R3'].some(r => evals[r].evaluatedStatic.some(s => s.status === 'active' && (s.ad > 1 || s.resolvedLinkId === 'LINK_23_BAK')));
+
+      const accentColor = !step ? '#0369a1' : step.packetKind === 'echo_request' ? '#0369a1' : step.packetKind === 'echo_reply' ? '#047857' : '#be123c';
+      const kindTxt = !step ? '' : step.packetKind === 'echo_request' ? 'Echo Request' : step.packetKind === 'echo_reply' ? 'Echo Reply' : step.packetKind === 'icmp_time_exceeded' ? 'Time Exceeded' : 'Dest Unreachable';
+
+      let startPos = step ? coords[step.currentNode] : null;
+      let transitPoly = null;
+      if (step && step.phase === 'transit' && step.fromNode && step.toNode) {
+        if (step.activeLinkId === 'LINK_23_PRI') transitPoly = step.fromNode === 'R2' ? fiberPts : [...fiberPts].reverse();
+        else if (step.activeLinkId === 'LINK_23_BAK') transitPoly = step.fromNode === 'R2' ? backupPts : [...backupPts].reverse();
+        else transitPoly = [coords[step.fromNode], coords[step.toNode]];
+        startPos = transitPoly[0];
+      }
+
+      const isIspStat = step && step.phase !== 'transit' && step.currentNode === 'ISP';
+      const badgeOx = isIspStat ? 168 : 0;
+      const badgeOy = isIspStat ? 0 : -58;
+
+      const pktSvg = step && startPos ? (
+        '<g id="sim-packet-group" transform="translate(' + startPos[0] + ',' + startPos[1] + ')">' +
+          '<circle r="14" fill="' + accentColor + '" opacity="0.25"/>' +
+          '<circle r="8" fill="' + accentColor + '" stroke="#ffffff" stroke-width="2.2"/>' +
+          (!isIspStat ? '<line x1="0" y1="-10" x2="0" y2="-38" stroke="' + accentColor + '" stroke-width="2"/>' : '') +
+          '<g transform="translate(' + badgeOx + ',' + badgeOy + ')">' +
+            '<rect x="-76" y="-19" width="152" height="38" rx="8" fill="' + accentColor + '" stroke="#ffffff" stroke-width="2"/>' +
+            '<text x="0" y="-3" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + kindTxt + ' · TTL ' + step.ttl + '</text>' +
+            '<text x="0" y="11" text-anchor="middle" fill="#f1f5f9" font-size="9.5" class="font-mono">Dst: ' + step.dstIp + '</text>' +
+          '</g>' +
+        '</g>'
+      ) : '';
 
       const routerNodes = ['R1', 'R2', 'R3'].map(rId => {
         const [x, y] = coords[rId];
@@ -548,46 +596,73 @@
         const matched = step && step.currentNode === rId && step.phase === 'lookup_match';
         const sub = rId === 'R1' ? 'Vänster (Edge)' : rId === 'R2' ? 'Core / Hub' : 'Höger (Edge)';
         return '<g transform="translate(' + x + ',' + y + ')">' +
-          (dropped || matched ? '<circle r="48" class="' + (dropped ? 'fill-rose-500/20 stroke-rose-600' : 'fill-emerald-500/20 stroke-emerald-600') + '" stroke-width="3"/>' : '') +
-          '<circle r="36" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.6"/>' +
+          (dropped || matched ? '<circle r="45" class="' + (dropped ? 'fill-rose-500/20 stroke-rose-600' : 'fill-emerald-500/20 stroke-emerald-600') + '" stroke-width="3"/>' : '') +
+          '<circle r="34" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.6"/>' +
           '<text x="0" y="6" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="15" font-weight="700">' + rId + '</text>' +
-          '<text x="0" y="54" text-anchor="middle" class="fill-slate-700 dark:fill-slate-300" font-size="11.5" font-weight="600">' + sub + '</text>' +
-          (dropped ? '<g transform="translate(0,-62)"><rect x="-74" y="-15" width="148" height="26" rx="6" fill="#e11d48"/><text x="0" y="2" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" class="font-mono">' + (step.phase === 'ttl_expired' ? 'TTL=0! LOOP DROP' : '✕ DROP: INGEN RUTT') + '</text></g>' : '') +
-          (matched ? '<g transform="translate(0,-62)"><rect x="-66" y="-15" width="132" height="26" rx="6" fill="#047857"/><text x="0" y="2" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" class="font-mono">✓ RUTT MATCHAD</text></g>' : '') +
+          '<text x="0" y="52" text-anchor="middle" class="fill-slate-700 dark:fill-slate-300" font-size="11.5" font-weight="600">' + sub + '</text>' +
+          (dropped ? '<line x1="0" y1="62" x2="0" y2="122" stroke="#e11d48" stroke-dasharray="3 3" stroke-width="1.5"/><g transform="translate(0,138)"><rect x="-78" y="-15" width="156" height="30" rx="6" fill="#e11d48"/><text x="0" y="4" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700" class="font-mono">' + (step.phase === 'ttl_expired' ? 'TTL=0! LOOP DROP' : '✕ DROP: INGEN RUTT') + '</text></g>' : '') +
+          (matched ? '<line x1="0" y1="62" x2="0" y2="122" stroke="#047857" stroke-dasharray="3 3" stroke-width="1.5"/><g transform="translate(0,138)"><rect x="-72" y="-15" width="144" height="30" rx="6" fill="#047857"/><text x="0" y="4" text-anchor="middle" fill="#fff" font-size="11.5" font-weight="700" class="font-mono">✓ RUTT MATCHAD</text></g>' : '') +
         '</g>';
       }).join('');
 
       document.getElementById('svg-container').innerHTML =
-        '<svg viewBox="0 0 1240 435" class="w-full min-w-[920px] h-auto select-none">' +
-        '<rect x="8" y="8" width="1224" height="419" rx="12" class="fill-slate-50 dark:fill-slate-950 stroke-slate-200 dark:stroke-slate-800" stroke-width="1"/>' +
-        '<text x="130" y="202" text-anchor="middle" class="fill-sky-800 dark:fill-sky-300 font-mono" font-size="12" font-weight="600">LAN A: 192.168.10.0/24</text>' +
-        '<text x="1110" y="202" text-anchor="middle" class="fill-indigo-800 dark:fill-indigo-300 font-mono" font-size="12" font-weight="600">Server-LAN B: 192.168.30.0/24</text>' +
-        '<line x1="124" y1="270" x2="284" y2="270" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.5"/>' +
-        '<text x="274" y="256" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/0: 192.168.10.1/24</text>' +
-        '<line x1="356" y1="270" x2="584" y2="270" stroke-width="3.5" ' + (state.links.LINK_12 ? 'class="stroke-emerald-700 dark:stroke-emerald-400"' : 'stroke-dasharray="8 6" class="stroke-rose-600 dark:stroke-rose-400"') + '/>' +
-        '<text x="470" y="214" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono" font-size="11.5" font-weight="600">Länknät 1: 10.0.12.0/30</text>' +
-        '<text x="366" y="256" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/1: 10.0.12.1</text>' +
-        '<text x="574" y="256" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/0: 10.0.12.2</text>' +
-        '<g transform="translate(470,304)" onclick="toggleCutLink(\'LINK_12\')" class="cursor-pointer"><rect x="-58" y="-13" width="116" height="26" rx="6" class="' + (state.links.LINK_12 ? 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-600' : 'fill-rose-600 stroke-rose-700') + '" stroke-width="1.5"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="600" class="' + (state.links.LINK_12 ? 'fill-slate-800 dark:fill-slate-200' : 'fill-white') + '">' + (state.links.LINK_12 ? '✂ Klipp länk' : '↺ Laga länk (DOWN)') + '</text></g>' +
-        '<line x1="620" y1="232" x2="620" y2="104" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.5"/>' +
-        '<text x="608" y="168" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11">203.0.113.0/30</text>' +
-        '<text x="632" y="124" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">ISP: 203.0.113.2</text>' +
-        '<text x="632" y="214" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/2: 203.0.113.1</text>' +
-        '<polyline points="652,254 695,226 845,226 888,254" fill="none" stroke-width="3.8" ' + (state.links.LINK_23_PRI ? 'class="stroke-emerald-700 dark:stroke-emerald-400"' : 'stroke-dasharray="8 6" class="stroke-rose-600 dark:stroke-rose-400"') + '/>' +
-        '<text x="770" y="174" text-anchor="middle" class="fill-emerald-800 dark:fill-emerald-300 font-mono" font-size="11.5" font-weight="600">Primär Fiber (2A): 10.0.23.0/30</text>' +
-        '<text x="694" y="216" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Gi0/1: 10.0.23.1</text>' +
-        '<text x="848" y="216" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Gi0/0: 10.0.23.2</text>' +
-        '<g transform="translate(770,196)" onclick="toggleCutLink(\'LINK_23_PRI\')" class="cursor-pointer"><rect x="-64" y="-13" width="128" height="25" rx="6" class="' + (state.links.LINK_23_PRI ? 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-600' : 'fill-rose-600 stroke-rose-700') + '" stroke-width="1.5"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="600" class="' + (state.links.LINK_23_PRI ? 'fill-slate-800 dark:fill-slate-200' : 'fill-white') + '">' + (state.links.LINK_23_PRI ? '✂ Klipp fiberlänk' : '↺ Laga fiber (DOWN)') + '</text></g>' +
-        '<polyline points="648,288 695,344 845,344 892,288" fill="none" stroke-width="3" ' + (floatingActive ? 'class="stroke-amber-600 dark:stroke-amber-400"' : 'stroke-dasharray="7 5" class="stroke-amber-700/80 dark:stroke-amber-400/80"') + '/>' +
-        '<text x="694" y="362" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Se0/0: 10.0.99.1</text>' +
-        '<text x="848" y="362" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Se0/0: 10.0.99.2</text>' +
-        '<text x="770" y="383" text-anchor="middle" class="fill-amber-800 dark:fill-amber-300 font-mono" font-size="11.5" font-weight="600">Backup-länk (2B): 10.0.99.0/30</text>' +
-        '<line x1="956" y1="270" x2="1114" y2="270" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.5"/>' +
-        '<text x="966" y="256" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/1: 192.168.30.1/24</text>' +
-        '<g transform="translate(90,270)"><rect x="-32" y="-26" width="64" height="42" rx="6" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="0" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="12" font-weight="700">PC A</text><text x="0" y="42" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11.5" font-weight="600">192.168.10.10</text><text x="0" y="58" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400 font-mono" font-size="10.5">GW: 192.168.10.1</text></g>' +
-        '<g transform="translate(620,68)"><rect x="-74" y="-28" width="148" height="54" rx="27" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="-4" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="12" font-weight="700">ISP / Internet</text><text x="0" y="13" text-anchor="middle" class="fill-sky-700 dark:fill-sky-300 font-mono" font-size="11.5" font-weight="600">8.8.8.8</text></g>' +
-        '<g transform="translate(1150,270)"><rect x="-30" y="-30" width="60" height="56" rx="6" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="2" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="11.5" font-weight="700">Server B</text><text x="0" y="46" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11.5" font-weight="600">192.168.30.50</text><text x="0" y="62" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400 font-mono" font-size="10.5">GW: 192.168.30.1</text></g>' +
+        '<svg viewBox="0 0 1320 475" class="w-full min-w-[960px] h-auto select-none">' +
+        '<rect x="8" y="8" width="1304" height="459" rx="12" class="fill-slate-50 dark:fill-slate-950 stroke-slate-200 dark:stroke-slate-800" stroke-width="1"/>' +
+        '<rect x="22" y="206" width="174" height="182" rx="10" class="fill-sky-500/[0.06] stroke-sky-600/25" stroke-dasharray="5 4"/>' +
+        '<text x="109" y="226" text-anchor="middle" class="fill-sky-800 dark:fill-sky-300 font-mono" font-size="11.5" font-weight="600">LAN A: 192.168.10.0/24</text>' +
+        '<rect x="1124" y="206" width="174" height="182" rx="10" class="fill-indigo-500/[0.06] stroke-indigo-600/25" stroke-dasharray="5 4"/>' +
+        '<text x="1211" y="226" text-anchor="middle" class="fill-indigo-800 dark:fill-indigo-300 font-mono" font-size="11.5" font-weight="600">LAN B: 192.168.30.0/24</text>' +
+        '<line x1="127" y1="290" x2="296" y2="290" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.2"/>' +
+        '<text x="288" y="278" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11" font-weight="600">Gi0/0</text>' +
+        '<text x="288" y="310" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">192.168.10.1/24</text>' +
+        '<line x1="364" y1="290" x2="626" y2="290" stroke-width="3.2" ' + (state.links.LINK_12 ? 'class="stroke-emerald-700 dark:stroke-emerald-400"' : 'stroke-dasharray="8 6" class="stroke-rose-600 dark:stroke-rose-400"') + '/>' +
+        '<text x="495" y="252" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono" font-size="11.5" font-weight="600">Länknät 1: 10.0.12.0/30</text>' +
+        '<text x="374" y="278" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11" font-weight="600">Gi0/1</text>' +
+        '<text x="374" y="310" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">10.0.12.1/30</text>' +
+        '<text x="616" y="278" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11" font-weight="600">Gi0/0</text>' +
+        '<text x="616" y="310" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">10.0.12.2/30</text>' +
+        '<g transform="translate(495,344)" onclick="toggleCutLink(\'LINK_12\')" class="cursor-pointer"><rect x="-60" y="-13" width="120" height="26" rx="6" class="' + (state.links.LINK_12 ? 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-600' : 'fill-rose-600 stroke-rose-700') + '" stroke-width="1.5"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="600" class="' + (state.links.LINK_12 ? 'fill-slate-800 dark:fill-slate-200' : 'fill-white') + '">' + (state.links.LINK_12 ? '✂ Klipp länk' : '↺ Laga länk (DOWN)') + '</text></g>' +
+        '<line x1="660" y1="256" x2="660" y2="90" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.2"/>' +
+        '<text x="674" y="112" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">ISP: 203.0.113.2/30</text>' +
+        '<text x="646" y="156" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11" font-weight="600">WAN: 203.0.113.0/30</text>' +
+        '<text x="646" y="210" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Gi0/2: 203.0.113.1/30</text>' +
+        '<polyline points="684,266 735,214 915,214 966,266" fill="none" stroke-width="3.4" ' + (state.links.LINK_23_PRI ? 'class="stroke-emerald-700 dark:stroke-emerald-400"' : 'stroke-dasharray="8 6" class="stroke-rose-600 dark:stroke-rose-400"') + '/>' +
+        '<text x="825" y="156" text-anchor="middle" class="fill-emerald-800 dark:fill-emerald-300 font-mono" font-size="11.5" font-weight="600">Primär Fiber (2A): 10.0.23.0/30</text>' +
+        '<g transform="translate(825,182)" onclick="toggleCutLink(\'LINK_23_PRI\')" class="cursor-pointer"><rect x="-66" y="-12" width="132" height="24" rx="6" class="' + (state.links.LINK_23_PRI ? 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-600' : 'fill-rose-600 stroke-rose-700') + '" stroke-width="1.5"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="600" class="' + (state.links.LINK_23_PRI ? 'fill-slate-800 dark:fill-slate-200' : 'fill-white') + '">' + (state.links.LINK_23_PRI ? '✂ Klipp fiberlänk' : '↺ Laga fiber (DOWN)') + '</text></g>' +
+        '<text x="728" y="236" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="10.5" font-weight="600">Gi0/1</text>' +
+        '<text x="728" y="250" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">10.0.23.1/30</text>' +
+        '<text x="922" y="236" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="10.5" font-weight="600">Gi0/0</text>' +
+        '<text x="922" y="250" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">10.0.23.2/30</text>' +
+        '<polyline points="684,314 735,366 915,366 966,314" fill="none" stroke-width="3" ' + (floatingActive ? 'class="stroke-amber-600 dark:stroke-amber-400"' : 'stroke-dasharray="7 5" class="stroke-amber-700/80 dark:stroke-amber-400/80"') + '/>' +
+        '<text x="728" y="336" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="10.5" font-weight="600">Se0/0</text>' +
+        '<text x="728" y="350" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">10.0.99.1/30</text>' +
+        '<text x="922" y="336" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="10.5" font-weight="600">Se0/0</text>' +
+        '<text x="922" y="350" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">10.0.99.2/30</text>' +
+        '<text x="825" y="390" text-anchor="middle" class="fill-amber-800 dark:fill-amber-300 font-mono" font-size="11.5" font-weight="600">Backup-länk (2B): 10.0.99.0/30</text>' +
+        '<line x1="1024" y1="290" x2="1195" y2="290" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.2"/>' +
+        '<text x="1032" y="278" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11" font-weight="600">Gi0/1</text>' +
+        '<text x="1032" y="310" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">192.168.30.1/24</text>' +
+        '<polyline id="sim-packet-trail" points="" fill="none" stroke="' + accentColor + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<g transform="translate(95,290)"><rect x="-32" y="-26" width="64" height="42" rx="6" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="0" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="12" font-weight="700">PC A</text><text x="0" y="42" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11.5" font-weight="600">192.168.10.10</text><text x="0" y="58" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400 font-mono" font-size="10.5">GW: 192.168.10.1</text></g>' +
+        '<g transform="translate(660,62)"><rect x="-78" y="-28" width="156" height="56" rx="28" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="-4" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="12.5" font-weight="700">ISP / Internet</text><text x="0" y="14" text-anchor="middle" class="fill-sky-700 dark:fill-sky-300 font-mono" font-size="12" font-weight="600">Mål: 8.8.8.8</text></g>' +
+        '<g transform="translate(1225,290)"><rect x="-30" y="-30" width="60" height="56" rx="6" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="2" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="11.5" font-weight="700">Server B</text><text x="0" y="46" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11.5" font-weight="600">192.168.30.50</text><text x="0" y="62" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400 font-mono" font-size="10.5">GW: 192.168.30.1</text></g>' +
         routerNodes + pktSvg + '</svg>';
+
+      if (transitPoly) {
+        const pktEl = document.getElementById('sim-packet-group');
+        const trailEl = document.getElementById('sim-packet-trail');
+        const startT = performance.now();
+        const dur = Math.min(1900, Math.max(600, Math.round(state.stepMs * 0.72)));
+        const animateFrame = (now) => {
+          const raw = Math.min(1, (now - startT) / dur);
+          const eased = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
+          const sampled = sampleStandalonePolyline(transitPoly, eased);
+          if (pktEl) pktEl.setAttribute('transform', 'translate(' + sampled.x.toFixed(1) + ',' + sampled.y.toFixed(1) + ')');
+          if (trailEl) trailEl.setAttribute('points', sampled.partial.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+          if (raw < 1) packetRafId = requestAnimationFrame(animateFrame);
+        };
+        packetRafId = requestAnimationFrame(animateFrame);
+      }
     }
 
     function renderCli(evals) {
