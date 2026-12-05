@@ -1,0 +1,2834 @@
+<!DOCTYPE html>
+<html lang="sv"><head>
+    
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EtherChannel Simulator – LACP, PAgP &amp; Lastbalansering</title>
+    <meta name="description" content="Interaktiv pedagogisk CCNA/CCNP-simulator på svenska för Link Aggregation (LACP 802.3ad, PAgP, Statisk On), Spanning Tree, port-mismatch och XOR-lastbalansering.">
+    <meta property="og:title" content="EtherChannel Simulator – LACP, PAgP &amp; Lastbalansering">
+    <meta property="og:description" content="Interaktiv pedagogisk CCNA/CCNP-simulator på svenska för Link Aggregation (LACP 802.3ad, PAgP, Statisk On), Spanning Tree, port-mismatch och XOR-lastbalansering.">
+    <meta property="og:type" content="website">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    
+    <script src="https://cdn.tailwindcss.com"></script><script>tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'], mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'] } } } };</script><style id="simulator-custom-css">
+      :root {
+        --svg-bg: #f8fafc;
+        --svg-grid: #e2e8f0;
+        --svg-device-fill: #ffffff;
+        --svg-device-stroke: #cbd5e1;
+        --svg-switch-fill: #0f172a;
+        --svg-switch-stroke: #334155;
+        --svg-switch-accent: #38bdf8;
+        --svg-text-primary: #0f172a;
+        --svg-text-secondary: #475569;
+        --svg-text-muted: #64748b;
+        --svg-access-link: #94a3b8;
+        --svg-cable-fwd: #059669;
+        --svg-cable-blk: #d97706;
+        --svg-cable-susp: #dc2626;
+        --svg-cable-cut: #94a3b8;
+        --svg-cable-unplugged: #cbd5e1;
+        --svg-po1-fill: rgba(2, 132, 199, 0.08);
+        --svg-po1-stroke: #0284c7;
+        --svg-danger-fill: rgba(220, 38, 38, 0.09);
+        --svg-danger-stroke: #dc2626;
+        --svg-badge-bg: #ffffff;
+      }
+
+      html.dark {
+        --svg-bg: #0f172a;
+        --svg-grid: #1e293b;
+        --svg-device-fill: #1e293b;
+        --svg-device-stroke: #334155;
+        --svg-switch-fill: #1e293b;
+        --svg-switch-stroke: #475569;
+        --svg-switch-accent: #38bdf8;
+        --svg-text-primary: #f8fafc;
+        --svg-text-secondary: #cbd5e1;
+        --svg-text-muted: #94a3b8;
+        --svg-access-link: #475569;
+        --svg-cable-fwd: #10b981;
+        --svg-cable-blk: #f59e0b;
+        --svg-cable-susp: #f43f5e;
+        --svg-cable-cut: #64748b;
+        --svg-cable-unplugged: #334155;
+        --svg-po1-fill: rgba(56, 189, 248, 0.12);
+        --svg-po1-stroke: #38bdf8;
+        --svg-danger-fill: rgba(244, 63, 94, 0.14);
+        --svg-danger-stroke: #fb7185;
+        --svg-badge-bg: #0f172a;
+      }
+
+      body {
+        font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      }
+
+      .font-mono-tabular {
+        font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cable-interactive {
+        cursor: pointer;
+        transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .cable-interactive:hover .cable-hover-halo {
+        opacity: 1;
+      }
+
+      .scissor-btn {
+        cursor: pointer;
+        transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .scissor-btn:hover {
+        transform: scale(1.12);
+      }
+
+      .host-clickable {
+        cursor: pointer;
+        transition: opacity 150ms ease;
+      }
+
+      .host-clickable:hover rect.host-box {
+        stroke: #0284c7;
+        stroke-width: 2;
+      }
+
+      @keyframes dash-flow {
+        to {
+          stroke-dashoffset: -28;
+        }
+      }
+
+      .po1-ring-animated {
+        animation: dash-flow 2.4s linear infinite;
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .po1-ring-animated {
+          animation: none;
+        }
+      }
+    </style>
+  <script src="/_aistudio-iframe.js?v=659ba4cc"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4/dist/html2canvas-pro.min.js" integrity="sha384-o5pmYZiuPzDOMe4kzsNTJgIO+GR+a8k+9HFsHv+7q8aIhwuzT0fp0/T/L32ogwFE" crossorigin="anonymous"></script><style>.aistudio-hover-highlight { box-shadow: inset 0 0 0 0.5px white, inset 0 0 0 1.5px rgba(128,128,128,0.6) !important; }.aistudio-active-highlight { outline: 2px solid #87a9ff !important; outline-offset: -2px !important; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.3), inset 0 0 0 0.5px rgba(0,0,0,0.3) !important; }.aistudio-generating-blur { filter: blur(5px) grayscale(100%) brightness(28%) !important; transition: filter 0.3s ease; }#aistudio-focus-mode-tag { position: absolute; display: none; align-items: center; gap: 4px; background: #87a9ff; border-radius: 12px; z-index: 10000; padding: 8px; color: #32302c; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; font-weight: 500; line-height: 21px; pointer-events: none; }#aistudio-hover-mode-tag { position: absolute; display: none; align-items: center; gap: 4px; background: rgba(128,128,128,0.6); border-radius: 12px; z-index: 10000; padding: 8px; color: white; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; font-weight: 500; line-height: 21px; pointer-events: none; }.aistudio-img-icon { display: none; vertical-align: middle; pointer-events: auto; cursor: pointer; }.aistudio-img-icon.visible { display: inline-flex; }#aistudio-focus-mode-tag .aistudio-img-icon { position: relative; width: 26px; height: 26px; background: #32302c; border-radius: 6px; margin: -4px -4px -4px 0; }#aistudio-focus-mode-tag .aistudio-img-icon::before { content: ""; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; background-color: white; -webkit-mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); mask-size: contain; mask-repeat: no-repeat; }#aistudio-hover-mode-tag .aistudio-img-icon { position: relative; width: 18px; height: 18px; margin-left: 4px; }#aistudio-hover-mode-tag .aistudio-img-icon::before { content: ""; position: absolute; top: 0; left: 0; width: 18px; height: 18px; background-color: white; -webkit-mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); mask-size: contain; mask-repeat: no-repeat; }#aistudio-focus-mode-tag .aistudio-img-icon:hover, #aistudio-hover-mode-tag .aistudio-img-icon:hover { background: #424242 !important; }#aistudio-focus-mode-tag .aistudio-img-icon:active, #aistudio-hover-mode-tag .aistudio-img-icon:active { background: #393f51 !important; }</style></head>
+  <body class="min-h-screen bg-slate-50 text-slate-900 antialiased transition-colors duration-200 dark:bg-slate-950 dark:text-slate-100">
+    <!-- Top Navigation Bar (3-zone contract) -->
+    <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+      <div class="mx-auto flex max-w-[1380px] items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:gap-8 lg:px-8">
+        <!-- Zone 1: Brand Title -->
+        <a href="#sektion-topologi" class="shrink-0 whitespace-nowrap text-base font-bold tracking-tight text-slate-900 sm:text-lg dark:text-slate-50">
+          EtherChannel Simulator
+        </a>
+
+        <!-- Zone 2: Concise single-line navigation links -->
+        <nav aria-label="Huvudnavigering" class="hidden items-center gap-6 text-sm font-medium text-slate-600 lg:flex dark:text-slate-300">
+          <a href="#sektion-topologi" class="shrink-0 whitespace-nowrap transition-colors hover:text-sky-700 dark:hover:text-sky-400">Topologi</a>
+          <a href="#sektion-forhandling" class="shrink-0 whitespace-nowrap transition-colors hover:text-sky-700 dark:hover:text-sky-400">Förhandling</a>
+          <a href="#sektion-portar" class="shrink-0 whitespace-nowrap transition-colors hover:text-sky-700 dark:hover:text-sky-400">Port-konsistens</a>
+          <a href="#sektion-lastbalansering" class="shrink-0 whitespace-nowrap transition-colors hover:text-sky-700 dark:hover:text-sky-400">Lastbalansering</a>
+          <a href="#sektion-cli" class="shrink-0 whitespace-nowrap transition-colors hover:text-sky-700 dark:hover:text-sky-400">Cisco CLI</a>
+        </nav>
+
+        <!-- Zone 3: Theme Switch & Teacher Download -->
+        <div class="flex shrink-0 items-center gap-2.5">
+          <button id="theme-toggle-btn" type="button" aria-label="Växla mellan ljust och mörkt läge" class="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+            <svg id="theme-icon-moon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+            </svg>
+            <svg id="theme-icon-sun" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2"></path>
+              <path d="M12 20v2"></path>
+              <path d="m4.93 4.93 1.41 1.41"></path>
+              <path d="m17.66 17.66 1.41 1.41"></path>
+              <path d="M2 12h2"></path>
+              <path d="M20 12h2"></path>
+              <path d="m6.34 17.66-1.41 1.41"></path>
+              <path d="m19.07 4.93-1.41 1.41"></path>
+            </svg>
+            <span id="theme-toggle-label">Mörkt läge</span>
+          </button>
+
+          
+        </div>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-[1380px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <!-- Intro Header Strip -->
+      <section class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div class="space-y-1">
+          <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl dark:text-slate-50" style="text-wrap: balance">
+            EtherChannel Simulator – LACP, PAgP &amp; Lastbalansering
+          </h1>
+          <p class="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+            Utforska hur Link Aggregation slår ihop fysiska länkar till en logisk
+            <span class="font-mono-tabular font-medium text-slate-800 dark:text-slate-200">Port-channel 1 (Po1)</span>, hur Spanning Tree reagerar, vad som händer vid port-mismatch samt hur XOR-hashing
+            fördelar trafikflöden över kablarna.
+          </p>
+        </div>
+
+        <div class="flex shrink-0 flex-wrap items-center gap-2.5">
+          <!-- Cable Count Segmented Control -->
+          <div role="group" aria-label="Antal inkopplade kablar mellan SW1 och SW2" class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-900">
+            <button id="cables-2-btn" type="button" class="h-8 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200">
+              2 kablar
+            </button>
+            <button id="cables-4-btn" type="button" class="h-8 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-50">
+              4 kablar
+            </button>
+          </div>
+
+          <button id="reset-all-btn" type="button" class="inline-flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>Återställ labb</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SECTION 1: INTERACTIVE SVG TOPOLOGY -->
+      <section id="sektion-topologi" aria-label="Visuell nätverkstopologi" class="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <!-- Topology Metadata Bar (Clean unboxed metadata separated by ·) -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5 dark:border-slate-800">
+          <div id="topo-summary-strip" class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-slate-600 dark:text-slate-300"><span class="font-semibold text-slate-900 dark:text-slate-100">Port-channel 1 (Po1) UP</span><span aria-hidden="true">·</span><span>LACP</span><span aria-hidden="true">·</span><span class="font-mono-tabular">4 / 4 länkar bundna (P)</span><span aria-hidden="true">·</span><span class="font-mono-tabular">STP Cost: 3</span><span aria-hidden="true">·</span><span class="font-mono-tabular">Kapacitet: 4 Gbps</span></div>
+          <div class="text-xs text-slate-500 dark:text-slate-400">
+            Klicka på en kabel för portinställningar eller sax-ikonen för kabelbrott
+          </div>
+        </div>
+
+        <!-- SVG Stage -->
+        <div class="relative overflow-x-auto bg-[var(--svg-bg)] px-2 py-3 sm:px-4">
+          <svg id="topology-svg" viewBox="0 0 1160 440" class="mx-auto block h-auto w-full min-w-[780px] max-w-[1260px] select-none" role="img" aria-label="Interaktiv nätverkstopologi med 3 datorer, SW1, 4 länkar, SW2 och 2 servrar">
+            <defs>
+              <pattern id="topo-dot-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="12" cy="12" r="1" fill="var(--svg-grid)"></circle>
+              </pattern>
+            </defs>
+
+            <!-- Subtle Technical Grid Backdrop -->
+            <rect width="1160" height="440" fill="url(#topo-dot-grid)" rx="8"></rect>
+
+            <!-- Zone Titles (quiet editorial labels inside diagram) -->
+            <text x="120" y="32" text-anchor="middle" fill="var(--svg-text-muted)" font-size="11" font-weight="600" letter-spacing="0.04em">
+              KLIENTER BAKOM SW1
+            </text>
+            <text x="580" y="32" text-anchor="middle" fill="var(--svg-text-muted)" font-size="11" font-weight="600" letter-spacing="0.04em">
+              ETHERCHANNEL &amp; SPANNING TREE (Gi0/1 – Gi0/4)
+            </text>
+            <text x="1040" y="32" text-anchor="middle" fill="var(--svg-text-muted)" font-size="11" font-weight="600" letter-spacing="0.04em">
+              SERVRAR BAKOM SW2
+            </text>
+
+            <!-- Access Links: PCs -> SW1 -->
+            <g stroke="var(--svg-access-link)" stroke-width="2.2" fill="none">
+              <path id="path-pc1-sw1" d="M 196 112 L 245 112 L 292 175"></path>
+              <path id="path-pc2-sw1" d="M 196 226 L 292 226"></path>
+              <path id="path-pc3-sw1" d="M 196 340 L 245 340 L 292 277"></path>
+            </g>
+
+            <!-- Access Links: SW2 -> Servers -->
+            <g stroke="var(--svg-access-link)" stroke-width="2.2" fill="none">
+              <path id="path-sw2-srva" d="M 868 188 L 918 158 L 964 158"></path>
+              <path id="path-sw2-srvb" d="M 868 264 L 918 294 L 964 294"></path>
+            </g>
+
+            <!-- Dynamic Po1 Logical Tunnel / Danger Layer (rendered behind cables) -->
+            <g id="po1-tunnel-layer"><rect x="434" y="106" width="292" height="238" rx="34" fill="var(--svg-po1-fill)" stroke="var(--svg-po1-stroke)" stroke-width="2.2" stroke-dasharray="8 6" class="po1-ring-animated"></rect><ellipse cx="456" cy="225" rx="12" ry="117" fill="none" stroke="var(--svg-po1-stroke)" stroke-width="1.6" opacity="0.7"></ellipse><ellipse cx="704" cy="225" rx="12" ry="117" fill="none" stroke="var(--svg-po1-stroke)" stroke-width="1.6" opacity="0.7"></ellipse><rect x="454" y="93" width="252" height="22" rx="6" fill="#0284c7"></rect><text x="580" y="108" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" class="font-mono-tabular">Port-channel 1 (Po1) · LACP · 4 Gbps</text><text x="580" y="359" text-anchor="middle" fill="var(--svg-po1-stroke)" font-size="10" font-weight="600" class="font-mono-tabular">1 Logisk Länk (SU) · STP Cost 3 · 4 bundna kablar</text></g>
+
+            <!-- 4 Physical Cables Between SW1 (x=384) and SW2 (x=776) -->
+            <g id="physical-cables-layer"><g class="cable-interactive" data-port-index="0"><rect class="cable-hover-halo" x="392" y="116" width="376" height="32" rx="8" fill="rgba(148,163,184,0.10)" opacity="0"></rect><line x1="388" y1="132" x2="772" y2="132" stroke="var(--svg-cable-fwd)" stroke-width="4"></line><rect x="394" y="122" width="36" height="20" rx="5" fill="#059669"></rect><text x="412" y="135.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="730" y="122" width="36" height="20" rx="5" fill="#059669"></rect><text x="748" y="135.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="456" y="121" width="234" height="22" rx="5" fill="var(--svg-badge-bg)" stroke="var(--svg-cable-fwd)" stroke-width="1"></rect><text x="573" y="135.5" text-anchor="middle" fill="var(--svg-text-primary)" font-size="10" font-weight="600" class="font-mono-tabular">Gi0/1 · 1G Trunk</text><g class="scissor-btn" data-cut-port="0" transform="translate(708,132)"><title>Klipp kabel Gi0/1</title><circle cx="0" cy="0" r="11" fill="var(--svg-badge-bg)" stroke="#ef4444" stroke-width="1.5"></circle><circle cx="-3" cy="-3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><circle cx="-3" cy="3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><line x1="-1.2" y1="-2" x2="5" y2="3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line><line x1="-1.2" y1="2" x2="5" y2="-3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line></g></g><g class="cable-interactive" data-port-index="1"><rect class="cable-hover-halo" x="392" y="178" width="376" height="32" rx="8" fill="rgba(148,163,184,0.10)" opacity="0"></rect><line x1="388" y1="194" x2="772" y2="194" stroke="var(--svg-cable-fwd)" stroke-width="4"></line><rect x="394" y="184" width="36" height="20" rx="5" fill="#059669"></rect><text x="412" y="197.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="730" y="184" width="36" height="20" rx="5" fill="#059669"></rect><text x="748" y="197.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="456" y="183" width="234" height="22" rx="5" fill="var(--svg-badge-bg)" stroke="var(--svg-cable-fwd)" stroke-width="1"></rect><text x="573" y="197.5" text-anchor="middle" fill="var(--svg-text-primary)" font-size="10" font-weight="600" class="font-mono-tabular">Gi0/2 · 1G Trunk</text><g class="scissor-btn" data-cut-port="1" transform="translate(708,194)"><title>Klipp kabel Gi0/2</title><circle cx="0" cy="0" r="11" fill="var(--svg-badge-bg)" stroke="#ef4444" stroke-width="1.5"></circle><circle cx="-3" cy="-3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><circle cx="-3" cy="3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><line x1="-1.2" y1="-2" x2="5" y2="3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line><line x1="-1.2" y1="2" x2="5" y2="-3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line></g></g><g class="cable-interactive" data-port-index="2"><rect class="cable-hover-halo" x="392" y="240" width="376" height="32" rx="8" fill="rgba(148,163,184,0.10)" opacity="0"></rect><line x1="388" y1="256" x2="772" y2="256" stroke="var(--svg-cable-fwd)" stroke-width="4"></line><rect x="394" y="246" width="36" height="20" rx="5" fill="#059669"></rect><text x="412" y="259.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="730" y="246" width="36" height="20" rx="5" fill="#059669"></rect><text x="748" y="259.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="456" y="245" width="234" height="22" rx="5" fill="var(--svg-badge-bg)" stroke="var(--svg-cable-fwd)" stroke-width="1"></rect><text x="573" y="259.5" text-anchor="middle" fill="var(--svg-text-primary)" font-size="10" font-weight="600" class="font-mono-tabular">Gi0/3 · 1G Trunk</text><g class="scissor-btn" data-cut-port="2" transform="translate(708,256)"><title>Klipp kabel Gi0/3</title><circle cx="0" cy="0" r="11" fill="var(--svg-badge-bg)" stroke="#ef4444" stroke-width="1.5"></circle><circle cx="-3" cy="-3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><circle cx="-3" cy="3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><line x1="-1.2" y1="-2" x2="5" y2="3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line><line x1="-1.2" y1="2" x2="5" y2="-3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line></g></g><g class="cable-interactive" data-port-index="3"><rect class="cable-hover-halo" x="392" y="302" width="376" height="32" rx="8" fill="rgba(148,163,184,0.10)" opacity="0"></rect><line x1="388" y1="318" x2="772" y2="318" stroke="var(--svg-cable-fwd)" stroke-width="4"></line><rect x="394" y="308" width="36" height="20" rx="5" fill="#059669"></rect><text x="412" y="321.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="730" y="308" width="36" height="20" rx="5" fill="#059669"></rect><text x="748" y="321.5" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">(P)</text><rect x="456" y="307" width="234" height="22" rx="5" fill="var(--svg-badge-bg)" stroke="var(--svg-cable-fwd)" stroke-width="1"></rect><text x="573" y="321.5" text-anchor="middle" fill="var(--svg-text-primary)" font-size="10" font-weight="600" class="font-mono-tabular">Gi0/4 · 1G Trunk</text><g class="scissor-btn" data-cut-port="3" transform="translate(708,318)"><title>Klipp kabel Gi0/4</title><circle cx="0" cy="0" r="11" fill="var(--svg-badge-bg)" stroke="#ef4444" stroke-width="1.5"></circle><circle cx="-3" cy="-3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><circle cx="-3" cy="3" r="2" fill="none" stroke="#ef4444" stroke-width="1.3"></circle><line x1="-1.2" y1="-2" x2="5" y2="3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line><line x1="-1.2" y1="2" x2="5" y2="-3" stroke="#ef4444" stroke-width="1.4" stroke-linecap="round"></line></g></g></g>
+
+            <!-- PC 1 -->
+            <g class="host-clickable" data-send-pc="0" role="button" tabindex="0" aria-label="Skicka testflöde från PC 1">
+              <rect class="host-box" x="44" y="74" width="152" height="76" rx="10" fill="var(--svg-device-fill)" stroke="var(--svg-device-stroke)" stroke-width="1.5"></rect>
+              <!-- PC Monitor Icon -->
+              <rect x="58" y="92" width="24" height="17" rx="2.5" fill="none" stroke="#0284c7" stroke-width="1.8"></rect>
+              <line x1="65" y1="114" x2="75" y2="114" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round"></line>
+              <line x1="70" y1="109" x2="70" y2="114" stroke="#0284c7" stroke-width="1.8"></line>
+              <text x="92" y="97" fill="var(--svg-text-primary)" font-size="13" font-weight="700">PC 1</text>
+              <text x="92" y="114" fill="var(--svg-text-secondary)" font-size="11" class="font-mono-tabular">
+                192.168.1.10
+              </text>
+              <text x="92" y="131" fill="var(--svg-text-muted)" font-size="10.5" class="font-mono-tabular">
+                MAC AA:01
+              </text>
+              <circle cx="182" cy="88" r="4.5" fill="#0284c7"></circle>
+            </g>
+
+            <!-- PC 2 -->
+            <g class="host-clickable" data-send-pc="1" role="button" tabindex="0" aria-label="Skicka testflöde från PC 2">
+              <rect class="host-box" x="44" y="188" width="152" height="76" rx="10" fill="var(--svg-device-fill)" stroke="var(--svg-device-stroke)" stroke-width="1.5"></rect>
+              <rect x="58" y="206" width="24" height="17" rx="2.5" fill="none" stroke="#0d9488" stroke-width="1.8"></rect>
+              <line x1="65" y1="228" x2="75" y2="228" stroke="#0d9488" stroke-width="1.8" stroke-linecap="round"></line>
+              <line x1="70" y1="223" x2="70" y2="228" stroke="#0d9488" stroke-width="1.8"></line>
+              <text x="92" y="211" fill="var(--svg-text-primary)" font-size="13" font-weight="700">PC 2</text>
+              <text x="92" y="228" fill="var(--svg-text-secondary)" font-size="11" class="font-mono-tabular">
+                192.168.1.11
+              </text>
+              <text x="92" y="245" fill="var(--svg-text-muted)" font-size="10.5" class="font-mono-tabular">
+                MAC AA:02
+              </text>
+              <circle cx="182" cy="202" r="4.5" fill="#0d9488"></circle>
+            </g>
+
+            <!-- PC 3 -->
+            <g class="host-clickable" data-send-pc="2" role="button" tabindex="0" aria-label="Skicka testflöde från PC 3">
+              <rect class="host-box" x="44" y="302" width="152" height="76" rx="10" fill="var(--svg-device-fill)" stroke="var(--svg-device-stroke)" stroke-width="1.5"></rect>
+              <rect x="58" y="320" width="24" height="17" rx="2.5" fill="none" stroke="#e11d48" stroke-width="1.8"></rect>
+              <line x1="65" y1="342" x2="75" y2="342" stroke="#e11d48" stroke-width="1.8" stroke-linecap="round"></line>
+              <line x1="70" y1="337" x2="70" y2="342" stroke="#e11d48" stroke-width="1.8"></line>
+              <text x="92" y="325" fill="var(--svg-text-primary)" font-size="13" font-weight="700">PC 3</text>
+              <text x="92" y="342" fill="var(--svg-text-secondary)" font-size="11" class="font-mono-tabular">
+                192.168.1.12
+              </text>
+              <text x="92" y="359" fill="var(--svg-text-muted)" font-size="10.5" class="font-mono-tabular">
+                MAC AA:03
+              </text>
+              <circle cx="182" cy="316" r="4.5" fill="#e11d48"></circle>
+            </g>
+
+            <!-- SW1 (Left Switch) -->
+            <g id="sw1-node">
+              <rect x="292" y="90" width="96" height="274" rx="12" fill="var(--svg-switch-fill)" stroke="var(--svg-switch-stroke)" stroke-width="1.8"></rect>
+              <!-- Switch opposing arrows motif -->
+              <g stroke="var(--svg-switch-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <line x1="322" y1="186" x2="358" y2="186"></line>
+                <polyline points="352,181 358,186 352,191"></polyline>
+                <line x1="358" y1="200" x2="322" y2="200"></line>
+                <polyline points="328,195 322,200 328,205"></polyline>
+                <line x1="322" y1="214" x2="358" y2="214"></line>
+                <polyline points="352,209 358,214 352,219"></polyline>
+                <line x1="358" y1="228" x2="322" y2="228"></line>
+                <polyline points="328,223 322,228 328,233"></polyline>
+              </g>
+              <text x="340" y="138" text-anchor="middle" fill="#f8fafc" font-size="17" font-weight="700">SW1</text>
+              <text x="340" y="156" text-anchor="middle" fill="#94a3b8" font-size="10" class="font-mono-tabular">
+                L2 Switch
+              </text>
+              <text id="svg-sw1-mode-label" x="340" y="272" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600" class="font-mono-tabular">LACP active</text>
+              <text id="svg-sw1-hash-label" x="340" y="292" text-anchor="middle" fill="#94a3b8" font-size="9.5" class="font-mono-tabular">Hash: src-dst-ip</text>
+              <text id="svg-sw1-po-label" x="340" y="344" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600" class="font-mono-tabular">Po1(SU)</text>
+            </g>
+
+            <!-- SW2 (Right Switch) -->
+            <g id="sw2-node">
+              <rect x="772" y="90" width="96" height="274" rx="12" fill="var(--svg-switch-fill)" stroke="var(--svg-switch-stroke)" stroke-width="1.8"></rect>
+              <g stroke="var(--svg-switch-accent)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                <line x1="802" y1="186" x2="838" y2="186"></line>
+                <polyline points="832,181 838,186 832,191"></polyline>
+                <line x1="838" y1="200" x2="802" y2="200"></line>
+                <polyline points="808,195 802,200 808,205"></polyline>
+                <line x1="802" y1="214" x2="838" y2="214"></line>
+                <polyline points="832,209 838,214 832,219"></polyline>
+                <line x1="838" y1="228" x2="802" y2="228"></line>
+                <polyline points="808,223 802,228 808,233"></polyline>
+              </g>
+              <text x="820" y="138" text-anchor="middle" fill="#f8fafc" font-size="17" font-weight="700">SW2</text>
+              <text x="820" y="156" text-anchor="middle" fill="#94a3b8" font-size="10" class="font-mono-tabular">
+                L2 Switch
+              </text>
+              <text id="svg-sw2-mode-label" x="820" y="272" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="600" class="font-mono-tabular">LACP passive</text>
+              <text x="820" y="292" text-anchor="middle" fill="#94a3b8" font-size="9.5" class="font-mono-tabular">
+                STP Root
+              </text>
+              <text id="svg-sw2-po-label" x="820" y="344" text-anchor="middle" fill="#e2e8f0" font-size="10.5" font-weight="600" class="font-mono-tabular">Po1(SU)</text>
+            </g>
+
+            <!-- Server A -->
+            <g class="host-clickable" data-select-server="A" role="button" tabindex="0" aria-label="Välj Server A som destination">
+              <rect id="svg-server-a-box" class="host-box" x="964" y="114" width="156" height="88" rx="10" fill="var(--svg-device-fill)" stroke="#0284c7" stroke-width="2.2"></rect>
+              <!-- Server Rack Icon -->
+              <rect x="978" y="132" width="22" height="10" rx="2" fill="none" stroke="#0284c7" stroke-width="1.6"></rect>
+              <rect x="978" y="146" width="22" height="10" rx="2" fill="none" stroke="#0284c7" stroke-width="1.6"></rect>
+              <rect x="978" y="160" width="22" height="10" rx="2" fill="none" stroke="#0284c7" stroke-width="1.6"></rect>
+              <text x="1010" y="141" fill="var(--svg-text-primary)" font-size="13" font-weight="700">Server A</text>
+              <text x="1010" y="159" fill="var(--svg-text-secondary)" font-size="11" class="font-mono-tabular">
+                192.168.1.100
+              </text>
+              <text x="1010" y="177" fill="var(--svg-text-muted)" font-size="10.5" class="font-mono-tabular">
+                MAC BB:01
+              </text>
+            </g>
+
+            <!-- Server B -->
+            <g class="host-clickable" data-select-server="B" role="button" tabindex="0" aria-label="Välj Server B som destination">
+              <rect id="svg-server-b-box" class="host-box" x="964" y="250" width="156" height="88" rx="10" fill="var(--svg-device-fill)" stroke="var(--svg-device-stroke)" stroke-width="1.5"></rect>
+              <rect x="978" y="268" width="22" height="10" rx="2" fill="none" stroke="#64748b" stroke-width="1.6"></rect>
+              <rect x="978" y="282" width="22" height="10" rx="2" fill="none" stroke="#64748b" stroke-width="1.6"></rect>
+              <rect x="978" y="296" width="22" height="10" rx="2" fill="none" stroke="#64748b" stroke-width="1.6"></rect>
+              <text x="1010" y="277" fill="var(--svg-text-primary)" font-size="13" font-weight="700">Server B</text>
+              <text x="1010" y="295" fill="var(--svg-text-secondary)" font-size="11" class="font-mono-tabular">
+                192.168.1.200
+              </text>
+              <text x="1010" y="313" fill="var(--svg-text-muted)" font-size="10.5" class="font-mono-tabular">
+                MAC BB:02
+              </text>
+            </g>
+
+            <!-- Live Animated Packets Layer (LACPDU, PAgP, Data Frames) -->
+            <g id="svg-packet-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Contextual Event Banner (Failover / STP / Mismatch) -->
+        <div id="topo-event-banner" class="hidden border-t border-slate-200 px-5 py-3 text-sm dark:border-slate-800"></div>
+
+        <!-- Legend Footer -->
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 px-5 py-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400">
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <span class="inline-flex items-center gap-2">
+              <span class="inline-block h-1 w-5 rounded bg-emerald-600 dark:bg-emerald-500"></span>
+              <span><strong>FWD / (P)</strong> Aktiv (Forwarding)</span>
+            </span>
+            <span class="inline-flex items-center gap-2">
+              <span class="inline-block h-1 w-5 rounded bg-amber-600 dark:bg-amber-500"></span>
+              <span><strong>BLK</strong> STP Blocking</span>
+            </span>
+            <span class="inline-flex items-center gap-2">
+              <span class="inline-block h-1 w-5 rounded bg-rose-600 dark:bg-rose-500"></span>
+              <span><strong>(s) / FARA</strong> Suspended eller felkonfig</span>
+            </span>
+            <span class="inline-flex items-center gap-2">
+              <span class="inline-block h-0.5 w-5 border-t-2 border-dashed border-slate-400"></span>
+              <span><strong>(D)</strong> Avklippt eller ej inkopplad</span>
+            </span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-tabular text-[11px]">
+            <span class="text-sky-700 dark:text-sky-400">■ LACPDU</span>
+            <span class="text-violet-700 dark:text-violet-400">■ PAgP</span>
+            <span class="text-sky-600 dark:text-sky-400">● PC 1</span>
+            <span class="text-teal-600 dark:text-teal-400">● PC 2</span>
+            <span class="text-rose-600 dark:text-rose-400">● PC 3</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: KONTROLLPANEL 1 – FÖRHANDLING & KOMPATIBILITETSMATRIS -->
+      <section id="sektion-forhandling" class="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div class="mb-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              1. Förhandling (LACP vs PAgP vs Statisk On) &amp; Kompatibilitetsmatris
+            </h2>
+            <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+              Välj <code class="font-mono-tabular text-xs">channel-group 1 mode &lt;läge&gt;</code> separat på SW1 och
+              SW2 eller klicka direkt i matrisen.
+            </p>
+          </div>
+          <button id="simulate-negotiation-btn" type="button" class="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg bg-sky-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:bg-sky-600 dark:hover:bg-sky-500">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 3 20 12 6 21 6 3"></polygon>
+            </svg>
+            <span>Simulera Förhandling</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+          <!-- SW1 & SW2 Mode Selectors -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:col-span-6">
+            <!-- SW1 Selector -->
+            <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+              <div class="mb-3 flex items-baseline justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">SW1 (Vänster)</h3>
+                <span id="sw1-cmd-preview" class="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">channel-group 1 mode active</span>
+              </div>
+              <div id="sw1-mode-options" class="space-y-1.5" role="radiogroup" aria-label="Läge på SW1"><button type="button" role="radio" aria-checked="false" data-sw="sw1" data-mode="off" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">Av</span><span class="font-mono-tabular text-[10px] font-semibold text-slate-400">STP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Enskilda portar med STP</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="true" data-sw="sw1" data-mode="active" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-sky-600 bg-sky-50 text-sky-950 ring-1 ring-sky-600 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-100 dark:ring-sky-500"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">active</span><span class="font-mono-tabular text-[10px] font-semibold text-sky-700 dark:text-sky-400">LACP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Skickar aktivt LACPDU-paket</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-sky-600 bg-sky-600 dark:border-sky-400 dark:bg-sky-400"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw1" data-mode="passive" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">passive</span><span class="font-mono-tabular text-[10px] font-semibold text-sky-700 dark:text-sky-400">LACP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Lyssnar passivt på LACPDU</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw1" data-mode="desirable" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">desirable</span><span class="font-mono-tabular text-[10px] font-semibold text-violet-700 dark:text-violet-400">PAgP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Skickar aktivt PAgP-paket</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw1" data-mode="auto" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">auto</span><span class="font-mono-tabular text-[10px] font-semibold text-violet-700 dark:text-violet-400">PAgP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Lyssnar passivt på PAgP</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw1" data-mode="on" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">on</span><span class="font-mono-tabular text-[10px] font-semibold text-amber-700 dark:text-amber-400">Statisk</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Tvingar upp Po1 utan paket</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button></div>
+            </div>
+
+            <!-- SW2 Selector -->
+            <div class="rounded-lg border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+              <div class="mb-3 flex items-baseline justify-between">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-slate-100">SW2 (Höger)</h3>
+                <span id="sw2-cmd-preview" class="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">channel-group 1 mode passive</span>
+              </div>
+              <div id="sw2-mode-options" class="space-y-1.5" role="radiogroup" aria-label="Läge på SW2"><button type="button" role="radio" aria-checked="false" data-sw="sw2" data-mode="off" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">Av</span><span class="font-mono-tabular text-[10px] font-semibold text-slate-400">STP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Enskilda portar med STP</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw2" data-mode="active" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">active</span><span class="font-mono-tabular text-[10px] font-semibold text-sky-700 dark:text-sky-400">LACP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Skickar aktivt LACPDU-paket</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="true" data-sw="sw2" data-mode="passive" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-sky-600 bg-sky-50 text-sky-950 ring-1 ring-sky-600 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-100 dark:ring-sky-500"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">passive</span><span class="font-mono-tabular text-[10px] font-semibold text-sky-700 dark:text-sky-400">LACP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Lyssnar passivt på LACPDU</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-sky-600 bg-sky-600 dark:border-sky-400 dark:bg-sky-400"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw2" data-mode="desirable" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">desirable</span><span class="font-mono-tabular text-[10px] font-semibold text-violet-700 dark:text-violet-400">PAgP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Skickar aktivt PAgP-paket</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw2" data-mode="auto" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">auto</span><span class="font-mono-tabular text-[10px] font-semibold text-violet-700 dark:text-violet-400">PAgP</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Lyssnar passivt på PAgP</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button><button type="button" role="radio" aria-checked="false" data-sw="sw2" data-mode="on" class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80"><div class="min-w-0"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold">on</span><span class="font-mono-tabular text-[10px] font-semibold text-amber-700 dark:text-amber-400">Statisk</span></div><div class="truncate text-[11px] text-slate-500 dark:text-slate-400">Tvingar upp Po1 utan paket</div></div><span class="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300 dark:border-slate-600"></span></button></div>
+            </div>
+          </div>
+
+          <!-- Verdict Box + Compatibility Matrix -->
+          <div class="flex flex-col justify-between gap-4 xl:col-span-6">
+            <!-- Utfalls-domare -->
+            <div id="negotiation-verdict-box" class="rounded-lg border p-4 transition-colors border-emerald-200 bg-emerald-50/90 text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-100" aria-live="polite"><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2 text-sm font-bold"><span aria-hidden="true">✓</span><span>LYCKAD – EtherChannel uppe via LACP (802.3ad)</span></div><span class="font-mono-tabular text-xs font-semibold opacity-90">SU / (P) Bundled</span></div><p class="mt-1.5 text-xs leading-relaxed opacity-90">Förhandlingen lyckades (active + passive). Spanning Tree behandlar nu hela Port-channel 1 (Po1) som en enda logisk länk med lägre STP-kostnad så att alla bundna kablar är Forwarding samtidigt.</p></div>
+
+            <!-- Interactive Compatibility Matrix -->
+            <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800">
+              <div class="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2 dark:border-slate-800 dark:bg-slate-950">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Kompatibilitetsmatris (SW1 rad × SW2 kolumn)
+                </span>
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Klicka på en ruta för att testa</span>
+              </div>
+              <table class="w-full border-collapse text-center text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-900/80">
+                    <th class="px-2 py-2 text-left font-mono-tabular text-[11px] font-semibold text-slate-500 dark:text-slate-400">
+                      SW1 \ SW2
+                    </th>
+                    <th class="px-1.5 py-2 font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">Av</th>
+                    <th class="px-1.5 py-2 font-mono-tabular text-[11px] font-semibold text-sky-700 dark:text-sky-400">active</th>
+                    <th class="px-1.5 py-2 font-mono-tabular text-[11px] font-semibold text-sky-700 dark:text-sky-400">passive</th>
+                    <th class="px-1.5 py-2 font-mono-tabular text-[11px] font-semibold text-violet-700 dark:text-violet-400">desirable</th>
+                    <th class="px-1.5 py-2 font-mono-tabular text-[11px] font-semibold text-violet-700 dark:text-violet-400">auto</th>
+                    <th class="px-1.5 py-2 font-mono-tabular text-[11px] font-semibold text-amber-700 dark:text-amber-400">on</th>
+                  </tr>
+                </thead>
+                <tbody id="compat-matrix-body" class="divide-y divide-slate-200 dark:divide-slate-800"><tr><th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">Av</th><td class="p-0.5"><button type="button" data-matrix-sw1="off" data-matrix-sw2="off" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-slate-600 bg-slate-50/50 hover:bg-slate-100 dark:text-slate-400 dark:bg-slate-900/40 dark:hover:bg-slate-800 font-medium">STP</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="off" data-matrix-sw2="active" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="off" data-matrix-sw2="passive" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="off" data-matrix-sw2="desirable" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="off" data-matrix-sw2="auto" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="off" data-matrix-sw2="on" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td></tr><tr><th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">active</th><td class="p-0.5"><button type="button" data-matrix-sw1="active" data-matrix-sw2="off" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="active" data-matrix-sw2="active" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 font-medium">OK</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="active" data-matrix-sw2="passive" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 ring-2 ring-inset ring-sky-600 font-bold dark:ring-sky-400">OK</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="active" data-matrix-sw2="desirable" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="active" data-matrix-sw2="auto" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="active" data-matrix-sw2="on" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td></tr><tr><th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">passive</th><td class="p-0.5"><button type="button" data-matrix-sw1="passive" data-matrix-sw2="off" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="passive" data-matrix-sw2="active" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 font-medium">OK</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="passive" data-matrix-sw2="passive" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Tyst</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="passive" data-matrix-sw2="desirable" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="passive" data-matrix-sw2="auto" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="passive" data-matrix-sw2="on" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td></tr><tr><th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">desirable</th><td class="p-0.5"><button type="button" data-matrix-sw1="desirable" data-matrix-sw2="off" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="desirable" data-matrix-sw2="active" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="desirable" data-matrix-sw2="passive" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="desirable" data-matrix-sw2="desirable" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 font-medium">OK</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="desirable" data-matrix-sw2="auto" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 font-medium">OK</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="desirable" data-matrix-sw2="on" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td></tr><tr><th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">auto</th><td class="p-0.5"><button type="button" data-matrix-sw1="auto" data-matrix-sw2="off" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Ingen</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="auto" data-matrix-sw2="active" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="auto" data-matrix-sw2="passive" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Krock</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="auto" data-matrix-sw2="desirable" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 font-medium">OK</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="auto" data-matrix-sw2="auto" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950 font-medium">Tyst</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="auto" data-matrix-sw2="on" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td></tr><tr><th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">on</th><td class="p-0.5"><button type="button" data-matrix-sw1="on" data-matrix-sw2="off" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="on" data-matrix-sw2="active" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="on" data-matrix-sw2="passive" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="on" data-matrix-sw2="desirable" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="on" data-matrix-sw2="auto" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950 font-medium">FARA</button></td><td class="p-0.5"><button type="button" data-matrix-sw1="on" data-matrix-sw2="on" class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950 font-medium">OK</button></td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3 & 4: PORT CONSISTENCY + LOAD BALANCING -->
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <!-- Kontrollpanel 2: Port-konsistens & Mismatch-test -->
+        <section id="sektion-portar" class="flex flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-6 xl:col-span-5 dark:border-slate-800 dark:bg-slate-900">
+          <div class="mb-4">
+            <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+              2. Port-konsistens &amp; Mismatch-test
+            </h2>
+            <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+              Alla fysiska portar i <span class="font-mono-tabular">Po1</span> måste ha identisk hastighet,
+              duplex och VLAN-läge. Avvikande portar hamnar i <span class="font-mono-tabular font-semibold">(s) Suspended</span>.
+            </p>
+          </div>
+
+          <!-- Quick Mismatch Presets -->
+          <div class="mb-4 flex flex-wrap gap-2">
+            <button id="preset-mismatch-speed-btn" type="button" class="h-9 whitespace-nowrap rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/50 dark:text-rose-300 dark:hover:bg-rose-950">
+              Testa speed-mismatch (Gi0/4 → 100M)
+            </button>
+            <button id="preset-mismatch-vlan-btn" type="button" class="h-9 whitespace-nowrap rounded-lg border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/50 dark:text-amber-300 dark:hover:bg-amber-950">
+              Testa VLAN-mismatch (Gi0/4 → Access)
+            </button>
+            <button id="preset-ports-reset-btn" type="button" class="h-9 whitespace-nowrap rounded-lg border border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+              Återställ portar
+            </button>
+          </div>
+
+          <!-- Port Rows Container -->
+          <div id="port-properties-list" class="space-y-2.5"><div class="rounded-lg border p-3 transition-colors border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/50"><div class="mb-2 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold text-slate-900 dark:text-slate-100">Gi0/1</span><span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">· Referensport</span></div><span class="font-mono-tabular text-xs font-semibold text-emerald-700 dark:text-emerald-400">Bundled (P)</span></div><div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-speed="0" data-val="1000" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">1000M</button><button type="button" data-port-speed="0" data-val="100" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">100M</button></div><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-vlan="0" data-val="trunk" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">Trunk (10,20)</button><button type="button" data-port-vlan="0" data-val="access" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">Access (VLAN 10)</button></div></div></div><div class="rounded-lg border p-3 transition-colors border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/50"><div class="mb-2 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold text-slate-900 dark:text-slate-100">Gi0/2</span></div><span class="font-mono-tabular text-xs font-semibold text-emerald-700 dark:text-emerald-400">Bundled (P)</span></div><div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-speed="1" data-val="1000" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">1000M</button><button type="button" data-port-speed="1" data-val="100" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">100M</button></div><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-vlan="1" data-val="trunk" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">Trunk (10,20)</button><button type="button" data-port-vlan="1" data-val="access" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">Access (VLAN 10)</button></div></div></div><div class="rounded-lg border p-3 transition-colors border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/50"><div class="mb-2 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold text-slate-900 dark:text-slate-100">Gi0/3</span></div><span class="font-mono-tabular text-xs font-semibold text-emerald-700 dark:text-emerald-400">Bundled (P)</span></div><div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-speed="2" data-val="1000" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">1000M</button><button type="button" data-port-speed="2" data-val="100" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">100M</button></div><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-vlan="2" data-val="trunk" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">Trunk (10,20)</button><button type="button" data-port-vlan="2" data-val="access" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">Access (VLAN 10)</button></div></div></div><div class="rounded-lg border p-3 transition-colors border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/50"><div class="mb-2 flex items-center justify-between gap-2"><div class="flex items-center gap-2"><span class="font-mono-tabular text-xs font-bold text-slate-900 dark:text-slate-100">Gi0/4</span></div><span class="font-mono-tabular text-xs font-semibold text-emerald-700 dark:text-emerald-400">Bundled (P)</span></div><div class="flex flex-wrap items-center gap-2"><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-speed="3" data-val="1000" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">1000M</button><button type="button" data-port-speed="3" data-val="100" class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">100M</button></div><div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900"><button type="button" data-port-vlan="3" data-val="trunk" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors bg-sky-700 text-white dark:bg-sky-600">Trunk (10,20)</button><button type="button" data-port-vlan="3" data-val="access" class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100">Access (VLAN 10)</button></div></div></div></div>
+
+          <!-- Syslog Mismatch Alert -->
+          <div id="port-mismatch-alert" class="mt-4 hidden rounded-lg border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-900 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-200"></div>
+        </section>
+
+        <!-- Kontrollpanel 3: Lastbalansering (XOR Hashing) & Länkbrotts-test -->
+        <section id="sektion-lastbalansering" class="flex flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-6 xl:col-span-7 dark:border-slate-800 dark:bg-slate-900">
+          <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-50">
+                3. Lastbalansering (XOR Hashing) &amp; Länkbrotts-test
+              </h2>
+              <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                Välj hur SW1 beräknar hash (<code class="font-mono-tabular text-xs">port-channel load-balance</code>)
+                och testa både 1 flöde, 3 samtidiga flöden och kabelbrott.
+              </p>
+            </div>
+
+            <!-- Destination Toggle -->
+            <div role="group" aria-label="Välj målserver" class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-950">
+              <button id="dest-server-a-btn" type="button" class="h-8 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-50">
+                Mål: Server A (.100)
+              </button>
+              <button id="dest-server-b-btn" type="button" class="h-8 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200">
+                Mål: Server B (.200)
+              </button>
+            </div>
+          </div>
+
+          <!-- Algorithm Selector -->
+          <div class="mb-4">
+            <div class="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Lastbalanseringsalgoritm på SW1:
+            </div>
+            <div id="lb-algo-options" class="grid grid-cols-1 gap-2 sm:grid-cols-2"><button type="button" data-lb-algo="dst-ip" class="rounded-lg border p-2.5 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"><div class="flex items-center justify-between gap-2"><span class="font-mono-tabular text-xs font-bold">dst-ip</span></div><div class="mt-0.5 text-[11px] font-medium">Endast Destination IP</div><div class="text-[11px] text-slate-500 dark:text-slate-400">Alla flöden till samma server får samma hash</div></button><button type="button" data-lb-algo="src-ip" class="rounded-lg border p-2.5 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"><div class="flex items-center justify-between gap-2"><span class="font-mono-tabular text-xs font-bold">src-ip</span></div><div class="mt-0.5 text-[11px] font-medium">Endast Source IP</div><div class="text-[11px] text-slate-500 dark:text-slate-400">Sprider klienter med olika käll-IP över kablarna</div></button><button type="button" data-lb-algo="src-dst-ip" class="rounded-lg border p-2.5 text-left transition-colors border-sky-600 bg-sky-50 text-sky-950 ring-1 ring-sky-600 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-100 dark:ring-sky-500"><div class="flex items-center justify-between gap-2"><span class="font-mono-tabular text-xs font-bold">src-dst-ip</span><span class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">Rekommenderad</span></div><div class="mt-0.5 text-[11px] font-medium">Source XOR Destination IP (Rekommenderad)</div><div class="text-[11px] text-slate-500 dark:text-slate-400">Balanserar på både käll- och mål-IP med bitwise XOR</div></button><button type="button" data-lb-algo="src-dst-mac" class="rounded-lg border p-2.5 text-left transition-colors border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800"><div class="flex items-center justify-between gap-2"><span class="font-mono-tabular text-xs font-bold">src-dst-mac</span></div><div class="mt-0.5 text-[11px] font-medium">Source XOR Destination MAC</div><div class="text-[11px] text-slate-500 dark:text-slate-400">Balanserar på käll- och mål-MAC (standard på många L2-switchar)</div></button></div>
+          </div>
+
+          <!-- Traffic Actions + Speed Slider -->
+          <div class="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-950/60">
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="send-1-flow-btn" type="button" class="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-sky-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-sky-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600 dark:bg-sky-600 dark:hover:bg-sky-500">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path>
+                </svg>
+                <span id="send-1-flow-label">Skicka 1 flöde (PC 1 → Server A)</span>
+              </button>
+
+              <button id="send-3-flows-btn" type="button" class="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-lg bg-emerald-700 px-4 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 dark:bg-emerald-600 dark:hover:bg-emerald-500">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M4 6h16"></path>
+                  <path d="M4 12h16"></path>
+                  <path d="M4 18h16"></path>
+                </svg>
+                <span id="send-3-flows-label">Skicka 3 flöden samtidigt (PC 1–3 → Server A)</span>
+              </button>
+
+              <button id="stop-traffic-btn" type="button" class="inline-flex h-10 items-center whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
+                Stoppa / Rensa
+              </button>
+            </div>
+
+            <!-- Speed Slider (labeled with numeric readout) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label for="anim-speed-slider" class="text-xs font-medium text-slate-600 dark:text-slate-300">
+                Animeringshastighet:
+                <span id="anim-speed-readout" class="font-mono-tabular font-semibold text-slate-900 dark:text-slate-100">0.6x (Långsam)</span>
+              </label>
+              <input id="anim-speed-slider" type="range" min="0.3" max="2.0" step="0.1" value="0.6" class="h-2 w-48 cursor-pointer accent-sky-600 sm:w-56">
+            </div>
+          </div>
+
+          <!-- Pedagogical XOR Calculation & Trap Callout -->
+          <div class="mb-4 space-y-3">
+            <div id="xor-calc-box" class="rounded-lg border border-slate-200 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-950"><div class="mb-2 flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-semibold text-slate-800 dark:text-slate-200">XOR-uträkning (SW1 Hash-tabell)</span><span class="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">Metod: src-dst-ip</span></div><p class="mb-2 text-[11px] text-slate-600 dark:text-slate-400">Live XOR-beräkning på sista bitarna (src-dst-ip) över 4 aktiva länkar:</p><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead><tr class="text-[11px] text-slate-500 dark:text-slate-400"><th class="pb-1 pr-2 font-medium">Flöde</th><th class="pb-1 pr-2 font-medium">Bitar / XOR</th><th class="pb-1 pr-2 font-medium">Index</th><th class="pb-1 text-right font-medium">Vald kabel</th></tr></thead><tbody><tr class="border-t border-slate-200 dark:border-slate-800"><td class="py-1.5 pr-2 font-semibold" style="color:#0284c7">PC 1 → Server A</td><td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-600 dark:text-slate-300">10 XOR 00 = 10 (2)</td><td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">2 mod 4 = 2</td><td class="py-1.5 text-right font-mono-tabular text-xs font-bold text-emerald-700 dark:text-emerald-400">Gi0/3</td></tr><tr class="border-t border-slate-200 dark:border-slate-800"><td class="py-1.5 pr-2 font-semibold" style="color:#0d9488">PC 2 → Server A</td><td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-600 dark:text-slate-300">11 XOR 00 = 11 (3)</td><td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">3 mod 4 = 3</td><td class="py-1.5 text-right font-mono-tabular text-xs font-bold text-emerald-700 dark:text-emerald-400">Gi0/4</td></tr><tr class="border-t border-slate-200 dark:border-slate-800"><td class="py-1.5 pr-2 font-semibold" style="color:#e11d48">PC 3 → Server A</td><td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-600 dark:text-slate-300">00 XOR 00 = 00 (0)</td><td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">0 mod 4 = 0</td><td class="py-1.5 text-right font-mono-tabular text-xs font-bold text-emerald-700 dark:text-emerald-400">Gi0/1</td></tr></tbody></table></div></div>
+            <div id="lb-trap-callout" class="hidden rounded-lg border p-3.5 text-xs"></div>
+          </div>
+
+          <!-- Per-Link Load Distribution + Scissor Cable Break Controls -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <!-- Load Distribution Bars -->
+            <div class="rounded-lg border border-slate-200 p-3.5 dark:border-slate-800">
+              <div class="mb-2.5 flex items-center justify-between">
+                <span class="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  Trafikfördelning per kabel
+                </span>
+                <span id="total-packets-label" class="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">0 paket</span>
+              </div>
+              <div id="link-load-bars" class="space-y-2"><div class=""><div class="mb-0.5 flex items-center justify-between text-[11px]"><span class="font-mono-tabular font-semibold text-slate-700 dark:text-slate-300">Gi0/1</span><span class="font-mono-tabular text-slate-500 dark:text-slate-400">0% (0 pkt)</span></div><div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full transition-all duration-200 bg-slate-300 dark:bg-slate-700" style="width:0%"></div></div></div><div class=""><div class="mb-0.5 flex items-center justify-between text-[11px]"><span class="font-mono-tabular font-semibold text-slate-700 dark:text-slate-300">Gi0/2</span><span class="font-mono-tabular text-slate-500 dark:text-slate-400">0% (0 pkt)</span></div><div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full transition-all duration-200 bg-slate-300 dark:bg-slate-700" style="width:0%"></div></div></div><div class=""><div class="mb-0.5 flex items-center justify-between text-[11px]"><span class="font-mono-tabular font-semibold text-slate-700 dark:text-slate-300">Gi0/3</span><span class="font-mono-tabular text-slate-500 dark:text-slate-400">0% (0 pkt)</span></div><div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full transition-all duration-200 bg-slate-300 dark:bg-slate-700" style="width:0%"></div></div></div><div class=""><div class="mb-0.5 flex items-center justify-between text-[11px]"><span class="font-mono-tabular font-semibold text-slate-700 dark:text-slate-300">Gi0/4</span><span class="font-mono-tabular text-slate-500 dark:text-slate-400">0% (0 pkt)</span></div><div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div class="h-full rounded-full transition-all duration-200 bg-slate-300 dark:bg-slate-700" style="width:0%"></div></div></div></div>
+            </div>
+
+            <!-- Cable Break Simulation -->
+            <div class="rounded-lg border border-slate-200 p-3.5 dark:border-slate-800">
+              <div class="mb-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                Simulera kabelbrott (Redundans)
+              </div>
+              <p class="mb-2.5 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
+                Klipp en aktiv länk under pågående trafik för att se hur Po1 flyttar om flöden utan STP-omräkning.
+              </p>
+              <div id="scissor-controls" class="grid grid-cols-2 gap-2"><button type="button" data-cut-port="0" class="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 font-mono-tabular text-[11px] font-semibold transition-colors border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"><span>✂ Klipp Gi0/1</span></button><button type="button" data-cut-port="1" class="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 font-mono-tabular text-[11px] font-semibold transition-colors border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"><span>✂ Klipp Gi0/2</span></button><button type="button" data-cut-port="2" class="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 font-mono-tabular text-[11px] font-semibold transition-colors border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"><span>✂ Klipp Gi0/3</span></button><button type="button" data-cut-port="3" class="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 font-mono-tabular text-[11px] font-semibold transition-colors border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"><span>✂ Klipp Gi0/4</span></button></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- SECTION 5: AUTENTISK CISCO IOS CLI-PANEL -->
+      <section id="sektion-cli" aria-label="Cisco IOS CLI-terminal" class="overflow-hidden rounded-xl border border-slate-800 bg-[#0A0F1A] text-slate-200">
+        <!-- Terminal Tab Header -->
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-[#101726] px-4 py-3 sm:px-5">
+          <div class="flex items-center gap-3">
+            <span class="text-sm font-semibold text-slate-100">Cisco IOS CLI</span>
+            <span class="text-xs text-slate-500" aria-hidden="true">·</span>
+            <span class="text-xs text-slate-400">Realtidsutskrift för SW1 &amp; SW2</span>
+          </div>
+
+          <div role="tablist" aria-label="Cisco CLI-flikar" class="inline-flex items-center gap-1 rounded-lg bg-slate-900/90 p-1 ring-1 ring-slate-800">
+            <button id="cli-tab-summary" type="button" role="tab" aria-selected="true" class="h-8 whitespace-nowrap rounded-md px-3 font-mono-tabular text-xs font-medium transition-colors bg-sky-700 text-white">
+              show etherchannel summary
+            </button>
+            <button id="cli-tab-config" type="button" role="tab" aria-selected="false" class="h-8 whitespace-nowrap rounded-md px-3 font-mono-tabular text-xs font-medium transition-colors text-slate-400 hover:text-slate-200">
+              load-balance &amp; running-config
+            </button>
+          </div>
+        </div>
+
+        <!-- Dual Switch Terminal Output -->
+        <div class="grid grid-cols-1 divide-y divide-slate-800 lg:grid-cols-2 lg:divide-x lg:divide-y-0">
+          <div class="overflow-x-auto p-4 sm:p-5">
+            <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
+              <span class="font-mono-tabular font-semibold text-sky-400">SW1#</span>
+              <span id="cli-sw1-meta" class="font-mono-tabular text-[11px] text-slate-500">mode: active · lb: src-dst-ip</span>
+            </div>
+            <pre id="cli-sw1-output" class="font-mono-tabular text-[12px] leading-relaxed text-slate-200"><span class="text-slate-400">SW1# show etherchannel summary</span>
+<span class="text-slate-500">Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+</span>Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+---------------------------------------
+1      <span class="font-semibold text-emerald-400">Po1(SU)</span>       LACP        <span class="text-emerald-400 font-semibold">Gi0/1(P)</span>  <span class="text-emerald-400 font-semibold">Gi0/2(P)</span>  <span class="text-emerald-400 font-semibold">Gi0/3(P)</span>  <span class="text-emerald-400 font-semibold">Gi0/4(P)</span>
+</pre>
+          </div>
+
+          <div class="overflow-x-auto p-4 sm:p-5">
+            <div class="mb-2 flex items-center justify-between text-xs text-slate-400">
+              <span class="font-mono-tabular font-semibold text-emerald-400">SW2#</span>
+              <span id="cli-sw2-meta" class="font-mono-tabular text-[11px] text-slate-500">mode: passive</span>
+            </div>
+            <pre id="cli-sw2-output" class="font-mono-tabular text-[12px] leading-relaxed text-slate-200"><span class="text-slate-400">SW2# show etherchannel summary</span>
+<span class="text-slate-500">Flags:  D - down        P - bundled in port-channel
+        I - stand-alone s - suspended
+        H - Hot-standby (LACP only)
+        R - Layer3      S - Layer2
+        U - in use      f - failed to allocate aggregator
+        M - not in use, minimum links not met
+        u - unsuitable for bundling
+        w - waiting to be aggregated
+        d - default port
+
+</span>Number of channel-groups in use: 1
+Number of aggregators:           1
+
+Group  Port-channel  Protocol    Ports
+------+-------------+-----------+---------------------------------------
+1      <span class="font-semibold text-emerald-400">Po1(SU)</span>       LACP        <span class="text-emerald-400 font-semibold">Gi0/1(P)</span>  <span class="text-emerald-400 font-semibold">Gi0/2(P)</span>  <span class="text-emerald-400 font-semibold">Gi0/3(P)</span>  <span class="text-emerald-400 font-semibold">Gi0/4(P)</span>
+</pre>
+          </div>
+        </div>
+
+        <!-- Live Cisco IOS Syslog Console -->
+        <div class="border-t border-slate-800 bg-[#070B13] px-4 py-3 sm:px-5">
+          <div class="mb-1.5 flex items-center justify-between">
+            <span class="font-mono-tabular text-[11px] font-semibold text-slate-400">
+              Cisco IOS Syslog-meddelanden
+            </span>
+            <button id="clear-syslog-btn" type="button" class="text-[11px] font-medium text-slate-400 transition-colors hover:text-slate-200">
+              Rensa logg
+            </button>
+          </div>
+          <div id="cli-syslog-output" class="font-mono-tabular max-h-32 space-y-1 overflow-y-auto text-[11.5px] leading-snug"><div class="text-emerald-400"><span class="text-slate-500">*18:14:24.000 [SW1] </span>%EC-5-BUNDLE: Interface Port-channel1 är UP (SU) via LACP (4 länkar)</div><div class="text-emerald-400"><span class="text-slate-500">*18:14:05.000 [SW1] </span>%EC-5-BUNDLE: Interface Port-channel1 är UP (SU) via LACP (4 länkar)</div><div class="text-emerald-400"><span class="text-slate-500">*18:14:05.000 [SW1] </span>%LINEPROTO-5-UPDOWN: Line protocol on Interface Port-channel1, changed state to up (LACP active/passive)</div></div>
+        </div>
+      </section>
+    </main>
+
+    <script id="etherchannel-app-script">
+      (function () {
+        "use strict";
+
+        // ============================================================
+        // 1. KONSTANTER & NÄTVERKSMODELL (CCNA/CCNP)
+        // ============================================================
+        const MODES = [
+          { id: "off", label: "Av", group: "Av (Ingen EtherChannel)", proto: "NONE", desc: "Enskilda portar med STP" },
+          { id: "active", label: "active", group: "LACP (IEEE 802.3ad)", proto: "LACP", desc: "Skickar aktivt LACPDU-paket" },
+          { id: "passive", label: "passive", group: "LACP (IEEE 802.3ad)", proto: "LACP", desc: "Lyssnar passivt på LACPDU" },
+          { id: "desirable", label: "desirable", group: "PAgP (Cisco)", proto: "PAgP", desc: "Skickar aktivt PAgP-paket" },
+          { id: "auto", label: "auto", group: "PAgP (Cisco)", proto: "PAgP", desc: "Lyssnar passivt på PAgP" },
+          { id: "on", label: "on", group: "Statisk (Ingen förhandling)", proto: "STATIC", desc: "Tvingar upp Po1 utan paket" }
+        ];
+
+        const ALGORITHMS = [
+          {
+            id: "dst-ip",
+            label: "dst-ip",
+            title: "Endast Destination IP",
+            desc: "Alla flöden till samma server får samma hash"
+          },
+          {
+            id: "src-ip",
+            label: "src-ip",
+            title: "Endast Source IP",
+            desc: "Sprider klienter med olika käll-IP över kablarna"
+          },
+          {
+            id: "src-dst-ip",
+            label: "src-dst-ip",
+            title: "Source XOR Destination IP (Rekommenderad)",
+            desc: "Balanserar på både käll- och mål-IP med bitwise XOR"
+          },
+          {
+            id: "src-dst-mac",
+            label: "src-dst-mac",
+            title: "Source XOR Destination MAC",
+            desc: "Balanserar på käll- och mål-MAC (standard på många L2-switchar)"
+          }
+        ];
+
+        const CLIENTS = [
+          { id: 0, name: "PC 1", ip: "192.168.1.10", lastOctet: 10, mac: "AA:01", lastMacByte: 1, color: "#0284c7", y: 112 },
+          { id: 1, name: "PC 2", ip: "192.168.1.11", lastOctet: 11, mac: "AA:02", lastMacByte: 2, color: "#0d9488", y: 226 },
+          { id: 2, name: "PC 3", ip: "192.168.1.12", lastOctet: 12, mac: "AA:03", lastMacByte: 3, color: "#e11d48", y: 340 }
+        ];
+
+        const SERVERS = {
+          A: { id: "A", name: "Server A", ip: "192.168.1.100", lastOctet: 100, mac: "BB:01", lastMacByte: 1, y: 158 },
+          B: { id: "B", name: "Server B", ip: "192.168.1.200", lastOctet: 200, mac: "BB:02", lastMacByte: 2, y: 294 }
+        };
+
+        const CABLE_Y = [132, 194, 256, 318];
+        const PORT_NAMES = ["Gi0/1", "Gi0/2", "Gi0/3", "Gi0/4"];
+
+        // ============================================================
+        // 2. APPLIKATIONSTILLSTÅND
+        // ============================================================
+        const state = {
+          theme: "light",
+          cableCount: 4,
+          sw1Mode: "active",
+          sw2Mode: "passive",
+          lbAlgo: "src-dst-ip",
+          destServer: "A",
+          cliTab: "summary",
+          animSpeed: 0.6,
+          selectedPortIndex: null,
+          ports: [
+            { id: 0, name: "Gi0/1", speed: 1000, vlanMode: "trunk", cut: false },
+            { id: 1, name: "Gi0/2", speed: 1000, vlanMode: "trunk", cut: false },
+            { id: 2, name: "Gi0/3", speed: 1000, vlanMode: "trunk", cut: false },
+            { id: 3, name: "Gi0/4", speed: 1000, vlanMode: "trunk", cut: false }
+          ],
+          // Traffic & Animation state
+          activeFlowMode: null, // null | 'single' | 'triple'
+          activeSingleClient: 0,
+          flowTimer: null,
+          packetCounts: [0, 0, 0, 0],
+          lastFlowHashes: [],
+          eventBanner: null,
+          syslogs: []
+        };
+
+        // Active SVG packet animations
+        let activePackets = [];
+        let animFrameId = null;
+        let lastFrameTime = 0;
+
+        // ============================================================
+        // 3. HJÄLPFUNKTIONER FÖR PROTOKOLL, STP & XOR
+        // ============================================================
+        function getProto(mode) {
+          if (mode === "active" || mode === "passive") return "LACP";
+          if (mode === "desirable" || mode === "auto") return "PAgP";
+          if (mode === "on") return "STATIC";
+          return "NONE";
+        }
+
+        function evaluatePair(m1, m2) {
+          if (m1 === "off" && m2 === "off") {
+            return {
+              kind: "off",
+              shortLabel: "STP",
+              title: "Ingen EtherChannel konfigurerad (Vanlig STP)",
+              code: "STP (1 aktiv länk)",
+              detail:
+                "EtherChannel är avstängd på båda switcharna. Spanning Tree (STP) sätter Gi0/1 i Forwarding (Cost 4) men måste blockera övriga kablar (BLK) för att förhindra en Lager 2-loop."
+            };
+          }
+
+          if ((m1 === "on" && m2 !== "on") || (m2 === "on" && m1 !== "on")) {
+            const onSide = m1 === "on" ? "SW1" : "SW2";
+            const otherSide = m1 === "on" ? "SW2" : "SW1";
+            const otherMode = m1 === "on" ? m2 : m1;
+            const otherLabel = otherMode === "off" ? "Av" : otherMode;
+            return {
+              kind: "danger",
+              shortLabel: "FARA",
+              title: "FARLIG FELKONFIGURATION – Lager 2-loop / err-disabled",
+              code: "FARA (Misconfig)",
+              detail:
+                "FARA! " +
+                onSide +
+                " (On) skickar inga förhandlingspaket men bundlar sina portar ändå, medan " +
+                otherSide +
+                " (" +
+                otherLabel +
+                ") inte får något förhandlingssvar och lämnar portarna obundlade. Detta leder till err-disabled eller en allvarlig Lager 2-loop!"
+            };
+          }
+
+          const p1 = getProto(m1);
+          const p2 = getProto(m2);
+
+          if ((p1 === "LACP" && p2 === "PAgP") || (p1 === "PAgP" && p2 === "LACP")) {
+            return {
+              kind: "protocol_mismatch",
+              shortLabel: "Krock",
+              title: "PROTOKOLL-KROCK – Inkompatibla protokoll",
+              code: "SD / (I) Stand-alone",
+              detail:
+                "SW1 använder " +
+                p1 +
+                " (" +
+                m1 +
+                ") medan SW2 använder " +
+                p2 +
+                " (" +
+                m2 +
+                "). LACP (IEEE 802.3ad) och PAgP (Cisco) förstår inte varandras paket – ingen EtherChannel bildas och STP blockerar redundanta länkar."
+            };
+          }
+
+          if (m1 === "off" || m2 === "off") {
+            const activeSide = m1 !== "off" ? "SW1 (" + m1 + ")" : "SW2 (" + m2 + ")";
+            const offSide = m1 === "off" ? "SW1" : "SW2";
+            return {
+              kind: "one_sided",
+              shortLabel: "Ingen",
+              title: "Ingen kanal – Endast ena sidan konfigurerad",
+              code: "SD / (I) Stand-alone",
+              detail:
+                activeSide +
+                " försöker förhandla men " +
+                offSide +
+                " har EtherChannel avstängd. Portarna faller tillbaka till stand-alone (I) och STP blockerar alla länkar utom en."
+            };
+          }
+
+          if ((m1 === "passive" && m2 === "passive") || (m1 === "auto" && m2 === "auto")) {
+            return {
+              kind: "silence",
+              shortLabel: "Tyst",
+              title: "TYSTNAD / INGEN KANAL – Båda sidor passiva",
+              code: "SD / (I) Stand-alone",
+              detail:
+                "Båda sidor väntar passivt på att den andra ska börja prata! Ingen EtherChannel skapas (SD / stand-alone) och STP blockerar övriga länkar så att bara 1 kabel används."
+            };
+          }
+
+          // Success cases
+          if (m1 === "on" && m2 === "on") {
+            return {
+              kind: "bundled",
+              protocol: "STATIC",
+              shortLabel: "OK",
+              title: "LYCKAD – Statisk EtherChannel (On + On)",
+              code: "SU / (P) Bundled",
+              detail:
+                "Båda sidor tvingar upp Port-channel 1 statiskt utan förhandling. Kanalen fungerar men saknar skydd om en kabel flyttas fel."
+            };
+          }
+
+          const protoName = p1 === "LACP" ? "LACP (802.3ad)" : "PAgP (Cisco)";
+          return {
+            kind: "bundled",
+            protocol: p1,
+            shortLabel: "OK",
+            title: "LYCKAD – EtherChannel uppe via " + protoName,
+            code: "SU / (P) Bundled",
+            detail:
+              "Förhandlingen lyckades (" +
+              m1 +
+              " + " +
+              m2 +
+              "). Spanning Tree behandlar nu hela Port-channel 1 (Po1) som en enda logisk länk med lägre STP-kostnad så att alla bundna kablar är Forwarding samtidigt."
+          };
+        }
+
+        function evaluateSystem() {
+          const pair = evaluatePair(state.sw1Mode, state.sw2Mode);
+          const connectedPorts = state.ports.filter((_, idx) => idx < state.cableCount);
+          const upConnected = connectedPorts.filter((p) => !p.cut);
+          const refPort = upConnected.length > 0 ? upConnected[0] : connectedPorts[0];
+
+          const portStates = state.ports.map((p, idx) => {
+            if (idx >= state.cableCount) {
+              return {
+                port: p,
+                status: "unplugged",
+                cliFlagSw1: "-",
+                cliFlagSw2: "-",
+                stpState: "UNPLUGGED",
+                mismatchReason: null
+              };
+            }
+            if (p.cut) {
+              return {
+                port: p,
+                status: "cut",
+                cliFlagSw1: "D",
+                cliFlagSw2: "D",
+                stpState: "DOWN",
+                mismatchReason: null
+              };
+            }
+
+            // Check mismatch against reference port when EtherChannel is negotiated
+            let mismatchReason = null;
+            if (refPort && p.id !== refPort.id) {
+              if (p.speed !== refPort.speed) {
+                mismatchReason =
+                  "speed of " + p.name + " is " + p.speed + "M, " + refPort.name + " is " + refPort.speed + "M";
+              } else if (p.vlanMode !== refPort.vlanMode) {
+                const modeLabel = p.vlanMode === "trunk" ? "trunk (10,20)" : "access (VLAN 10)";
+                const refLabel = refPort.vlanMode === "trunk" ? "trunk (10,20)" : "access (VLAN 10)";
+                mismatchReason =
+                  "mode/VLAN of " + p.name + " is " + modeLabel + ", " + refPort.name + " is " + refLabel;
+              }
+            }
+
+            if (pair.kind === "bundled") {
+              if (mismatchReason) {
+                return {
+                  port: p,
+                  status: "suspended",
+                  cliFlagSw1: "s",
+                  cliFlagSw2: "s",
+                  stpState: "SUSP",
+                  mismatchReason
+                };
+              }
+              return {
+                port: p,
+                status: "bundled",
+                cliFlagSw1: "P",
+                cliFlagSw2: "P",
+                stpState: "FWD",
+                mismatchReason: null
+              };
+            }
+
+            if (pair.kind === "danger") {
+              return {
+                port: p,
+                status: "danger",
+                cliFlagSw1: state.sw1Mode === "on" ? "P" : state.sw1Mode === "off" ? "-" : "I",
+                cliFlagSw2: state.sw2Mode === "on" ? "P" : state.sw2Mode === "off" ? "-" : "I",
+                stpState: "ERR",
+                mismatchReason: null
+              };
+            }
+
+            // STP individual port behavior (off, silence, protocol_mismatch, one_sided)
+            const isStpFwd = refPort && p.id === refPort.id;
+            const flagSw1 = state.sw1Mode === "off" ? "-" : "I";
+            const flagSw2 = state.sw2Mode === "off" ? "-" : "I";
+            return {
+              port: p,
+              status: isStpFwd ? "stp_fwd" : "stp_blk",
+              cliFlagSw1: flagSw1,
+              cliFlagSw2: flagSw2,
+              stpState: isStpFwd ? "FWD" : "BLK",
+              mismatchReason: null
+            };
+          });
+
+          const bundledPorts = portStates.filter((ps) => ps.status === "bundled");
+          const suspendedPorts = portStates.filter((ps) => ps.status === "suspended");
+          const stpFwdPorts = portStates.filter((ps) => ps.status === "stp_fwd");
+          const forwardingPorts = pair.kind === "bundled" ? bundledPorts : stpFwdPorts;
+
+          const po1Up = pair.kind === "bundled" && bundledPorts.length > 0;
+          const totalBandwidthMbps = forwardingPorts.reduce((sum, ps) => sum + ps.port.speed, 0);
+          // Cisco IEEE/short STP cost: 100M = 19, 1G = 4, 2G-4G Po1 = 3
+          let stpCost = "-";
+          if (forwardingPorts.length > 0) {
+            if (totalBandwidthMbps >= 2000) stpCost = "3";
+            else if (totalBandwidthMbps >= 1000) stpCost = "4";
+            else stpCost = "19";
+          }
+
+          return {
+            pair,
+            refPort,
+            portStates,
+            bundledPorts,
+            suspendedPorts,
+            forwardingPorts,
+            po1Up,
+            totalBandwidthMbps,
+            stpCost
+          };
+        }
+
+        function toBits(val, width) {
+          return (val & ((1 << width) - 1)).toString(2).padStart(width, "0");
+        }
+
+        function computeHash(client, server, algo, activePorts) {
+          const count = activePorts.length;
+          if (count === 0) return null;
+
+          // Bit width: 2 bits when 4 ports (or standard Cisco 2-bit index demo), modular over active ports
+          const srcIpBits = client.lastOctet & 3;
+          const dstIpBits = server.lastOctet & 3;
+          const srcMacBits = client.lastMacByte & 3;
+          const dstMacBits = server.lastMacByte & 3;
+
+          let rawHash = 0;
+          let formulaText = "";
+          let binaryText = "";
+
+          if (algo === "dst-ip") {
+            rawHash = dstIpBits;
+            formulaText = "Dst IP (." + server.lastOctet + ")";
+            binaryText = "0b" + toBits(dstIpBits, 2) + " = " + rawHash;
+          } else if (algo === "src-ip") {
+            rawHash = srcIpBits;
+            formulaText = "Src IP (." + client.lastOctet + ")";
+            binaryText = "0b" + toBits(srcIpBits, 2) + " = " + rawHash;
+          } else if (algo === "src-dst-ip") {
+            rawHash = srcIpBits ^ dstIpBits;
+            formulaText = "Src IP (." + client.lastOctet + ") XOR Dst IP (." + server.lastOctet + ")";
+            binaryText = toBits(srcIpBits, 2) + " XOR " + toBits(dstIpBits, 2) + " = " + toBits(rawHash, 2) + " (" + rawHash + ")";
+          } else {
+            rawHash = srcMacBits ^ dstMacBits;
+            formulaText = "Src MAC (" + client.mac + ") XOR Dst MAC (" + server.mac + ")";
+            binaryText = toBits(srcMacBits, 2) + " XOR " + toBits(dstMacBits, 2) + " = " + toBits(rawHash, 2) + " (" + rawHash + ")";
+          }
+
+          const slotIndex = rawHash % count;
+          const chosenPort = activePorts[slotIndex].port;
+
+          return {
+            client,
+            server,
+            algo,
+            rawHash,
+            slotIndex,
+            activeCount: count,
+            chosenPort,
+            formulaText,
+            binaryText
+          };
+        }
+
+        // ============================================================
+        // 4. SYSLOG-HANTERING
+        // ============================================================
+        function getTimeStamp() {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, "0");
+          const mm = String(now.getMinutes()).padStart(2, "0");
+          const ss = String(now.getSeconds()).padStart(2, "0");
+          return "*" + hh + ":" + mm + ":" + ss + ".000";
+        }
+
+        function addSyslog(sw, message, severity) {
+          state.syslogs.unshift({
+            time: getTimeStamp(),
+            sw,
+            message,
+            severity: severity || "info"
+          });
+          if (state.syslogs.length > 14) state.syslogs.pop();
+          renderSyslog();
+        }
+
+        // ============================================================
+        // 5. ANIMATIONSMOTOR (LACPDU, PAgP & DATAFLÖDEN)
+        // ============================================================
+        function getPointOnPolyline(points, t) {
+          let totalLen = 0;
+          const segLens = [];
+          for (let i = 0; i < points.length - 1; i++) {
+            const dx = points[i + 1].x - points[i].x;
+            const dy = points[i + 1].y - points[i].y;
+            const len = Math.hypot(dx, dy);
+            segLens.push(len);
+            totalLen += len;
+          }
+          let target = t * totalLen;
+          for (let i = 0; i < segLens.length; i++) {
+            if (target <= segLens[i] || i === segLens.length - 1) {
+              const frac = segLens[i] === 0 ? 0 : target / segLens[i];
+              return {
+                x: points[i].x + (points[i + 1].x - points[i].x) * frac,
+                y: points[i].y + (points[i + 1].y - points[i].y) * frac
+              };
+            }
+            target -= segLens[i];
+          }
+          return points[points.length - 1];
+        }
+
+        function spawnPacket(opts) {
+          const layer = document.getElementById("svg-packet-layer");
+          if (!layer) return;
+
+          const ns = "http://www.w3.org/2000/svg";
+          const g = document.createElementNS(ns, "g");
+
+          if (opts.type === "control") {
+            const rect = document.createElementNS(ns, "rect");
+            rect.setAttribute("x", "-26");
+            rect.setAttribute("y", "-10");
+            rect.setAttribute("width", "52");
+            rect.setAttribute("height", "20");
+            rect.setAttribute("rx", "5");
+            rect.setAttribute("fill", opts.color);
+            rect.setAttribute("stroke", "#ffffff");
+            rect.setAttribute("stroke-width", "1.2");
+
+            const txt = document.createElementNS(ns, "text");
+            txt.setAttribute("x", "0");
+            txt.setAttribute("y", "3.5");
+            txt.setAttribute("text-anchor", "middle");
+            txt.setAttribute("fill", "#ffffff");
+            txt.setAttribute("font-size", "9");
+            txt.setAttribute("font-weight", "700");
+            txt.setAttribute("class", "font-mono-tabular");
+            txt.textContent = opts.label;
+
+            g.appendChild(rect);
+            g.appendChild(txt);
+          } else {
+            const circle = document.createElementNS(ns, "circle");
+            circle.setAttribute("r", "9");
+            circle.setAttribute("fill", opts.color);
+            circle.setAttribute("stroke", "#ffffff");
+            circle.setAttribute("stroke-width", "1.8");
+
+            const txt = document.createElementNS(ns, "text");
+            txt.setAttribute("x", "0");
+            txt.setAttribute("y", "3.2");
+            txt.setAttribute("text-anchor", "middle");
+            txt.setAttribute("fill", "#ffffff");
+            txt.setAttribute("font-size", "8.5");
+            txt.setAttribute("font-weight", "700");
+            txt.setAttribute("class", "font-mono-tabular");
+            txt.textContent = opts.label;
+
+            g.appendChild(circle);
+            g.appendChild(txt);
+          }
+
+          layer.appendChild(g);
+          activePackets.push({
+            el: g,
+            points: opts.points,
+            duration: opts.duration,
+            elapsed: 0,
+            delay: opts.delay || 0,
+            onComplete: opts.onComplete || null
+          });
+
+          if (!animFrameId) {
+            lastFrameTime = performance.now();
+            animFrameId = requestAnimationFrame(tickAnimations);
+          }
+        }
+
+        function tickAnimations(now) {
+          const dt = Math.min(60, now - lastFrameTime);
+          lastFrameTime = now;
+
+          const remaining = [];
+          for (let i = 0; i < activePackets.length; i++) {
+            const p = activePackets[i];
+            if (p.delay > 0) {
+              p.delay -= dt * state.animSpeed;
+              p.el.setAttribute("opacity", "0");
+              remaining.push(p);
+              continue;
+            }
+            p.elapsed += dt * state.animSpeed;
+            const t = Math.min(1, p.elapsed / p.duration);
+            const pos = getPointOnPolyline(p.points, t);
+            p.el.setAttribute("opacity", "1");
+            p.el.setAttribute("transform", "translate(" + pos.x.toFixed(1) + "," + pos.y.toFixed(1) + ")");
+
+            if (t >= 1) {
+              p.el.remove();
+              if (p.onComplete) p.onComplete();
+            } else {
+              remaining.push(p);
+            }
+          }
+
+          activePackets = remaining;
+          if (activePackets.length > 0) {
+            animFrameId = requestAnimationFrame(tickAnimations);
+          } else {
+            animFrameId = null;
+          }
+        }
+
+        function clearAllPackets() {
+          for (let i = 0; i < activePackets.length; i++) {
+            activePackets[i].el.remove();
+          }
+          activePackets = [];
+          if (animFrameId) {
+            cancelAnimationFrame(animFrameId);
+            animFrameId = null;
+          }
+        }
+
+        function animateNegotiation() {
+          const sys = evaluateSystem();
+          const sw1Sends = state.sw1Mode === "active" || state.sw1Mode === "desirable";
+          const sw2Sends = state.sw2Mode === "active" || state.sw2Mode === "desirable";
+
+          const sw1Label = state.sw1Mode === "active" ? "LACPDU" : "PAgP";
+          const sw1Color = state.sw1Mode === "active" ? "#2563eb" : "#7c3aed";
+          const sw2Label = state.sw2Mode === "active" ? "LACPDU" : "PAgP";
+          const sw2Color = state.sw2Mode === "active" ? "#2563eb" : "#7c3aed";
+
+          // Animate packets on all connected uncut cables
+          for (let i = 0; i < state.cableCount; i++) {
+            if (state.ports[i].cut) continue;
+            const y = CABLE_Y[i];
+
+            if (sw1Sends) {
+              spawnPacket({
+                type: "control",
+                label: sw1Label,
+                color: sw1Color,
+                points: [
+                  { x: 396, y: y },
+                  { x: 764, y: y }
+                ],
+                duration: 1350,
+                delay: i * 110
+              });
+              // If SW2 is passive/auto of the same protocol, animate reply back!
+              const sameProtoReply =
+                (state.sw1Mode === "active" && state.sw2Mode === "passive") ||
+                (state.sw1Mode === "desirable" && state.sw2Mode === "auto");
+              if (sameProtoReply) {
+                spawnPacket({
+                  type: "control",
+                  label: sw1Label,
+                  color: sw1Color,
+                  points: [
+                    { x: 764, y: y },
+                    { x: 396, y: y }
+                  ],
+                  duration: 1350,
+                  delay: 1400 + i * 110
+                });
+              }
+            }
+
+            if (sw2Sends) {
+              spawnPacket({
+                type: "control",
+                label: sw2Label,
+                color: sw2Color,
+                points: [
+                  { x: 764, y: y },
+                  { x: 396, y: y }
+                ],
+                duration: 1350,
+                delay: i * 110 + (sw1Sends ? 180 : 0)
+              });
+              const sameProtoReply =
+                (state.sw2Mode === "active" && state.sw1Mode === "passive") ||
+                (state.sw2Mode === "desirable" && state.sw1Mode === "auto");
+              if (sameProtoReply) {
+                spawnPacket({
+                  type: "control",
+                  label: sw2Label,
+                  color: sw2Color,
+                  points: [
+                    { x: 396, y: y },
+                    { x: 764, y: y }
+                  ],
+                  duration: 1350,
+                  delay: 1400 + i * 110
+                });
+              }
+            }
+          }
+
+          // Log negotiation summary
+          if (sys.pair.kind === "bundled") {
+            const pName = sys.pair.protocol === "STATIC" ? "Statisk On" : sys.pair.protocol;
+            addSyslog("SW1", "%EC-5-BUNDLE: Interface Port-channel1 är UP (SU) via " + pName + " (" + sys.bundledPorts.length + " länkar)", "success");
+          } else if (sys.pair.kind === "danger") {
+            addSyslog("SW2", "%PM-4-ERR_DISABLE: channel-misconfig (STP) error detected on Po1 – risk för Lager 2-loop!", "danger");
+          } else if (sys.pair.kind === "protocol_mismatch") {
+            addSyslog("SW1", "%EC-5-UNBUNDLE: Protokoll-krock mellan SW1 (" + state.sw1Mode + ") och SW2 (" + state.sw2Mode + ")", "warn");
+          } else if (sys.pair.kind === "silence") {
+            addSyslog("SW1", "%EC-5-STANDBY: Ingen förhandling (" + state.sw1Mode + " + " + state.sw2Mode + ") – portar i stand-alone (I)", "warn");
+          } else if (sys.pair.kind === "off") {
+            addSyslog("SW1", "%SPANTREE-5-ROOTCHANGE: Ingen EtherChannel – STP blockerar redundanta länkar (BLK)", "info");
+          }
+        }
+
+        function sendTrafficPulse(clientIndices) {
+          const sys = evaluateSystem();
+          const server = SERVERS[state.destServer];
+
+          if (sys.pair.kind === "danger") {
+            state.eventBanner = {
+              type: "danger",
+              text: "Trafiken stoppades! Farlig felkonfiguration (On mot " +
+                (state.sw1Mode === "on" ? state.sw2Mode : state.sw1Mode) +
+                ") orsakar err-disabled eller Lager 2-loop. Rätta konfigurationen först."
+            };
+            renderEventBanner();
+            stopTrafficLoop();
+            return;
+          }
+
+          if (sys.forwardingPorts.length === 0) {
+            state.eventBanner = {
+              type: "danger",
+              text: "Ingen aktiv länk mellan SW1 och SW2! Alla kablar är avklippta – återanslut minst en kabel."
+            };
+            renderEventBanner();
+            stopTrafficLoop();
+            return;
+          }
+
+          const computedHashes = [];
+
+          clientIndices.forEach((clientIdx, orderIdx) => {
+            const client = CLIENTS[clientIdx];
+            const hashInfo = computeHash(client, server, state.lbAlgo, sys.forwardingPorts);
+            if (!hashInfo) return;
+            computedHashes.push(hashInfo);
+
+            const portIdx = hashInfo.chosenPort.id;
+            const cableY = CABLE_Y[portIdx];
+
+            // Entry point on SW1 left edge
+            const sw1LeftY = clientIdx === 0 ? 175 : clientIdx === 1 ? 226 : 277;
+            const sw2RightY = server.id === "A" ? 188 : 264;
+
+            const pathPoints = [
+              { x: 196, y: client.y },
+              { x: 245, y: client.y },
+              { x: 292, y: sw1LeftY },
+              { x: 388, y: cableY },
+              { x: 772, y: cableY },
+              { x: 868, y: sw2RightY },
+              { x: 918, y: server.y },
+              { x: 964, y: server.y }
+            ];
+
+            spawnPacket({
+              type: "data",
+              label: "P" + (clientIdx + 1),
+              color: client.color,
+              points: pathPoints,
+              duration: 2100,
+              delay: orderIdx * 180,
+              onComplete: function () {
+                state.packetCounts[portIdx] += 1;
+                renderLoadBars();
+                renderPhysicalCables(evaluateSystem());
+              }
+            });
+          });
+
+          state.lastFlowHashes = computedHashes;
+          renderXorCalculation(sys);
+          renderTrapCallout(sys);
+        }
+
+        function startTrafficLoop(mode, singleClientIdx) {
+          stopTrafficLoop();
+          state.activeFlowMode = mode;
+          if (typeof singleClientIdx === "number") {
+            state.activeSingleClient = singleClientIdx;
+          }
+          state.packetCounts = [0, 0, 0, 0];
+          renderLoadBars();
+
+          const indices = mode === "triple" ? [0, 1, 2] : [state.activeSingleClient];
+          sendTrafficPulse(indices);
+
+          state.flowTimer = setInterval(function () {
+            if (!state.activeFlowMode) return;
+            const currentIndices = state.activeFlowMode === "triple" ? [0, 1, 2] : [state.activeSingleClient];
+            sendTrafficPulse(currentIndices);
+          }, 1250);
+
+          renderAll();
+        }
+
+        function stopTrafficLoop() {
+          if (state.flowTimer) {
+            clearInterval(state.flowTimer);
+            state.flowTimer = null;
+          }
+          state.activeFlowMode = null;
+          clearAllPackets();
+        }
+
+        // ============================================================
+        // 6. RENDERING: SVG TOPOLOGI
+        // ============================================================
+        function renderTopology(sys) {
+          // Summary Strip (clean unboxed text with · separators)
+          const strip = document.getElementById("topo-summary-strip");
+          const protoText =
+            sys.pair.kind === "bundled"
+              ? sys.pair.protocol === "STATIC"
+                ? "Statisk On"
+                : sys.pair.protocol
+              : "Ingen Po1 (STP)";
+          const bwText =
+            sys.totalBandwidthMbps >= 1000
+              ? (sys.totalBandwidthMbps / 1000).toFixed(sys.totalBandwidthMbps % 1000 === 0 ? 0 : 1) + " Gbps"
+              : sys.totalBandwidthMbps + " Mbps";
+          const bundledCountText =
+            sys.pair.kind === "bundled"
+              ? sys.bundledPorts.length + " / " + state.cableCount + " länkar bundna (P)"
+              : sys.forwardingPorts.length + " / " + state.cableCount + " länk aktiv (STP)";
+
+          strip.innerHTML =
+            '<span class="font-semibold text-slate-900 dark:text-slate-100">' +
+            (sys.po1Up ? "Port-channel 1 (Po1) UP" : sys.pair.kind === "danger" ? "FARA: Felkonfiguration" : "Enskilda länkar (STP)") +
+            "</span>" +
+            '<span aria-hidden="true">·</span>' +
+            "<span>" + protoText + "</span>" +
+            '<span aria-hidden="true">·</span>' +
+            '<span class="font-mono-tabular">' + bundledCountText + "</span>" +
+            '<span aria-hidden="true">·</span>' +
+            '<span class="font-mono-tabular">STP Cost: ' + sys.stpCost + "</span>" +
+            '<span aria-hidden="true">·</span>' +
+            '<span class="font-mono-tabular">Kapacitet: ' + bwText + "</span>";
+
+          // Update switch text inside SVG
+          const fmtMode = (m) => {
+            if (m === "off") return "EtherCh: Av";
+            if (m === "active" || m === "passive") return "LACP " + m;
+            if (m === "desirable" || m === "auto") return "PAgP " + m;
+            return "Statisk on";
+          };
+          document.getElementById("svg-sw1-mode-label").textContent = fmtMode(state.sw1Mode);
+          document.getElementById("svg-sw2-mode-label").textContent = fmtMode(state.sw2Mode);
+          document.getElementById("svg-sw1-hash-label").textContent = "Hash: " + state.lbAlgo;
+
+          const sw1PoText =
+            state.sw1Mode === "off"
+              ? "STP L2"
+              : sys.po1Up || (sys.pair.kind === "danger" && state.sw1Mode === "on")
+              ? "Po1(SU)"
+              : "Po1(SD)";
+          const sw2PoText =
+            state.sw2Mode === "off"
+              ? "STP L2"
+              : sys.po1Up || (sys.pair.kind === "danger" && state.sw2Mode === "on")
+              ? "Po1(SU)"
+              : "Po1(SD)";
+          document.getElementById("svg-sw1-po-label").textContent = sw1PoText;
+          document.getElementById("svg-sw2-po-label").textContent = sw2PoText;
+
+          // Highlight selected destination server
+          const srvABox = document.getElementById("svg-server-a-box");
+          const srvBBox = document.getElementById("svg-server-b-box");
+          srvABox.setAttribute("stroke", state.destServer === "A" ? "#0284c7" : "var(--svg-device-stroke)");
+          srvABox.setAttribute("stroke-width", state.destServer === "A" ? "2.2" : "1.5");
+          srvBBox.setAttribute("stroke", state.destServer === "B" ? "#0284c7" : "var(--svg-device-stroke)");
+          srvBBox.setAttribute("stroke-width", state.destServer === "B" ? "2.2" : "1.5");
+
+          renderPo1Tunnel(sys);
+          renderPhysicalCables(sys);
+        }
+
+        function renderPo1Tunnel(sys) {
+          const layer = document.getElementById("po1-tunnel-layer");
+          layer.innerHTML = "";
+
+          // Danger halo when On is mismatched with dynamic/off
+          if (sys.pair.kind === "danger") {
+            const topY = CABLE_Y[0] - 28;
+            const botY = CABLE_Y[state.cableCount - 1] + 28;
+            const h = botY - topY;
+            layer.innerHTML =
+              '<rect x="424" y="' + topY + '" width="312" height="' + h + '" rx="28" fill="var(--svg-danger-fill)" stroke="var(--svg-danger-stroke)" stroke-width="2.2" stroke-dasharray="7 5" />' +
+              '<rect x="470" y="' + (topY - 12) + '" width="220" height="22" rx="6" fill="#dc2626" />' +
+              '<text x="580" y="' + (topY + 3) + '" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" class="font-mono-tabular">FARA: L2-LOOP / ERR-DISABLED</text>';
+            return;
+          }
+
+          if (!sys.po1Up) return;
+
+          const bundledIndices = sys.bundledPorts.map((ps) => ps.port.id);
+          const minIdx = Math.min.apply(null, bundledIndices);
+          const maxIdx = Math.max.apply(null, bundledIndices);
+
+          // Check if any suspended port sits strictly between minIdx and maxIdx
+          const hasInteriorSuspended = sys.suspendedPorts.some(
+            (ps) => ps.port.id > minIdx && ps.port.id < maxIdx
+          );
+
+          const bwText =
+            sys.totalBandwidthMbps >= 1000
+              ? (sys.totalBandwidthMbps / 1000).toFixed(sys.totalBandwidthMbps % 1000 === 0 ? 0 : 1) + " Gbps"
+              : sys.totalBandwidthMbps + " Mbps";
+          const protoTag = sys.pair.protocol === "STATIC" ? "Statisk" : sys.pair.protocol;
+
+          if (!hasInteriorSuspended) {
+            const topY = CABLE_Y[minIdx] - 26;
+            const botY = CABLE_Y[maxIdx] + 26;
+            const h = botY - topY;
+            const cy = topY + h / 2;
+
+            layer.innerHTML =
+              // Logical cylinder body
+              '<rect x="434" y="' + topY + '" width="292" height="' + h + '" rx="34" fill="var(--svg-po1-fill)" stroke="var(--svg-po1-stroke)" stroke-width="2.2" stroke-dasharray="8 6" class="po1-ring-animated" />' +
+              // 3D cylinder end ellipses for clear visual ring/tunnel metaphor
+              '<ellipse cx="456" cy="' + cy + '" rx="12" ry="' + Math.max(22, h / 2 - 2) + '" fill="none" stroke="var(--svg-po1-stroke)" stroke-width="1.6" opacity="0.7" />' +
+              '<ellipse cx="704" cy="' + cy + '" rx="12" ry="' + Math.max(22, h / 2 - 2) + '" fill="none" stroke="var(--svg-po1-stroke)" stroke-width="1.6" opacity="0.7" />' +
+              // Tunnel Title Label
+              '<rect x="454" y="' + (topY - 13) + '" width="252" height="22" rx="6" fill="#0284c7" />' +
+              '<text x="580" y="' + (topY + 2) + '" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" class="font-mono-tabular">' +
+              "Port-channel 1 (Po1) · " + protoTag + " · " + bwText +
+              "</text>" +
+              // Bottom STP Cost label
+              '<text x="580" y="' + (botY + 15) + '" text-anchor="middle" fill="var(--svg-po1-stroke)" font-size="10" font-weight="600" class="font-mono-tabular">' +
+              "1 Logisk Länk (SU) · STP Cost " + sys.stpCost + " · " + sys.bundledPorts.length + " bundna kablar" +
+              "</text>";
+          } else {
+            // Non-contiguous bundle (e.g., middle port suspended): wrap each contiguous bundled segment + label
+            let html = "";
+            bundledIndices.forEach((idx) => {
+              const ty = CABLE_Y[idx] - 20;
+              html +=
+                '<rect x="434" y="' + ty + '" width="292" height="40" rx="20" fill="var(--svg-po1-fill)" stroke="var(--svg-po1-stroke)" stroke-width="1.8" stroke-dasharray="6 5" class="po1-ring-animated" />';
+            });
+            const labelY = CABLE_Y[minIdx] - 34;
+            html +=
+              '<rect x="454" y="' + labelY + '" width="252" height="22" rx="6" fill="#0284c7" />' +
+              '<text x="580" y="' + (labelY + 15) + '" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="700" class="font-mono-tabular">' +
+              "Port-channel 1 (Po1) · " + protoTag + " · " + bwText +
+              "</text>";
+            layer.innerHTML = html;
+          }
+        }
+
+        function renderPhysicalCables(sys) {
+          const layer = document.getElementById("physical-cables-layer");
+          const totalPkts = state.packetCounts.reduce((a, b) => a + b, 0);
+          let html = "";
+
+          sys.portStates.forEach((ps, idx) => {
+            const y = CABLE_Y[idx];
+            const p = ps.port;
+            const isSelected = state.selectedPortIndex === idx;
+
+            let strokeColor = "var(--svg-cable-fwd)";
+            let strokeWidth = 3.8;
+            let dashArray = "";
+            let badgeText = "FWD";
+            let badgeFill = "#059669";
+            let statusNote = "";
+
+            if (ps.status === "unplugged") {
+              strokeColor = "var(--svg-cable-unplugged)";
+              strokeWidth = 2;
+              dashArray = "4 6";
+              badgeText = "AV";
+              badgeFill = "#64748b";
+              statusNote = "Ej inkopplad";
+            } else if (ps.status === "cut") {
+              strokeColor = "var(--svg-cable-cut)";
+              strokeWidth = 2.6;
+              dashArray = "5 5";
+              badgeText = "(D)";
+              badgeFill = "#dc2626";
+              statusNote = "Avklippt (Down)";
+            } else if (ps.status === "suspended") {
+              strokeColor = "var(--svg-cable-susp)";
+              strokeWidth = 3.6;
+              dashArray = "8 4";
+              badgeText = "(s)";
+              badgeFill = "#dc2626";
+              statusNote = "(s) Suspended – Mismatch!";
+            } else if (ps.status === "danger") {
+              strokeColor = "var(--svg-cable-susp)";
+              strokeWidth = 3.5;
+              dashArray = "6 4";
+              badgeText = "ERR";
+              badgeFill = "#dc2626";
+              statusNote = "Misconfig / Loop-risk";
+            } else if (ps.status === "stp_blk") {
+              strokeColor = "var(--svg-cable-blk)";
+              strokeWidth = 3.2;
+              dashArray = "10 5";
+              badgeText = "BLK";
+              badgeFill = "#d97706";
+              statusNote = "STP Blocking";
+            } else if (ps.status === "stp_fwd") {
+              strokeColor = "var(--svg-cable-fwd)";
+              strokeWidth = 4;
+              badgeText = "FWD";
+              badgeFill = "#059669";
+              statusNote = "STP FWD (Cost " + (p.speed === 1000 ? "4" : "19") + ")";
+            } else if (ps.status === "bundled") {
+              strokeColor = "var(--svg-cable-fwd)";
+              strokeWidth = 4;
+              badgeText = "(P)";
+              badgeFill = "#059669";
+              statusNote = (p.speed === 1000 ? "1G" : "100M") + " " + (p.vlanMode === "trunk" ? "Trunk" : "Access");
+            }
+
+            const pct = totalPkts > 0 ? Math.round((state.packetCounts[idx] / totalPkts) * 100) : 0;
+            const loadText = totalPkts > 0 && (ps.status === "bundled" || ps.status === "stp_fwd")
+              ? " · " + pct + "% (" + state.packetCounts[idx] + ")"
+              : "";
+
+            html += '<g class="cable-interactive" data-port-index="' + idx + '">';
+
+            // Invisible hit target + hover highlight
+            html +=
+              '<rect class="cable-hover-halo" x="392" y="' + (y - 16) + '" width="376" height="32" rx="8" fill="' +
+              (isSelected ? "rgba(2,132,199,0.12)" : "rgba(148,163,184,0.10)") +
+              '" opacity="' + (isSelected ? "1" : "0") + '" />';
+
+            // Physical cable line(s)
+            if (ps.status === "cut") {
+              html +=
+                '<line x1="388" y1="' + y + '" x2="554" y2="' + y + '" stroke="' + strokeColor + '" stroke-width="' + strokeWidth + '" stroke-dasharray="' + dashArray + '" />' +
+                '<line x1="606" y1="' + y + '" x2="772" y2="' + y + '" stroke="' + strokeColor + '" stroke-width="' + strokeWidth + '" stroke-dasharray="' + dashArray + '" />' +
+                // Red X break icon in center
+                '<circle cx="580" cy="' + y + '" r="11" fill="#dc2626" />' +
+                '<path d="M 575 ' + (y - 5) + ' L 585 ' + (y + 5) + ' M 585 ' + (y - 5) + ' L 575 ' + (y + 5) + '" stroke="#ffffff" stroke-width="2" stroke-linecap="round" />';
+            } else {
+              html +=
+                '<line x1="388" y1="' + y + '" x2="772" y2="' + y + '" stroke="' + strokeColor + '" stroke-width="' + strokeWidth + '" ' +
+                (dashArray ? 'stroke-dasharray="' + dashArray + '"' : "") +
+                " />";
+            }
+
+            // Left Port STP/Flag Indicator (SW1 side)
+            html +=
+              '<rect x="394" y="' + (y - 10) + '" width="36" height="20" rx="5" fill="' + badgeFill + '" />' +
+              '<text x="412" y="' + (y + 3.5) + '" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">' + badgeText + "</text>";
+
+            // Right Port STP/Flag Indicator (SW2 side)
+            const rightBadgeFill =
+              ps.status === "danger" && state.sw2Mode === "on"
+                ? "#059669"
+                : ps.status === "danger"
+                ? "#dc2626"
+                : badgeFill;
+            const rightBadgeText =
+              ps.status === "danger"
+                ? state.sw2Mode === "on"
+                  ? "(P)"
+                  : "ERR"
+                : badgeText;
+            html +=
+              '<rect x="730" y="' + (y - 10) + '" width="36" height="20" rx="5" fill="' + rightBadgeFill + '" />' +
+              '<text x="748" y="' + (y + 3.5) + '" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700" class="font-mono-tabular">' + rightBadgeText + "</text>";
+
+            // Center Cable Label Clean Text Box
+            if (ps.status !== "cut") {
+              html +=
+                '<rect x="456" y="' + (y - 11) + '" width="234" height="22" rx="5" fill="var(--svg-badge-bg)" stroke="' + strokeColor + '" stroke-width="1" />' +
+                '<text x="573" y="' + (y + 3.5) + '" text-anchor="middle" fill="var(--svg-text-primary)" font-size="10" font-weight="600" class="font-mono-tabular">' +
+                p.name + " · " + statusNote + loadText +
+                "</text>";
+            } else {
+              html +=
+                '<text x="580" y="' + (y + 22) + '" text-anchor="middle" fill="#dc2626" font-size="10" font-weight="700" class="font-mono-tabular">' +
+                p.name + " Avklippt (Klicka sax för återanslut)" +
+                "</text>";
+            }
+
+            // Inline Scissor / Reconnect button on each connected cable (x=698)
+            if (ps.status !== "unplugged") {
+              const cutBg = p.cut ? "#059669" : "#ef4444";
+              const titleTip = p.cut ? "Återanslut " + p.name : "Klipp kabel " + p.name;
+              html +=
+                '<g class="scissor-btn" data-cut-port="' + idx + '" transform="translate(708,' + y + ')">' +
+                "<title>" + titleTip + "</title>" +
+                '<circle cx="0" cy="0" r="11" fill="var(--svg-badge-bg)" stroke="' + cutBg + '" stroke-width="1.5" />' +
+                (p.cut
+                  ? '<path d="M -4 0 L 4 0 M 0 -4 L 0 4" stroke="' + cutBg + '" stroke-width="2" stroke-linecap="round" />'
+                  : '<circle cx="-3" cy="-3" r="2" fill="none" stroke="' + cutBg + '" stroke-width="1.3" />' +
+                    '<circle cx="-3" cy="3" r="2" fill="none" stroke="' + cutBg + '" stroke-width="1.3" />' +
+                    '<line x1="-1.2" y1="-2" x2="5" y2="3" stroke="' + cutBg + '" stroke-width="1.4" stroke-linecap="round" />' +
+                    '<line x1="-1.2" y1="2" x2="5" y2="-3" stroke="' + cutBg + '" stroke-width="1.4" stroke-linecap="round" />') +
+                "</g>";
+            }
+
+            html += "</g>";
+          });
+
+          layer.innerHTML = html;
+        }
+
+        function renderEventBanner() {
+          const el = document.getElementById("topo-event-banner");
+          if (!state.eventBanner) {
+            el.classList.add("hidden");
+            return;
+          }
+          el.classList.remove("hidden");
+          const styles = {
+            success:
+              "bg-emerald-50 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-200",
+            warn:
+              "bg-amber-50 text-amber-900 dark:bg-amber-950/50 dark:text-amber-200",
+            danger:
+              "bg-rose-50 text-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
+          };
+          el.className =
+            "flex items-center justify-between gap-3 border-t border-slate-200 px-5 py-3 text-xs font-medium dark:border-slate-800 " +
+            (styles[state.eventBanner.type] || styles.warn);
+          el.innerHTML =
+            "<span>" + state.eventBanner.text + "</span>" +
+            '<button type="button" id="dismiss-banner-btn" class="shrink-0 font-semibold underline opacity-80 hover:opacity-100">Stäng</button>';
+          const closeBtn = document.getElementById("dismiss-banner-btn");
+          if (closeBtn) {
+            closeBtn.addEventListener("click", function () {
+              state.eventBanner = null;
+              renderEventBanner();
+            });
+          }
+        }
+
+        // ============================================================
+        // 7. RENDERING: KONTROLLPANEL 1 (FÖRHANDLING & MATRIS)
+        // ============================================================
+        function renderModeSelectors() {
+          const buildOptions = (switchKey, currentMode) => {
+            return MODES.map((m) => {
+              const active = m.id === currentMode;
+              const activeCls = active
+                ? "border-sky-600 bg-sky-50 text-sky-950 ring-1 ring-sky-600 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-100 dark:ring-sky-500"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800/80";
+
+              const protoTag =
+                m.proto === "LACP"
+                  ? '<span class="font-mono-tabular text-[10px] font-semibold text-sky-700 dark:text-sky-400">LACP</span>'
+                  : m.proto === "PAgP"
+                  ? '<span class="font-mono-tabular text-[10px] font-semibold text-violet-700 dark:text-violet-400">PAgP</span>'
+                  : m.proto === "STATIC"
+                  ? '<span class="font-mono-tabular text-[10px] font-semibold text-amber-700 dark:text-amber-400">Statisk</span>'
+                  : '<span class="font-mono-tabular text-[10px] font-semibold text-slate-400">STP</span>';
+
+              return (
+                '<button type="button" role="radio" aria-checked="' + active + '" data-sw="' + switchKey + '" data-mode="' + m.id + '" ' +
+                'class="flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors ' + activeCls + '">' +
+                '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2">' +
+                '<span class="font-mono-tabular text-xs font-bold">' + m.label + "</span>" +
+                protoTag +
+                "</div>" +
+                '<div class="truncate text-[11px] text-slate-500 dark:text-slate-400">' + m.desc + "</div>" +
+                "</div>" +
+                '<span class="h-3.5 w-3.5 shrink-0 rounded-full border ' +
+                (active
+                  ? "border-sky-600 bg-sky-600 dark:border-sky-400 dark:bg-sky-400"
+                  : "border-slate-300 dark:border-slate-600") +
+                '"></span>' +
+                "</button>"
+              );
+            }).join("");
+          };
+
+          document.getElementById("sw1-mode-options").innerHTML = buildOptions("sw1", state.sw1Mode);
+          document.getElementById("sw2-mode-options").innerHTML = buildOptions("sw2", state.sw2Mode);
+          document.getElementById("sw1-cmd-preview").textContent =
+            state.sw1Mode === "off" ? "no channel-group" : "channel-group 1 mode " + state.sw1Mode;
+          document.getElementById("sw2-cmd-preview").textContent =
+            state.sw2Mode === "off" ? "no channel-group" : "channel-group 1 mode " + state.sw2Mode;
+        }
+
+        function renderVerdictAndMatrix(sys) {
+          const box = document.getElementById("negotiation-verdict-box");
+          const kind = sys.pair.kind;
+
+          const boxThemes = {
+            bundled:
+              "border-emerald-200 bg-emerald-50/90 text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-100",
+            silence:
+              "border-amber-200 bg-amber-50/90 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-100",
+            protocol_mismatch:
+              "border-amber-200 bg-amber-50/90 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-100",
+            one_sided:
+              "border-amber-200 bg-amber-50/90 text-amber-950 dark:border-amber-900/70 dark:bg-amber-950/40 dark:text-amber-100",
+            danger:
+              "border-rose-300 bg-rose-50 text-rose-950 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-100",
+            off:
+              "border-slate-200 bg-slate-50 text-slate-900 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100"
+          };
+
+          const symbolMap = {
+            bundled: "✓",
+            silence: "⏸",
+            protocol_mismatch: "✕",
+            one_sided: "!",
+            danger: "⚠",
+            off: "○"
+          };
+
+          box.className = "rounded-lg border p-4 transition-colors " + (boxThemes[kind] || boxThemes.off);
+          box.innerHTML =
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 text-sm font-bold">' +
+            '<span aria-hidden="true">' + symbolMap[kind] + "</span>" +
+            "<span>" + sys.pair.title + "</span>" +
+            "</div>" +
+            '<span class="font-mono-tabular text-xs font-semibold opacity-90">' + sys.pair.code + "</span>" +
+            "</div>" +
+            '<p class="mt-1.5 text-xs leading-relaxed opacity-90">' + sys.pair.detail + "</p>";
+
+          // Matrix 6x6
+          const tbody = document.getElementById("compat-matrix-body");
+          tbody.innerHTML = MODES.map((rowM) => {
+            const cells = MODES.map((colM) => {
+              const res = evaluatePair(rowM.id, colM.id);
+              const isSelected = state.sw1Mode === rowM.id && state.sw2Mode === colM.id;
+
+              let cellCls =
+                "text-slate-600 bg-slate-50/50 hover:bg-slate-100 dark:text-slate-400 dark:bg-slate-900/40 dark:hover:bg-slate-800";
+              if (res.kind === "bundled") {
+                cellCls =
+                  "text-emerald-800 bg-emerald-50/80 hover:bg-emerald-100 dark:text-emerald-300 dark:bg-emerald-950/50 dark:hover:bg-emerald-950";
+              } else if (res.kind === "danger") {
+                cellCls =
+                  "text-rose-800 bg-rose-50/90 hover:bg-rose-100 dark:text-rose-300 dark:bg-rose-950/60 dark:hover:bg-rose-950";
+              } else if (res.kind === "silence" || res.kind === "protocol_mismatch" || res.kind === "one_sided") {
+                cellCls =
+                  "text-amber-800 bg-amber-50/70 hover:bg-amber-100 dark:text-amber-300 dark:bg-amber-950/40 dark:hover:bg-amber-950";
+              }
+
+              const ringCls = isSelected
+                ? " ring-2 ring-inset ring-sky-600 font-bold dark:ring-sky-400"
+                : " font-medium";
+
+              return (
+                '<td class="p-0.5">' +
+                '<button type="button" data-matrix-sw1="' + rowM.id + '" data-matrix-sw2="' + colM.id + '" ' +
+                'class="h-8 w-full rounded px-1.5 font-mono-tabular text-[11px] transition-colors ' + cellCls + ringCls + '">' +
+                res.shortLabel +
+                "</button>" +
+                "</td>"
+              );
+            }).join("");
+
+            return (
+              "<tr>" +
+              '<th class="px-2 py-1 text-left font-mono-tabular text-[11px] font-semibold text-slate-700 dark:text-slate-300">' +
+              rowM.label +
+              "</th>" +
+              cells +
+              "</tr>"
+            );
+          }).join("");
+        }
+
+        // ============================================================
+        // 8. RENDERING: KONTROLLPANEL 2 (PORT-KONSISTENS)
+        // ============================================================
+        function renderPortProperties(sys) {
+          const container = document.getElementById("port-properties-list");
+          container.innerHTML = sys.portStates
+            .map((ps, idx) => {
+              const p = ps.port;
+              const disabled = ps.status === "unplugged";
+              const isRef = sys.refPort && sys.refPort.id === p.id && !disabled && !p.cut;
+              const isSelected = state.selectedPortIndex === idx;
+
+              let statusText = "Bundled (P)";
+              let statusCls = "text-emerald-700 dark:text-emerald-400";
+              if (ps.status === "unplugged") {
+                statusText = "Ej inkopplad";
+                statusCls = "text-slate-400 dark:text-slate-500";
+              } else if (ps.status === "cut") {
+                statusText = "Avklippt (D)";
+                statusCls = "text-rose-700 dark:text-rose-400";
+              } else if (ps.status === "suspended") {
+                statusText = "Suspended (s)";
+                statusCls = "text-rose-700 dark:text-rose-400";
+              } else if (ps.status === "stp_fwd") {
+                statusText = "STP FWD";
+                statusCls = "text-emerald-700 dark:text-emerald-400";
+              } else if (ps.status === "stp_blk") {
+                statusText = "STP BLK";
+                statusCls = "text-amber-700 dark:text-amber-400";
+              } else if (ps.status === "danger") {
+                statusText = "Misconfig";
+                statusCls = "text-rose-700 dark:text-rose-400";
+              }
+
+              const rowBorder = isSelected
+                ? "border-sky-500 bg-sky-50/40 dark:border-sky-500 dark:bg-sky-950/30"
+                : ps.status === "suspended"
+                ? "border-rose-300 bg-rose-50/50 dark:border-rose-900 dark:bg-rose-950/30"
+                : "border-slate-200 bg-slate-50/60 dark:border-slate-800 dark:bg-slate-950/50";
+
+              return (
+                '<div class="rounded-lg border p-3 transition-colors ' + rowBorder + (disabled ? " opacity-55" : "") + '">' +
+                '<div class="mb-2 flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2">' +
+                '<span class="font-mono-tabular text-xs font-bold text-slate-900 dark:text-slate-100">' + p.name + "</span>" +
+                (isRef
+                  ? '<span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">· Referensport</span>'
+                  : "") +
+                "</div>" +
+                '<span class="font-mono-tabular text-xs font-semibold ' + statusCls + '">' + statusText + "</span>" +
+                "</div>" +
+                '<div class="flex flex-wrap items-center gap-2">' +
+                // Speed toggle
+                '<div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">' +
+                '<button type="button" ' + (disabled ? "disabled " : "") + 'data-port-speed="' + idx + '" data-val="1000" ' +
+                'class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors ' +
+                (p.speed === 1000
+                  ? "bg-sky-700 text-white dark:bg-sky-600"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100") +
+                '">1000M</button>' +
+                '<button type="button" ' + (disabled ? "disabled " : "") + 'data-port-speed="' + idx + '" data-val="100" ' +
+                'class="h-7 whitespace-nowrap rounded px-2 font-mono-tabular text-[11px] font-semibold transition-colors ' +
+                (p.speed === 100
+                  ? "bg-rose-600 text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100") +
+                '">100M</button>' +
+                "</div>" +
+                // VLAN / Mode toggle
+                '<div class="inline-flex rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">' +
+                '<button type="button" ' + (disabled ? "disabled " : "") + 'data-port-vlan="' + idx + '" data-val="trunk" ' +
+                'class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors ' +
+                (p.vlanMode === "trunk"
+                  ? "bg-sky-700 text-white dark:bg-sky-600"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100") +
+                '">Trunk (10,20)</button>' +
+                '<button type="button" ' + (disabled ? "disabled " : "") + 'data-port-vlan="' + idx + '" data-val="access" ' +
+                'class="h-7 whitespace-nowrap rounded px-2 text-[11px] font-semibold transition-colors ' +
+                (p.vlanMode === "access"
+                  ? "bg-amber-600 text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100") +
+                '">Access (VLAN 10)</button>' +
+                "</div>" +
+                "</div>" +
+                "</div>"
+              );
+            })
+            .join("");
+
+          // Mismatch pedagogical alert
+          const alertEl = document.getElementById("port-mismatch-alert");
+          if (sys.suspendedPorts.length > 0) {
+            alertEl.classList.remove("hidden");
+            const msgs = sys.suspendedPorts
+              .map(
+                (ps) =>
+                  '<div class="font-mono-tabular text-[11px] font-semibold">%EC-5-CANNOT_BUNDLE2: ' +
+                  ps.port.name +
+                  " is not compatible with " +
+                  sys.refPort.name +
+                  " and will be suspended (" +
+                  ps.mismatchReason +
+                  ")</div>"
+              )
+              .join("");
+            alertEl.innerHTML =
+              '<div class="mb-1 font-semibold">Port-mismatch upptäckt – porten tas ur Po1:</div>' +
+              msgs +
+              '<p class="mt-1.5 opacity-90">Notera i SVG-topologin hur Po1-tunneln nu utesluter den avvikande kabeln och sätter flaggan (s) Suspended.</p>';
+          } else {
+            alertEl.classList.add("hidden");
+          }
+        }
+
+        // ============================================================
+        // 9. RENDERING: KONTROLLPANEL 3 (LASTBALANSERING & KABELBROTT)
+        // ============================================================
+        function renderLoadBalancingControls(sys) {
+          // Destination buttons
+          const btnA = document.getElementById("dest-server-a-btn");
+          const btnB = document.getElementById("dest-server-b-btn");
+          const activeSeg = "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-50";
+          const idleSeg = "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200";
+          btnA.className = "h-8 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors " + (state.destServer === "A" ? activeSeg : idleSeg);
+          btnB.className = "h-8 whitespace-nowrap rounded-md px-2.5 text-xs font-semibold transition-colors " + (state.destServer === "B" ? activeSeg : idleSeg);
+
+          const srvName = SERVERS[state.destServer].name;
+          document.getElementById("send-1-flow-label").textContent = "Skicka 1 flöde (PC 1 → " + srvName + ")";
+          document.getElementById("send-3-flows-label").textContent = "Skicka 3 flöden samtidigt (PC 1–3 → " + srvName + ")";
+
+          // Algorithm options
+          const algoContainer = document.getElementById("lb-algo-options");
+          algoContainer.innerHTML = ALGORITHMS.map((a) => {
+            const active = state.lbAlgo === a.id;
+            const cls = active
+              ? "border-sky-600 bg-sky-50 text-sky-950 ring-1 ring-sky-600 dark:border-sky-500 dark:bg-sky-950/60 dark:text-sky-100 dark:ring-sky-500"
+              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-800";
+            return (
+              '<button type="button" data-lb-algo="' + a.id + '" class="rounded-lg border p-2.5 text-left transition-colors ' + cls + '">' +
+              '<div class="flex items-center justify-between gap-2">' +
+              '<span class="font-mono-tabular text-xs font-bold">' + a.label + "</span>" +
+              (a.id === "src-dst-ip"
+                ? '<span class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">Rekommenderad</span>'
+                : "") +
+              "</div>" +
+              '<div class="mt-0.5 text-[11px] font-medium">' + a.title + "</div>" +
+              '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + a.desc + "</div>" +
+              "</button>"
+            );
+          }).join("");
+
+          renderXorCalculation(sys);
+          renderTrapCallout(sys);
+          renderLoadBars();
+          renderScissorControls(sys);
+        }
+
+        function renderXorCalculation(sys) {
+          const box = document.getElementById("xor-calc-box");
+          const server = SERVERS[state.destServer];
+
+          if (sys.pair.kind === "danger") {
+            box.innerHTML =
+              '<div class="text-xs font-semibold text-rose-700 dark:text-rose-400">Ingen lastbalansering möjlig vid felkonfiguration (On + ' +
+              (state.sw1Mode === "on" ? state.sw2Mode : state.sw1Mode) +
+              ").</div>";
+            return;
+          }
+
+          if (sys.forwardingPorts.length === 0) {
+            box.innerHTML =
+              '<div class="text-xs font-semibold text-rose-700 dark:text-rose-400">Inga aktiva kablar att hasha över.</div>';
+            return;
+          }
+
+          const previewClients =
+            state.activeFlowMode === "triple"
+              ? [CLIENTS[0], CLIENTS[1], CLIENTS[2]]
+              : state.activeFlowMode === "single"
+              ? [CLIENTS[state.activeSingleClient]]
+              : [CLIENTS[0], CLIENTS[1], CLIENTS[2]];
+
+          const rows = previewClients
+            .map((c) => {
+              const h = computeHash(c, server, state.lbAlgo, sys.forwardingPorts);
+              if (!h) return "";
+              return (
+                '<tr class="border-t border-slate-200 dark:border-slate-800">' +
+                '<td class="py-1.5 pr-2 font-semibold" style="color:' + c.color + '">' + c.name + " → " + server.name + "</td>" +
+                '<td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-600 dark:text-slate-300">' + h.binaryText + "</td>" +
+                '<td class="py-1.5 pr-2 font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">' +
+                h.rawHash + " mod " + h.activeCount + " = " + h.slotIndex +
+                "</td>" +
+                '<td class="py-1.5 text-right font-mono-tabular text-xs font-bold text-emerald-700 dark:text-emerald-400">' +
+                h.chosenPort.name +
+                "</td>" +
+                "</tr>"
+              );
+            })
+            .join("");
+
+          const headerNote =
+            !sys.po1Up
+              ? "EtherChannel är inte aktiv – STP begränsar all trafik till en enda länk (" + sys.forwardingPorts[0].name + ")."
+              : state.activeFlowMode === "single"
+              ? "Alla paket i samma flöde får samma hash → går alltid på samma fysiska kabel (förhindrar paket i fel ordning!)."
+              : "Live XOR-beräkning på sista bitarna (" + state.lbAlgo + ") över " + sys.forwardingPorts.length + " aktiva länkar:";
+
+          box.innerHTML =
+            '<div class="mb-2 flex flex-wrap items-center justify-between gap-2">' +
+            '<span class="text-xs font-semibold text-slate-800 dark:text-slate-200">XOR-uträkning (SW1 Hash-tabell)</span>' +
+            '<span class="font-mono-tabular text-[11px] text-slate-500 dark:text-slate-400">Metod: ' + state.lbAlgo + "</span>" +
+            "</div>" +
+            '<p class="mb-2 text-[11px] text-slate-600 dark:text-slate-400">' + headerNote + "</p>" +
+            '<div class="overflow-x-auto">' +
+            '<table class="w-full text-left text-xs">' +
+            '<thead><tr class="text-[11px] text-slate-500 dark:text-slate-400">' +
+            '<th class="pb-1 pr-2 font-medium">Flöde</th>' +
+            '<th class="pb-1 pr-2 font-medium">Bitar / XOR</th>' +
+            '<th class="pb-1 pr-2 font-medium">Index</th>' +
+            '<th class="pb-1 text-right font-medium">Vald kabel</th>' +
+            "</tr></thead>" +
+            "<tbody>" + rows + "</tbody>" +
+            "</table>" +
+            "</div>";
+        }
+
+        function renderTrapCallout(sys) {
+          const el = document.getElementById("lb-trap-callout");
+          if (!sys.po1Up || sys.forwardingPorts.length < 2) {
+            el.classList.add("hidden");
+            return;
+          }
+
+          if (state.lbAlgo === "dst-ip") {
+            const targetLink = computeHash(CLIENTS[0], SERVERS[state.destServer], "dst-ip", sys.forwardingPorts).chosenPort.name;
+            el.className =
+              "rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200";
+            el.innerHTML =
+              '<div class="font-bold">Klassisk lastbalanseringsfälla (dst-ip)!</div>' +
+              '<p class="mt-1 leading-relaxed">Eftersom PC 1, PC 2 och PC 3 alla skickar till samma <strong>' +
+              SERVERS[state.destServer].name +
+              " (" +
+              SERVERS[state.destServer].ip +
+              ")</strong> blir hashen exakt likadan för alla tre. <strong>100 % av trafiken trängs på " +
+              targetLink +
+              "</strong> medan övriga kablar står på 0 %! Byt till <strong>src-ip</strong> eller <strong>src-dst-ip</strong> för att sprida flödena.</p>";
+            el.classList.remove("hidden");
+          } else if (state.activeFlowMode === "triple") {
+            el.className =
+              "rounded-lg border border-emerald-200 bg-emerald-50 p-3.5 text-xs text-emerald-950 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-200";
+            el.innerHTML =
+              '<div class="font-bold">Bra spridning över EtherChannel-bunten!</div>' +
+              '<p class="mt-1 leading-relaxed">Med <span class="font-mono-tabular font-semibold">' +
+              state.lbAlgo +
+              "</span> får de tre datorerna olika hash-värden och sprids ut över olika fysiska kablar samtidigt som varje enskilt flöde håller ordningen på sina paket.</p>";
+            el.classList.remove("hidden");
+          } else {
+            el.classList.add("hidden");
+          }
+        }
+
+        function renderLoadBars() {
+          const total = state.packetCounts.reduce((a, b) => a + b, 0);
+          document.getElementById("total-packets-label").textContent = total + " paket";
+
+          const container = document.getElementById("link-load-bars");
+          container.innerHTML = state.ports
+            .map((p, idx) => {
+              const unplugged = idx >= state.cableCount;
+              const count = state.packetCounts[idx];
+              const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+              const barColor =
+                pct >= 80 && total >= 3
+                  ? "bg-amber-500"
+                  : pct > 0
+                  ? "bg-emerald-600 dark:bg-emerald-500"
+                  : "bg-slate-300 dark:bg-slate-700";
+
+              return (
+                '<div class="' + (unplugged ? "opacity-45" : "") + '">' +
+                '<div class="mb-0.5 flex items-center justify-between text-[11px]">' +
+                '<span class="font-mono-tabular font-semibold text-slate-700 dark:text-slate-300">' + p.name + "</span>" +
+                '<span class="font-mono-tabular text-slate-500 dark:text-slate-400">' + pct + "% (" + count + " pkt)</span>" +
+                "</div>" +
+                '<div class="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">' +
+                '<div class="h-full rounded-full transition-all duration-200 ' + barColor + '" style="width:' + pct + '%"></div>' +
+                "</div>" +
+                "</div>"
+              );
+            })
+            .join("");
+        }
+
+        function renderScissorControls(sys) {
+          const container = document.getElementById("scissor-controls");
+          container.innerHTML = sys.portStates
+            .map((ps, idx) => {
+              const p = ps.port;
+              const disabled = ps.status === "unplugged";
+              const btnCls = disabled
+                ? "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600"
+                : p.cut
+                ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+                : "border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300";
+
+              return (
+                '<button type="button" ' + (disabled ? "disabled " : "") + 'data-cut-port="' + idx + '" ' +
+                'class="flex h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 font-mono-tabular text-[11px] font-semibold transition-colors ' + btnCls + '">' +
+                (p.cut ? "<span>+ Koppla " + p.name + "</span>" : "<span>✂ Klipp " + p.name + "</span>") +
+                "</button>"
+              );
+            })
+            .join("");
+        }
+
+        // ============================================================
+        // 10. RENDERING: AUTENTISK CISCO IOS CLI-PANEL
+        // ============================================================
+        function buildSummaryCli(swName, mode, sys) {
+          const legend =
+            "Flags:  D - down        P - bundled in port-channel\n" +
+            "        I - stand-alone s - suspended\n" +
+            "        H - Hot-standby (LACP only)\n" +
+            "        R - Layer3      S - Layer2\n" +
+            "        U - in use      f - failed to allocate aggregator\n" +
+            "        M - not in use, minimum links not met\n" +
+            "        u - unsuitable for bundling\n" +
+            "        w - waiting to be aggregated\n" +
+            "        d - default port\n\n";
+
+          if (mode === "off") {
+            return (
+              swName + "# show etherchannel summary\n" +
+              legend +
+              "Number of channel-groups in use: 0\n" +
+              "Number of aggregators:           0\n\n" +
+              "Group  Port-channel  Protocol    Ports\n" +
+              "------+-------------+-----------+---------------------------------------\n" +
+              "(Ingen EtherChannel konfigurerad – Spanning Tree hanterar portarna separat)\n"
+            );
+          }
+
+          const protoCol =
+            mode === "active" || mode === "passive"
+              ? "LACP   "
+              : mode === "desirable" || mode === "auto"
+              ? "PAgP   "
+              : "-      ";
+
+          const isDangerOn = sys.pair.kind === "danger" && mode === "on";
+          const poFlag = sys.po1Up || isDangerOn ? "SU" : "SD";
+          const poColored =
+            poFlag === "SU"
+              ? '<span class="font-semibold text-emerald-400">Po1(SU)</span>'
+              : '<span class="font-semibold text-amber-400">Po1(SD)</span>';
+
+          const portTokens = sys.portStates
+            .filter((ps) => ps.status !== "unplugged")
+            .map((ps) => {
+              const flag = swName === "SW1" ? ps.cliFlagSw1 : ps.cliFlagSw2;
+              let colorCls = "text-slate-300";
+              if (flag === "P") colorCls = "text-emerald-400 font-semibold";
+              else if (flag === "s") colorCls = "text-rose-400 font-semibold";
+              else if (flag === "D") colorCls = "text-slate-500";
+              else if (flag === "I") colorCls = "text-amber-400";
+              return '<span class="' + colorCls + '">' + ps.port.name + "(" + flag + ")</span>";
+            })
+            .join("  ");
+
+          const dangerNote =
+            sys.pair.kind === "danger" && mode !== "on"
+              ? '\n<span class="text-rose-400 font-semibold">%PM-4-ERR_DISABLE: channel-misconfig (STP) error detected on Po1</span>\n'
+              : "";
+
+          return (
+            '<span class="text-slate-400">' + swName + "# show etherchannel summary</span>\n" +
+            '<span class="text-slate-500">' + legend + "</span>" +
+            "Number of channel-groups in use: 1\n" +
+            "Number of aggregators:           1\n\n" +
+            "Group  Port-channel  Protocol    Ports\n" +
+            "------+-------------+-----------+---------------------------------------\n" +
+            "1      " + poColored + "       " + protoCol + "     " + portTokens + "\n" +
+            dangerNote
+          );
+        }
+
+        function buildConfigCli(swName, mode, sys) {
+          const rangeEnd = state.cableCount;
+          const lbExplainMap = {
+            "dst-ip": "Destination IP Address",
+            "src-ip": "Source IP Address",
+            "src-dst-ip": "Source XOR Destination IP Address",
+            "src-dst-mac": "Source XOR Destination MAC Address"
+          };
+
+          let out = "";
+          if (swName === "SW1") {
+            out +=
+              '<span class="text-slate-400">SW1# show etherchannel load-balance</span>\n' +
+              "EtherChannel Load-Balancing Configuration:\n" +
+              '        <span class="text-sky-400 font-semibold">' + state.lbAlgo + "</span>\n\n" +
+              "EtherChannel Load-Balancing Addresses Used Per-Protocol:\n" +
+              "Non-IP: Source XOR Destination MAC address\n" +
+              "  IPv4: " + lbExplainMap[state.lbAlgo] + "\n\n";
+          } else {
+            out +=
+              '<span class="text-slate-400">SW2# show etherchannel load-balance</span>\n' +
+              "EtherChannel Load-Balancing Configuration:\n" +
+              '        <span class="text-emerald-400 font-semibold">src-dst-ip</span>\n\n';
+          }
+
+          out += '<span class="text-slate-400">' + swName + "# show running-config | section Port-channel|GigabitEthernet0</span>\n";
+          if (swName === "SW1") {
+            out += '<span class="text-sky-300">port-channel load-balance ' + state.lbAlgo + "</span>\n!\n";
+          }
+
+          if (mode !== "off") {
+            out +=
+              "interface Port-channel1\n" +
+              " switchport trunk encapsulation dot1q\n" +
+              " switchport mode trunk\n" +
+              " switchport trunk allowed vlan 10,20\n!\n";
+          }
+
+          out += "interface range GigabitEthernet0/1 - " + rangeEnd + "\n";
+          out += " switchport mode trunk\n";
+          out += " switchport trunk allowed vlan 10,20\n";
+          if (mode !== "off") {
+            out += ' <span class="text-emerald-400">channel-group 1 mode ' + mode + "</span>\n";
+          } else {
+            out += ' <span class="text-slate-500">! no channel-group configured</span>\n';
+          }
+
+          // List per-port overrides (mismatch or shutdown/cut)
+          sys.portStates.forEach((ps) => {
+            if (ps.status === "unplugged") return;
+            const p = ps.port;
+            if (p.speed !== 1000 || p.vlanMode !== "trunk" || p.cut) {
+              out += "!\ninterface " + p.name + "\n";
+              if (p.speed !== 1000) out += ' <span class="text-rose-400">speed 100</span>\n';
+              if (p.vlanMode !== "trunk") {
+                out += ' <span class="text-amber-400">switchport mode access</span>\n';
+                out += ' <span class="text-amber-400">switchport access vlan 10</span>\n';
+              }
+              if (p.cut) out += ' <span class="text-rose-400">! Kabel avklippt (Line protocol down)</span>\n';
+            }
+          });
+
+          return out;
+        }
+
+        function renderCli(sys) {
+          const tabSum = document.getElementById("cli-tab-summary");
+          const tabCfg = document.getElementById("cli-tab-config");
+          const activeCls = "bg-sky-700 text-white";
+          const idleCls = "text-slate-400 hover:text-slate-200";
+
+          tabSum.className = "h-8 whitespace-nowrap rounded-md px-3 font-mono-tabular text-xs font-medium transition-colors " + (state.cliTab === "summary" ? activeCls : idleCls);
+          tabCfg.className = "h-8 whitespace-nowrap rounded-md px-3 font-mono-tabular text-xs font-medium transition-colors " + (state.cliTab === "config" ? activeCls : idleCls);
+          tabSum.setAttribute("aria-selected", String(state.cliTab === "summary"));
+          tabCfg.setAttribute("aria-selected", String(state.cliTab === "config"));
+
+          document.getElementById("cli-sw1-meta").textContent = "mode: " + state.sw1Mode + " · lb: " + state.lbAlgo;
+          document.getElementById("cli-sw2-meta").textContent = "mode: " + state.sw2Mode;
+
+          const sw1Out = document.getElementById("cli-sw1-output");
+          const sw2Out = document.getElementById("cli-sw2-output");
+
+          if (state.cliTab === "summary") {
+            sw1Out.innerHTML = buildSummaryCli("SW1", state.sw1Mode, sys);
+            sw2Out.innerHTML = buildSummaryCli("SW2", state.sw2Mode, sys);
+          } else {
+            sw1Out.innerHTML = buildConfigCli("SW1", state.sw1Mode, sys);
+            sw2Out.innerHTML = buildConfigCli("SW2", state.sw2Mode, sys);
+          }
+        }
+
+        function renderSyslog() {
+          const el = document.getElementById("cli-syslog-output");
+          if (state.syslogs.length === 0) {
+            el.innerHTML = '<div class="text-slate-500">(Inga logghändelser ännu)</div>';
+            return;
+          }
+          el.innerHTML = state.syslogs
+            .map((entry) => {
+              const sevColor =
+                entry.severity === "danger"
+                  ? "text-rose-400"
+                  : entry.severity === "warn"
+                  ? "text-amber-300"
+                  : entry.severity === "success"
+                  ? "text-emerald-400"
+                  : "text-slate-300";
+              return (
+                '<div class="' + sevColor + '">' +
+                '<span class="text-slate-500">' + entry.time + " [" + entry.sw + "] </span>" +
+                entry.message +
+                "</div>"
+              );
+            })
+            .join("");
+        }
+
+        function renderHeaderControls() {
+          const c2 = document.getElementById("cables-2-btn");
+          const c4 = document.getElementById("cables-4-btn");
+          const activeCls = "bg-white text-slate-900 shadow-sm dark:bg-slate-800 dark:text-slate-50";
+          const idleCls = "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200";
+          c2.className = "h-8 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors " + (state.cableCount === 2 ? activeCls : idleCls);
+          c4.className = "h-8 whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors " + (state.cableCount === 4 ? activeCls : idleCls);
+
+          const isDark = state.theme === "dark";
+          document.documentElement.classList.toggle("dark", isDark);
+          document.getElementById("theme-toggle-label").textContent = isDark ? "Ljust läge" : "Mörkt läge";
+          document.getElementById("theme-icon-moon").classList.toggle("hidden", isDark);
+          document.getElementById("theme-icon-sun").classList.toggle("hidden", !isDark);
+        }
+
+        function renderAll() {
+          const sys = evaluateSystem();
+          renderHeaderControls();
+          renderTopology(sys);
+          renderEventBanner();
+          renderModeSelectors();
+          renderVerdictAndMatrix(sys);
+          renderPortProperties(sys);
+          renderLoadBalancingControls(sys);
+          renderCli(sys);
+          renderSyslog();
+        }
+
+        // ============================================================
+        // 11. INTERAKTIONS-HÄNDELSER
+        // ============================================================
+        function toggleCableCut(portIdx) {
+          if (portIdx >= state.cableCount) return;
+          const prevSys = evaluateSystem();
+          const port = state.ports[portIdx];
+          const wasCut = port.cut;
+          port.cut = !wasCut;
+          const nextSys = evaluateSystem();
+
+          if (port.cut) {
+            addSyslog("SW1", "%LINK-3-UPDOWN: Interface " + port.name + ", changed state to down (Kabel avklippt)", "danger");
+            if (prevSys.po1Up && nextSys.po1Up) {
+              state.eventBanner = {
+                type: "success",
+                text:
+                  "Kabelbrott på " + port.name + "! Port-channel 1 (Po1) förblir UP (SU) med " +
+                  nextSys.bundledPorts.length +
+                  " kvarvarande länkar – trafiken flyttades omedelbart om (< 1 ms) utan att Spanning Tree behövde räkna om!"
+              };
+              addSyslog("SW1", "%EC-5-FAILOVER: Po1 förblir UP (SU) – hash-tabellen omfördelad på <1 ms utan STP-avbrott", "success");
+            } else if (!prevSys.po1Up && prevSys.forwardingPorts.some((p) => p.port.id === portIdx)) {
+              state.eventBanner = {
+                type: "warn",
+                text:
+                  "Kabelbrott på den enda aktiva STP-länken (" + port.name + ")! Utan EtherChannel måste Spanning Tree nu räkna om topologin (~30 s med klassisk STP / ~1–2 s med RSTP) för att öppna " +
+                  (nextSys.forwardingPorts[0] ? nextSys.forwardingPorts[0].port.name : "nästa port") + "."
+              };
+              addSyslog("SW1", "%SPANTREE-5-TOPOLOGYCHANGE: STP-omräkning krävs efter brott på " + port.name, "warn");
+            } else if (nextSys.forwardingPorts.length === 0) {
+              state.eventBanner = {
+                type: "danger",
+                text: "Alla fysiska kablar mellan SW1 och SW2 är avklippta – förbindelsen är nere (Po1 SD)!"
+              };
+            }
+          } else {
+            addSyslog("SW1", "%LINK-3-UPDOWN: Interface " + port.name + ", changed state to up (Kabel återansluten)", "success");
+            state.eventBanner = {
+              type: "success",
+              text: port.name + " är återansluten och ingår i topologin igen."
+            };
+          }
+
+          renderAll();
+          if (state.activeFlowMode && nextSys.forwardingPorts.length > 0 && nextSys.pair.kind !== "danger") {
+            const indices = state.activeFlowMode === "triple" ? [0, 1, 2] : [state.activeSingleClient];
+            sendTrafficPulse(indices);
+          }
+        }
+
+        function setPortSpeed(portIdx, speed) {
+          const p = state.ports[portIdx];
+          if (p.speed === speed) return;
+          p.speed = speed;
+          const sys = evaluateSystem();
+          const ps = sys.portStates[portIdx];
+          if (ps.status === "suspended") {
+            addSyslog(
+              "SW1",
+              "%EC-5-CANNOT_BUNDLE2: " + p.name + " is not compatible with " + sys.refPort.name + " and will be suspended (" + ps.mismatchReason + ")",
+              "danger"
+            );
+            state.eventBanner = {
+              type: "warn",
+              text:
+                "Port-mismatch på " + p.name + " (" + speed + " Mbps vs " + sys.refPort.speed +
+                " Mbps på " + sys.refPort.name + ")! Porten placeras utanför Po1 i läget (s) Suspended."
+            };
+          } else {
+            addSyslog("SW1", "%EC-5-COMPAT: " + p.name + " speed ändrad till " + speed + " Mbps – kompatibel med gruppen", "info");
+            if (sys.suspendedPorts.length === 0) state.eventBanner = null;
+          }
+          renderAll();
+        }
+
+        function setPortVlan(portIdx, vlanMode) {
+          const p = state.ports[portIdx];
+          if (p.vlanMode === vlanMode) return;
+          p.vlanMode = vlanMode;
+          const sys = evaluateSystem();
+          const ps = sys.portStates[portIdx];
+          if (ps.status === "suspended") {
+            addSyslog(
+              "SW1",
+              "%EC-5-CANNOT_BUNDLE2: " + p.name + " is not compatible with " + sys.refPort.name + " and will be suspended (" + ps.mismatchReason + ")",
+              "danger"
+            );
+            state.eventBanner = {
+              type: "warn",
+              text:
+                "VLAN/Läge-mismatch på " + p.name + "! Porten har " +
+                (vlanMode === "access" ? "Access (VLAN 10)" : "Trunk (10,20)") +
+                " och hamnar utanför Po1 som (s) Suspended."
+            };
+          } else {
+            addSyslog("SW1", "%EC-5-COMPAT: " + p.name + " VLAN-läge återställt och kompatibelt med gruppen", "info");
+            if (sys.suspendedPorts.length === 0) state.eventBanner = null;
+          }
+          renderAll();
+        }
+
+        function setSwitchModes(sw1Mode, sw2Mode) {
+          state.sw1Mode = sw1Mode;
+          state.sw2Mode = sw2Mode;
+          state.eventBanner = null;
+          renderAll();
+          animateNegotiation();
+        }
+
+        // ============================================================
+        // 12. NEDLADDNING AV FRISTÅENDE index.html (FÖR LÄRARE)
+        // ============================================================
+        function downloadStandaloneHtml() {
+          const clone = document.documentElement.cloneNode(true);
+          clone.classList.remove("dark");
+
+          // 1. Ta bort nedladdningsknappen i den nedladdade filen
+          const dlBtn = clone.querySelector("#download-teacher-btn");
+          if (dlBtn) dlBtn.remove();
+
+          // 2. Rensa tillfälliga SVG-paket så filen öppnar fräscht
+          const pktLayer = clone.querySelector("#svg-packet-layer");
+          if (pktLayer) pktLayer.innerHTML = "";
+
+          // 3. Ta bort Vite-specifika dev/build-taggar och ersätt lokal CSS med Tailwind CDN
+          const head = clone.querySelector("head");
+          clone
+            .querySelectorAll('script[src*="@vite"], script[type="module"][src*="/src/"], style[data-vite-dev-id]')
+            .forEach((node) => node.remove());
+
+          const viteCssLinks = clone.querySelectorAll('link[data-vite-css="true"], link[rel="stylesheet"][href*="/assets/"], link[rel="stylesheet"][href*="/src/index.css"]');
+          viteCssLinks.forEach((node) => node.remove());
+
+          // Lägg in Tailwind CSS via CDN + darkMode: 'class' före custom CSS
+          const customStyle = clone.querySelector("#simulator-custom-css");
+          const twScript = document.createElement("script");
+          twScript.setAttribute("src", "https://cdn.tailwindcss.com");
+          const twConfig = document.createElement("script");
+          twConfig.textContent =
+            "tailwind.config = { darkMode: 'class', theme: { extend: { fontFamily: { sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'], mono: ['IBM Plex Mono', 'ui-monospace', 'monospace'] } } } };";
+
+          if (customStyle && customStyle.parentNode) {
+            customStyle.parentNode.insertBefore(twScript, customStyle);
+            customStyle.parentNode.insertBefore(twConfig, customStyle);
+          } else if (head) {
+            head.appendChild(twScript);
+            head.appendChild(twConfig);
+          }
+
+          const htmlString = "<!DOCTYPE html>\n" + clone.outerHTML;
+          const blob = new Blob([htmlString], { type: "text/html;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "index.html";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () {
+            URL.revokeObjectURL(url);
+          }, 1500);
+        }
+
+        // ============================================================
+        // 13. EVENT LISTENERS & INITIERING
+        // ============================================================
+        function bindEvents() {
+          // Theme toggle
+          document.getElementById("theme-toggle-btn").addEventListener("click", function () {
+            state.theme = state.theme === "dark" ? "light" : "dark";
+            renderHeaderControls();
+          });
+
+          // Teacher standalone HTML download
+          const dlBtn = document.getElementById("download-teacher-btn");
+          if (dlBtn) {
+            dlBtn.addEventListener("click", downloadStandaloneHtml);
+          }
+
+          // Cable count (2 vs 4)
+          document.getElementById("cables-2-btn").addEventListener("click", function () {
+            state.cableCount = 2;
+            state.packetCounts = [0, 0, 0, 0];
+            addSyslog("SW1", "%SYS-5-CONFIG: Topologi ändrad till 2 inkopplade kablar (Gi0/1–Gi0/2)", "info");
+            renderAll();
+          });
+          document.getElementById("cables-4-btn").addEventListener("click", function () {
+            state.cableCount = 4;
+            state.packetCounts = [0, 0, 0, 0];
+            addSyslog("SW1", "%SYS-5-CONFIG: Topologi ändrad till 4 inkopplade kablar (Gi0/1–Gi0/4)", "info");
+            renderAll();
+          });
+
+          // Full lab reset
+          document.getElementById("reset-all-btn").addEventListener("click", function () {
+            stopTrafficLoop();
+            state.cableCount = 4;
+            state.sw1Mode = "active";
+            state.sw2Mode = "passive";
+            state.lbAlgo = "src-dst-ip";
+            state.destServer = "A";
+            state.animSpeed = 0.6;
+            state.selectedPortIndex = null;
+            state.packetCounts = [0, 0, 0, 0];
+            state.eventBanner = null;
+            state.ports.forEach((p) => {
+              p.speed = 1000;
+              p.vlanMode = "trunk";
+              p.cut = false;
+            });
+            document.getElementById("anim-speed-slider").value = "0.6";
+            document.getElementById("anim-speed-readout").textContent = "0.6x (Långsam)";
+            addSyslog("SW1", "%SYS-5-RELOAD: Labbmiljön återställd till standard (LACP active/passive, 4 kablar)", "info");
+            renderAll();
+            animateNegotiation();
+          });
+
+          // Simulate negotiation button
+          document.getElementById("simulate-negotiation-btn").addEventListener("click", function () {
+            animateNegotiation();
+          });
+
+          // SW1 & SW2 radio buttons (delegated)
+          document.getElementById("sektion-forhandling").addEventListener("click", function (e) {
+            const modeBtn = e.target.closest("button[data-sw][data-mode]");
+            if (modeBtn) {
+              const sw = modeBtn.getAttribute("data-sw");
+              const m = modeBtn.getAttribute("data-mode");
+              if (sw === "sw1") setSwitchModes(m, state.sw2Mode);
+              else setSwitchModes(state.sw1Mode, m);
+              return;
+            }
+            const matrixBtn = e.target.closest("button[data-matrix-sw1][data-matrix-sw2]");
+            if (matrixBtn) {
+              setSwitchModes(
+                matrixBtn.getAttribute("data-matrix-sw1"),
+                matrixBtn.getAttribute("data-matrix-sw2")
+              );
+            }
+          });
+
+          // SVG interactions (cut cable, select port, click PC to send flow, click Server to select destination)
+          document.getElementById("topology-svg").addEventListener("click", function (e) {
+            const cutTarget = e.target.closest("[data-cut-port]");
+            if (cutTarget) {
+              e.stopPropagation();
+              toggleCableCut(Number(cutTarget.getAttribute("data-cut-port")));
+              return;
+            }
+
+            const cableTarget = e.target.closest("[data-port-index]");
+            if (cableTarget) {
+              const idx = Number(cableTarget.getAttribute("data-port-index"));
+              state.selectedPortIndex = state.selectedPortIndex === idx ? null : idx;
+              renderAll();
+              return;
+            }
+
+            const pcTarget = e.target.closest("[data-send-pc]");
+            if (pcTarget) {
+              const pcIdx = Number(pcTarget.getAttribute("data-send-pc"));
+              startTrafficLoop("single", pcIdx);
+              return;
+            }
+
+            const srvTarget = e.target.closest("[data-select-server]");
+            if (srvTarget) {
+              state.destServer = srvTarget.getAttribute("data-select-server");
+              state.packetCounts = [0, 0, 0, 0];
+              renderAll();
+            }
+          });
+
+          // Port consistency panel controls (delegated)
+          document.getElementById("port-properties-list").addEventListener("click", function (e) {
+            const speedBtn = e.target.closest("button[data-port-speed]");
+            if (speedBtn) {
+              setPortSpeed(Number(speedBtn.getAttribute("data-port-speed")), Number(speedBtn.getAttribute("data-val")));
+              return;
+            }
+            const vlanBtn = e.target.closest("button[data-port-vlan]");
+            if (vlanBtn) {
+              setPortVlan(Number(vlanBtn.getAttribute("data-port-vlan")), vlanBtn.getAttribute("data-val"));
+            }
+          });
+
+          // Port presets
+          document.getElementById("preset-mismatch-speed-btn").addEventListener("click", function () {
+            const targetIdx = state.cableCount === 2 ? 1 : 3;
+            state.selectedPortIndex = targetIdx;
+            if (state.ports[targetIdx].cut) state.ports[targetIdx].cut = false;
+            setPortSpeed(targetIdx, 100);
+          });
+          document.getElementById("preset-mismatch-vlan-btn").addEventListener("click", function () {
+            const targetIdx = state.cableCount === 2 ? 1 : 3;
+            state.selectedPortIndex = targetIdx;
+            if (state.ports[targetIdx].cut) state.ports[targetIdx].cut = false;
+            setPortVlan(targetIdx, "access");
+          });
+          document.getElementById("preset-ports-reset-btn").addEventListener("click", function () {
+            state.ports.forEach((p) => {
+              p.speed = 1000;
+              p.vlanMode = "trunk";
+              p.cut = false;
+            });
+            state.selectedPortIndex = null;
+            state.eventBanner = null;
+            addSyslog("SW1", "%EC-5-RESTORE: Alla portar återställda till 1000 Mbps & Trunk (10,20)", "success");
+            renderAll();
+          });
+
+          // Load balancing controls
+          document.getElementById("dest-server-a-btn").addEventListener("click", function () {
+            state.destServer = "A";
+            state.packetCounts = [0, 0, 0, 0];
+            renderAll();
+          });
+          document.getElementById("dest-server-b-btn").addEventListener("click", function () {
+            state.destServer = "B";
+            state.packetCounts = [0, 0, 0, 0];
+            renderAll();
+          });
+
+          document.getElementById("lb-algo-options").addEventListener("click", function (e) {
+            const btn = e.target.closest("button[data-lb-algo]");
+            if (!btn) return;
+            state.lbAlgo = btn.getAttribute("data-lb-algo");
+            state.packetCounts = [0, 0, 0, 0];
+            addSyslog("SW1", "%SYS-5-CONFIG: port-channel load-balance " + state.lbAlgo, "info");
+            renderAll();
+            if (state.activeFlowMode) {
+              const indices = state.activeFlowMode === "triple" ? [0, 1, 2] : [state.activeSingleClient];
+              sendTrafficPulse(indices);
+            }
+          });
+
+          document.getElementById("send-1-flow-btn").addEventListener("click", function () {
+            startTrafficLoop("single", 0);
+          });
+
+          document.getElementById("send-3-flows-btn").addEventListener("click", function () {
+            startTrafficLoop("triple");
+          });
+
+          document.getElementById("stop-traffic-btn").addEventListener("click", function () {
+            stopTrafficLoop();
+            state.packetCounts = [0, 0, 0, 0];
+            renderAll();
+          });
+
+          document.getElementById("anim-speed-slider").addEventListener("input", function (e) {
+            const v = parseFloat(e.target.value);
+            state.animSpeed = v;
+            const desc = v <= 0.7 ? "Långsam" : v <= 1.3 ? "Normal" : "Snabb";
+            document.getElementById("anim-speed-readout").textContent = v.toFixed(1) + "x (" + desc + ")";
+          });
+
+          document.getElementById("scissor-controls").addEventListener("click", function (e) {
+            const btn = e.target.closest("button[data-cut-port]");
+            if (!btn) return;
+            toggleCableCut(Number(btn.getAttribute("data-cut-port")));
+          });
+
+          // CLI tabs & syslog clear
+          document.getElementById("cli-tab-summary").addEventListener("click", function () {
+            state.cliTab = "summary";
+            renderCli(evaluateSystem());
+          });
+          document.getElementById("cli-tab-config").addEventListener("click", function () {
+            state.cliTab = "config";
+            renderCli(evaluateSystem());
+          });
+          document.getElementById("clear-syslog-btn").addEventListener("click", function () {
+            state.syslogs = [];
+            renderSyslog();
+          });
+        }
+
+        function init() {
+          bindEvents();
+          addSyslog("SW1", "%LINEPROTO-5-UPDOWN: Line protocol on Interface Port-channel1, changed state to up (LACP active/passive)", "success");
+          renderAll();
+          setTimeout(animateNegotiation, 350);
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", init);
+        } else {
+          init();
+        }
+      })();
+    </script>
+  
+
+</body></html>
