@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="sv" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Statisk Routing Simulator – Next-Hop, Returvägar, Default Route &amp; Floating Static</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    code, pre, .tabular-nums { font-variant-numeric: tabular-nums; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased min-h-screen">
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-[1380px] mx-auto px-6 py-3.5 flex items-center justify-between gap-8">
+      <a href="#top" class="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100 whitespace-nowrap shrink-0">
+        Statisk Routing Simulator
+      </a>
+      <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-400">
+        <a href="#scenarier" class="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0">Scenarier</a>
+        <a href="#topologi" class="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0">Topologi &amp; Paket</a>
+        <a href="#routrar" class="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0">Routingtabeller</a>
+        <a href="#cisco-cli" class="hover:text-slate-900 dark:hover:text-slate-100 whitespace-nowrap shrink-0">Cisco IOS CLI</a>
+      </nav>
+      <div class="flex items-center gap-3 shrink-0">
+        <button id="theme-toggle-btn" type="button" class="px-3.5 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer">
+          Växla Ljust / Mörkt läge
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="max-w-[1380px] mx-auto px-6 py-8 space-y-8">
+    <section class="space-y-2">
+      <div class="text-xs font-mono text-sky-700 dark:text-sky-400">CCNA Routing &amp; Switching · Interaktiv Laboration</div>
+      <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
+        Statisk Routing Simulator – Next-Hop, Returvägar, Default Route &amp; Floating Static
+      </h1>
+      <p class="text-sm text-slate-600 dark:text-slate-400 max-w-4xl leading-relaxed">
+        Konfigurera statiska rutter (<code class="font-mono text-slate-800 dark:text-slate-200">ip route</code>), klipp kablar med sax-knapparna och följ ICMP-paketet steg för steg både på ditvägen (Echo Request) och hemvägen (Echo Reply).
+      </p>
+    </section>
+
+    <section id="scenarier" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-sm font-bold text-slate-900 dark:text-slate-100">Färdiga Pedagogiska Scenarier &amp; Uppdrag</h2>
+        <span class="text-xs text-slate-500 dark:text-slate-400">Välj ett scenario för att ladda rutter eller bygg fritt nedan</span>
+      </div>
+      <div id="scenario-buttons" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+      <div id="scenario-info" class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 text-xs space-y-1.5"></div>
+    </section>
+
+    <section id="topologi" class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">Ping från PC A (192.168.10.10) till:</span>
+          <div id="target-buttons" class="flex items-center gap-1 p-1 rounded-lg bg-slate-100 dark:bg-slate-800"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play" type="button" class="px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 dark:bg-sky-600 dark:hover:bg-sky-500 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer">▶ Spela Ping</button>
+          <button id="btn-prev" type="button" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer">&larr; Föregående</button>
+          <button id="btn-next" type="button" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer">Nästa steg &rarr;</button>
+          <button id="btn-reset" type="button" class="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors whitespace-nowrap cursor-pointer">Återställ</button>
+          <div class="flex items-center gap-2 pl-2">
+            <label for="speed-range" id="speed-label" class="text-xs font-mono text-slate-600 dark:text-slate-400 whitespace-nowrap">2.5 s/hopp</label>
+            <input id="speed-range" type="range" min="800" max="4500" step="100" value="2500" class="w-24 accent-sky-600 cursor-pointer" />
+          </div>
+        </div>
+      </div>
+
+      <div id="svg-container" class="w-full overflow-x-auto"></div>
+      <div id="step-inspector"></div>
+    </section>
+
+    <section id="routrar" class="space-y-3">
+      <div class="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 class="text-lg font-bold text-slate-900 dark:text-slate-100">Static Route Builder &amp; Live Routingtabeller (R1, R2, R3)</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Direktanslutna nät (C) läggs till automatiskt när länken är UP · Lägre AD vinner vid dubbletter</p>
+      </div>
+      <div id="router-columns" class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start"></div>
+    </section>
+
+    <section id="cisco-cli" class="rounded-xl bg-slate-900 border border-slate-800 text-slate-100 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div class="text-sm font-semibold">Cisco IOS CLI – show ip route &amp; show running-config</div>
+        <div id="cli-router-tabs" class="flex items-center gap-1 p-1 bg-slate-900 rounded-lg border border-slate-800"></div>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+        <div class="p-5 overflow-x-auto"><pre id="cli-route-out" class="text-xs font-mono leading-relaxed text-slate-200 whitespace-pre"></pre></div>
+        <div class="p-5 overflow-x-auto"><pre id="cli-run-out" class="text-xs font-mono leading-relaxed text-slate-200 whitespace-pre"></pre></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const DATA = {"initial":{"activeScenarioId":"blank","routesByRouter":{"R1":[],"R2":[],"R3":[]},"links":{"LAN_A":true,"LINK_12":true,"LINK_23_PRI":true,"LINK_23_BAK":true,"LINK_ISP":true,"LAN_B":true},"pingTarget":"192.168.30.50","darkMode":false},"ROUTER_INTERFACES":{"R1":[{"name":"Gi0/0","fullName":"GigabitEthernet0/0","ip":"192.168.10.1","mask":"255.255.255.0","cidr":24,"subnet":"192.168.10.0","linkId":"LAN_A","peerNode":"PCA","peerIp":"192.168.10.10","description":"LAN A (Klientnät)"},{"name":"Gi0/1","fullName":"GigabitEthernet0/1","ip":"10.0.12.1","mask":"255.255.255.252","cidr":30,"subnet":"10.0.12.0","linkId":"LINK_12","peerNode":"R2","peerIp":"10.0.12.2","description":"Länknät 1 mot R2"}],"R2":[{"name":"Gi0/0","fullName":"GigabitEthernet0/0","ip":"10.0.12.2","mask":"255.255.255.252","cidr":30,"subnet":"10.0.12.0","linkId":"LINK_12","peerNode":"R1","peerIp":"10.0.12.1","description":"Länknät 1 mot R1"},{"name":"Gi0/1","fullName":"GigabitEthernet0/1","ip":"10.0.23.1","mask":"255.255.255.252","cidr":30,"subnet":"10.0.23.0","linkId":"LINK_23_PRI","peerNode":"R3","peerIp":"10.0.23.2","description":"Primär fiberlänk mot R3"},{"name":"Se0/0","fullName":"Serial0/0/0","ip":"10.0.99.1","mask":"255.255.255.252","cidr":30,"subnet":"10.0.99.0","linkId":"LINK_23_BAK","peerNode":"R3","peerIp":"10.0.99.2","description":"Seriell backup-länk mot R3"},{"name":"Gi0/2","fullName":"GigabitEthernet0/2","ip":"203.0.113.1","mask":"255.255.255.252","cidr":30,"subnet":"203.0.113.0","linkId":"LINK_ISP","peerNode":"ISP","peerIp":"203.0.113.2","description":"WAN-länk mot ISP / Internet"}],"R3":[{"name":"Gi0/0","fullName":"GigabitEthernet0/0","ip":"10.0.23.2","mask":"255.255.255.252","cidr":30,"subnet":"10.0.23.0","linkId":"LINK_23_PRI","peerNode":"R2","peerIp":"10.0.23.1","description":"Primär fiberlänk mot R2"},{"name":"Se0/0","fullName":"Serial0/0/0","ip":"10.0.99.2","mask":"255.255.255.252","cidr":30,"subnet":"10.0.99.0","linkId":"LINK_23_BAK","peerNode":"R2","peerIp":"10.0.99.1","description":"Seriell backup-länk mot R2"},{"name":"Gi0/1","fullName":"GigabitEthernet0/1","ip":"192.168.30.1","mask":"255.255.255.0","cidr":24,"subnet":"192.168.30.0","linkId":"LAN_B","peerNode":"SERVERB","peerIp":"192.168.30.50","description":"Server-LAN B"}]},"NETWORK_PRESETS":[{"label":"192.168.30.0 /24 – Server-LAN B (255.255.255.0)","prefix":"192.168.30.0","mask":"255.255.255.0","cidr":24},{"label":"192.168.10.0 /24 – Klient-LAN A (255.255.255.0)","prefix":"192.168.10.0","mask":"255.255.255.0","cidr":24},{"label":"0.0.0.0 /0 – Default Route / Alla okända nät (0.0.0.0)","prefix":"0.0.0.0","mask":"0.0.0.0","cidr":0},{"label":"10.0.23.0 /30 – Länknät 2A Fiber R2–R3 (255.255.255.252)","prefix":"10.0.23.0","mask":"255.255.255.252","cidr":30},{"label":"10.0.99.0 /30 – Länknät 2B Backup R2–R3 (255.255.255.252)","prefix":"10.0.99.0","mask":"255.255.255.252","cidr":30},{"label":"10.0.12.0 /30 – Länknät 1 R1–R2 (255.255.255.252)","prefix":"10.0.12.0","mask":"255.255.255.252","cidr":30},{"label":"203.0.113.0 /30 – ISP-länknät (255.255.255.252)","prefix":"203.0.113.0","mask":"255.255.255.252","cidr":30}],"NEXT_HOP_OPTIONS":{"R1":[{"value":"10.0.12.2","label":"10.0.12.2 (R2 Gi0/0 – Granne mot R2)","category":"valid"},{"value":"Gi0/1","label":"Gi0/1 (Utgående interface mot R2)","category":"exit_iface"},{"value":"10.0.12.1","label":"10.0.12.1 (Testa fel: R1:s egen IP på Gi0/1)","category":"trap"},{"value":"10.0.23.2","label":"10.0.23.2 (Testa fel: R3 Gi0/0 – Rekursiv fälla)","category":"trap"},{"value":"192.168.10.1","label":"192.168.10.1 (Testa fel: R1:s egen LAN-IP)","category":"trap"}],"R2":[{"value":"10.0.23.2","label":"10.0.23.2 (R3 Gi0/0 – Primär fiberlänk)","category":"valid"},{"value":"10.0.99.2","label":"10.0.99.2 (R3 Se0/0 – Backup-länk)","category":"valid"},{"value":"10.0.12.1","label":"10.0.12.1 (R1 Gi0/1 – Granne mot LAN A)","category":"valid"},{"value":"203.0.113.2","label":"203.0.113.2 (ISP – Ut mot Internet 8.8.8.8)","category":"valid"},{"value":"Gi0/1","label":"Gi0/1 (Utgående interface Fiber mot R3)","category":"exit_iface"},{"value":"Se0/0","label":"Se0/0 (Utgående interface Backup mot R3)","category":"exit_iface"},{"value":"10.0.23.1","label":"10.0.23.1 (Testa fel: R2:s egen IP på Gi0/1)","category":"trap"},{"value":"192.168.30.50","label":"192.168.30.50 (Testa fel: Server B – Rekursiv fälla)","category":"trap"}],"R3":[{"value":"10.0.23.1","label":"10.0.23.1 (R2 Gi0/1 – Primär fiberlänk)","category":"valid"},{"value":"10.0.99.1","label":"10.0.99.1 (R2 Se0/0 – Backup-länk)","category":"valid"},{"value":"Gi0/0","label":"Gi0/0 (Utgående interface Fiber mot R2)","category":"exit_iface"},{"value":"Se0/0","label":"Se0/0 (Utgående interface Backup mot R2)","category":"exit_iface"},{"value":"10.0.23.2","label":"10.0.23.2 (Testa fel: R3:s egen IP på Gi0/0)","category":"trap"},{"value":"10.0.12.1","label":"10.0.12.1 (Testa fel: R1 Gi0/1 – Rekursiv fälla)","category":"trap"}]},"SCENARIOS":[{"id":"blank","number":1,"shortTitle":"1. Nollställt läge","title":"1. Nollställt läge (Endast Connected – Bygg själv!)","badge":"Övningsuppdrag","description":"R1, R2 och R3 känner bara till sina direktanslutna kablar (C - Connected). Ingen router vet hur man når fjärrnäten.","mission":"Uppdrag: Lägg till statiska rutter på R1, R2 och R3 så att Ping från PC A (192.168.10.10) till Server B (192.168.30.50) fungerar hela vägen tur och retur!","recommendedTarget":"192.168.30.50","links":{"LAN_A":true,"LINK_12":true,"LINK_23_PRI":true,"LINK_23_BAK":true,"LINK_ISP":true,"LAN_B":true},"routes":{"R1":[],"R2":[],"R3":[]}},{"id":"missing_return","number":2,"shortTitle":"2. Glömd Returväg","title":"2. Klassiska Fällan: Glömd Returväg (Ping når fram men svaret dör!)","badge":"Klassisk fälla","description":"R1 och R2 har statiska rutter framåt mot Server-LAN B (192.168.30.0/24), men administratören glömde konfigurera returvägen tillbaka till LAN A (192.168.10.0/24) på R3 och R2.","mission":"Tryck på Spela för att se hur Echo Request når hela vägen till Server B, men hur Echo Reply fastnar och droppas i R3! Lös sedan felet genom att lägga till returrutterna på R3 och R2.","recommendedTarget":"192.168.30.50","links":{"LAN_A":true,"LINK_12":true,"LINK_23_PRI":true,"LINK_23_BAK":true,"LINK_ISP":true,"LAN_B":true},"routes":{"R1":[{"prefix":"192.168.30.0","mask":"255.255.255.0","nextHopOrIface":"10.0.12.2","ad":1}],"R2":[{"prefix":"192.168.30.0","mask":"255.255.255.0","nextHopOrIface":"10.0.23.2","ad":1}],"R3":[]}},{"id":"stub_default","number":3,"shortTitle":"3. Default Route (0.0.0.0/0)","title":"3. Stub-routrar med Default Route (0.0.0.0/0)","badge":"Best Practice","description":"Ändroutrarna R1 och R3 har bara en enda väg in mot resten av nätet (Stub-routrar). Istället för långa ruttlistor använder de Default Route (S* 0.0.0.0/0) mot R2, medan R2 har en Default Route vidare ut mot ISP (8.8.8.8).","mission":"Testa att pinga både Server B (192.168.30.50) OCH Internet (8.8.8.8)! Granska hur Gateway of last resort sätts i Cisco CLI längst ner.","recommendedTarget":"8.8.8.8","links":{"LAN_A":true,"LINK_12":true,"LINK_23_PRI":true,"LINK_23_BAK":true,"LINK_ISP":true,"LAN_B":true},"routes":{"R1":[{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"10.0.12.2","ad":1}],"R2":[{"prefix":"192.168.10.0","mask":"255.255.255.0","nextHopOrIface":"10.0.12.1","ad":1},{"prefix":"192.168.30.0","mask":"255.255.255.0","nextHopOrIface":"10.0.23.2","ad":1},{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"203.0.113.2","ad":1}],"R3":[{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"10.0.23.1","ad":1}]}},{"id":"routing_loop","number":4,"shortTitle":"4. Routing-Loop (TTL=0)","title":"4. Routing-Loop Fällan (Ping-Pong till TTL=0!)","badge":"Felsökning","description":"R1 har en Default Route (0.0.0.0/0) som pekar på R2 – och R2 har av misstag OCKSÅ en Default Route som pekar tillbaka på R1! När ett paket söker ett okänt nät uppstår en evig ping-pong-loop som bara stoppas av IP-headerns TTL-räknare.","mission":"Starta simuleringen och se hur TTL räknar ner vid varje routerhopp (64 → 63 → 62 ... → 0) tills routern kastar paketet med ICMP Time Exceeded! Ta sedan bort den felaktiga rutten på R2.","recommendedTarget":"192.168.30.50","links":{"LAN_A":true,"LINK_12":true,"LINK_23_PRI":true,"LINK_23_BAK":true,"LINK_ISP":true,"LAN_B":true},"routes":{"R1":[{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"10.0.12.2","ad":1}],"R2":[{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"10.0.12.1","ad":1}],"R3":[{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"10.0.23.1","ad":1}]}},{"id":"floating_static","number":5,"shortTitle":"5. Floating Static (AD 1 vs 5)","title":"5. Floating Static Route (Redundans med AD 1 vs AD 5)","badge":"Redundans","description":"R2 och R3 har en primär statisk rutt via Fiberlänken (10.0.23.0/30, AD 1) och en reservrutt (Floating Static) via Seriell-länken (10.0.99.0/30, AD 5). Eftersom AD 5 är sämre än AD 1 vilar reservrutten i Standby tills primärlänken bryts.","mission":"1) Observera att AD 5-rutten är i Standby (och inte syns i show ip route). 2) Klicka på Sax-knappen på Fiberlänken (10.0.23.0/30) och se hur AD 5-rutten direkt tar över i RIB och leder om trafiken!","recommendedTarget":"192.168.30.50","links":{"LAN_A":true,"LINK_12":true,"LINK_23_PRI":true,"LINK_23_BAK":true,"LINK_ISP":true,"LAN_B":true},"routes":{"R1":[{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"10.0.12.2","ad":1}],"R2":[{"prefix":"192.168.10.0","mask":"255.255.255.0","nextHopOrIface":"10.0.12.1","ad":1},{"prefix":"192.168.30.0","mask":"255.255.255.0","nextHopOrIface":"10.0.23.2","ad":1},{"prefix":"192.168.30.0","mask":"255.255.255.0","nextHopOrIface":"10.0.99.2","ad":5},{"prefix":"0.0.0.0","mask":"0.0.0.0","nextHopOrIface":"203.0.113.2","ad":1}],"R3":[{"prefix":"192.168.10.0","mask":"255.255.255.0","nextHopOrIface":"10.0.23.1","ad":1},{"prefix":"192.168.10.0","mask":"255.255.255.0","nextHopOrIface":"10.0.99.1","ad":5}]}}]};
+    const { ROUTER_INTERFACES, NETWORK_PRESETS, NEXT_HOP_OPTIONS, SCENARIOS } = DATA;
+
+    let state = {
+      activeScenarioId: DATA.initial.activeScenarioId,
+      routesByRouter: JSON.parse(JSON.stringify(DATA.initial.routesByRouter)),
+      links: Object.assign({}, DATA.initial.links),
+      pingTarget: DATA.initial.pingTarget,
+      cliRouter: 'R2',
+      sim: null,
+      stepIdx: -1,
+      isPlaying: false,
+      stepMs: 2500,
+      feedbackByRouter: { R1: null, R2: null, R3: null },
+      formByRouter: {
+        R1: { prefix: '192.168.30.0', mask: '255.255.255.0', nextHop: '10.0.12.2', ad: '1' },
+        R2: { prefix: '192.168.30.0', mask: '255.255.255.0', nextHop: '10.0.23.2', ad: '1' },
+        R3: { prefix: '192.168.10.0', mask: '255.255.255.0', nextHop: '10.0.23.1', ad: '1' }
+      }
+    };
+
+    let playTimer = null;
+
+    function esc(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function ipToInt(ip) {
+      const parts = String(ip).trim().split('.');
+      if (parts.length !== 4) return null;
+      let res = 0;
+      for (const p of parts) {
+        if (!/^\d+$/.test(p)) return null;
+        const n = Number(p);
+        if (n < 0 || n > 255) return null;
+        res = ((res << 8) | n) >>> 0;
+      }
+      return res >>> 0;
+    }
+
+    function intToIp(num) {
+      const u = num >>> 0;
+      return [(u >>> 24) & 255, (u >>> 16) & 255, (u >>> 8) & 255, u & 255].join('.');
+    }
+
+    function maskToCidr(mask) {
+      const m = ipToInt(mask);
+      if (m === null) return null;
+      if (m === 0) return 0;
+      let seenZero = false, count = 0;
+      for (let i = 31; i >= 0; i--) {
+        const bit = (m >>> i) & 1;
+        if (bit === 1) { if (seenZero) return null; count++; }
+        else seenZero = true;
+      }
+      return count;
+    }
+
+    function ipMatchesSubnet(ip, prefix, mask) {
+      const a = ipToInt(ip), b = ipToInt(prefix), m = ipToInt(mask);
+      if (a === null || b === null || m === null) return false;
+      return ((a & m) >>> 0) === ((b & m) >>> 0);
+    }
+
+    function normalizeIface(input) {
+      const c = String(input).trim();
+      const l = c.toLowerCase();
+      if (l === 'gi0/0' || l === 'gigabitethernet0/0' || l === 'g0/0') return 'Gi0/0';
+      if (l === 'gi0/1' || l === 'gigabitethernet0/1' || l === 'g0/1') return 'Gi0/1';
+      if (l === 'gi0/2' || l === 'gigabitethernet0/2' || l === 'g0/2') return 'Gi0/2';
+      if (l === 'se0/0' || l === 'serial0/0' || l === 'serial0/0/0' || l === 's0/0') return 'Se0/0';
+      return c;
+    }
+
+    function formatCli(r) {
+      const nh = normalizeIface(r.nextHopOrIface);
+      return 'ip route ' + r.prefix + ' ' + r.mask + ' ' + nh + (r.ad !== 1 ? ' ' + r.ad : '');
+    }
+
+    function evaluateRouterState(routerId, configuredRoutes, links) {
+      const ifaces = ROUTER_INTERFACES[routerId];
+      const connectedEntries = [];
+      for (const iface of ifaces) {
+        if (links[iface.linkId]) {
+          connectedEntries.push({
+            id: 'conn-' + routerId + '-' + iface.name,
+            code: 'C',
+            prefix: iface.subnet,
+            mask: iface.mask,
+            cidr: iface.cidr,
+            ad: 0,
+            metric: 0,
+            exitIface: iface.name,
+            linkId: iface.linkId,
+            nextNode: iface.peerNode,
+            viaIp: null,
+            description: iface.description
+          });
+        }
+      }
+
+      const resolveDirect = (nhOrIface) => {
+        const clean = normalizeIface(nhOrIface);
+        const exitIf = ifaces.find(i => i.name === clean);
+        if (exitIf) {
+          if (!links[exitIf.linkId]) return { resolved: false, reasonIfFailed: 'link_down', exitIface: exitIf.name, linkId: exitIf.linkId, nextNode: null, viaIp: null, isRecursive: false };
+          return { resolved: true, exitIface: exitIf.name, linkId: exitIf.linkId, nextNode: exitIf.peerNode, viaIp: null, isRecursive: false };
+        }
+        for (const iface of ifaces) {
+          if (ipMatchesSubnet(clean, iface.subnet, iface.mask)) {
+            if (!links[iface.linkId]) return { resolved: false, reasonIfFailed: 'link_down', exitIface: iface.name, linkId: iface.linkId, nextNode: null, viaIp: clean, isRecursive: false };
+            let nextNode = iface.peerNode;
+            if (clean === '192.168.10.10') nextNode = 'PCA';
+            if (clean === '192.168.30.50') nextNode = 'SERVERB';
+            return { resolved: true, exitIface: iface.name, linkId: iface.linkId, nextNode, viaIp: clean, isRecursive: false };
+          }
+        }
+        return null;
+      };
+
+      const resolutions = new Map();
+      let activeRib = [...connectedEntries];
+
+      for (let pass = 0; pass < 3; pass++) {
+        resolutions.clear();
+        for (const r of configuredRoutes) {
+          const d = resolveDirect(r.nextHopOrIface);
+          if (d) resolutions.set(r.id, d);
+          else {
+            const nh = normalizeIface(r.nextHopOrIface);
+            const cands = activeRib
+              .filter(e => e.cidr > 0 && !(e.prefix === r.prefix && e.mask === r.mask) && ipMatchesSubnet(nh, e.prefix, e.mask))
+              .sort((a, b) => b.cidr - a.cidr);
+            if (cands.length > 0) {
+              const best = cands[0];
+              resolutions.set(r.id, { resolved: true, exitIface: best.exitIface, linkId: best.linkId, nextNode: best.nextNode, viaIp: nh, isRecursive: true });
+            } else {
+              resolutions.set(r.id, { resolved: false, reasonIfFailed: 'recursive_fail', exitIface: null, linkId: null, nextNode: null, viaIp: nh, isRecursive: true });
+            }
+          }
+        }
+
+        const nextRib = [...connectedEntries];
+        const groups = new Map();
+        for (const r of configuredRoutes) {
+          const k = r.prefix + '/' + r.mask;
+          const list = groups.get(k) || [];
+          list.push(r);
+          groups.set(k, list);
+        }
+        for (const [k, grs] of groups.entries()) {
+          const [p, m] = k.split('/');
+          if (connectedEntries.some(c => c.prefix === p && c.mask === m)) continue;
+          const resList = grs.filter(g => resolutions.get(g.id)?.resolved);
+          if (!resList.length) continue;
+          const minAd = Math.min(...resList.map(g => g.ad));
+          for (const w of resList.filter(g => g.ad === minAd)) {
+            const res = resolutions.get(w.id);
+            const cidr = maskToCidr(w.mask) ?? 0;
+            const isDef = w.prefix === '0.0.0.0' && w.mask === '0.0.0.0';
+            nextRib.push({
+              id: 'static-rib-' + w.id,
+              code: isDef ? 'S*' : 'S',
+              prefix: w.prefix,
+              mask: w.mask,
+              cidr,
+              ad: w.ad,
+              metric: 0,
+              exitIface: res.exitIface,
+              linkId: res.linkId,
+              nextNode: res.nextNode,
+              viaIp: res.viaIp,
+              isRecursive: res.isRecursive,
+              sourceRouteId: w.id
+            });
+          }
+        }
+        activeRib = nextRib;
+      }
+
+      const evaluatedStatic = configuredRoutes.map(r => {
+        const res = resolutions.get(r.id);
+        const cidr = maskToCidr(r.mask) ?? 0;
+        const isDefault = r.prefix === '0.0.0.0' && r.mask === '0.0.0.0';
+        const cliCommand = formatCli(r);
+        const inRib = activeRib.some(e => e.sourceRouteId === r.id);
+        if (inRib) return { ...r, cidr, isDefault, status: 'active', statusLabel: 'Aktiv i RIB [' + r.ad + '/0]', statusReason: res.isRecursive ? 'Installerad via rekursiv uppslagning (ut via ' + res.exitIface + ')' : 'Installerad i routingtabellen via ' + res.exitIface, cliCommand };
+        if (res.resolved) return { ...r, cidr, isDefault, status: 'floating_standby', statusLabel: 'Standby / Floating [' + r.ad + '/0]', statusReason: 'Ligger i reserv bakom aktiv rutt med lägre AD', cliCommand };
+        if (res.reasonIfFailed === 'link_down') return { ...r, cidr, isDefault, status: 'inactive_link_down', statusLabel: 'Inaktiv – Länk nere', statusReason: 'Interfacet ' + res.exitIface + ' är nere (DOWN)', cliCommand };
+        return { ...r, cidr, isDefault, status: 'inactive_recursive_fail', statusLabel: 'Inaktiv – Ej nåbar Next-Hop', statusReason: 'Rekursiv uppslagning misslyckades: saknar aktiv rutt till ' + r.nextHopOrIface, cliCommand };
+      });
+
+      activeRib.sort((a, b) => (a.cidr === 0 ? 1 : b.cidr === 0 ? -1 : a.prefix.localeCompare(b.prefix)));
+      const def = activeRib.find(e => e.code === 'S*');
+      return { routerId, connectedEntries, evaluatedStatic, ribEntries: activeRib, gatewayOfLastResort: def ? { viaIp: def.viaIp, exitIface: def.exitIface } : null };
+    }
+
+    function lookupLpm(ribEntries, destIp) {
+      const m = ribEntries.filter(e => ipMatchesSubnet(destIp, e.prefix, e.mask));
+      if (!m.length) return null;
+      m.sort((a, b) => (b.cidr !== a.cidr ? b.cidr - a.cidr : a.ad - b.ad));
+      return m[0];
+    }
+
+    function missingTip(rId, dst, links) {
+      if (ipMatchesSubnet(dst, '192.168.30.0', '255.255.255.0')) {
+        if (rId === 'R1') return 'Tips: Lägg till "ip route 192.168.30.0 255.255.255.0 10.0.12.2" på R1.';
+        if (rId === 'R2') return 'Tips: Lägg till "ip route 192.168.30.0 255.255.255.0 ' + (links.LINK_23_PRI ? '10.0.23.2' : '10.0.99.2') + '" på R2.';
+      }
+      if (ipMatchesSubnet(dst, '192.168.10.0', '255.255.255.0')) {
+        if (rId === 'R3') return 'Tips: Lägg till returvägen "ip route 192.168.10.0 255.255.255.0 ' + (links.LINK_23_PRI ? '10.0.23.1' : '10.0.99.1') + '" på R3!';
+        if (rId === 'R2') return 'Tips: Lägg till returvägen "ip route 192.168.10.0 255.255.255.0 10.0.12.1" på R2!';
+      }
+      if (dst === '8.8.8.8') {
+        if (rId === 'R1') return 'Tips: Lägg till Default Route "ip route 0.0.0.0 0.0.0.0 10.0.12.2" på R1.';
+        if (rId === 'R2') return 'Tips: Lägg till Default Route "ip route 0.0.0.0 0.0.0.0 203.0.113.2" på R2.';
+      }
+      return 'Tips: Kontrollera aktiv rutt och länkstatus på ' + rId + '.';
+    }
+
+    function simulatePing(targetIp, routesByRouter, links) {
+      const evals = {
+        R1: evaluateRouterState('R1', routesByRouter.R1, links),
+        R2: evaluateRouterState('R2', routesByRouter.R2, links),
+        R3: evaluateRouterState('R3', routesByRouter.R3, links)
+      };
+      const steps = [];
+      const push = s => steps.push({ ...s, index: steps.length });
+      const srcIp = '192.168.10.10';
+      const tLabel = targetIp === '192.168.30.50' ? 'Server B (192.168.30.50)' : 'Internet (8.8.8.8)';
+
+      push({ phase: 'origin', packetKind: 'echo_request', srcIp, dstIp: targetIp, ttl: 64, currentNode: 'PCA', headline: 'PC A skapar ICMP Echo Request mot ' + tLabel, explanation: 'PC A skickar paketet (TTL=64) till sin Default Gateway 192.168.10.1 (R1 Gi0/0).' });
+      push({ phase: 'transit', packetKind: 'echo_request', srcIp, dstIp: targetIp, ttl: 64, currentNode: 'R1', fromNode: 'PCA', toNode: 'R1', activeLinkId: 'LAN_A', headline: 'Echo Request färdas på LAN A till R1', explanation: 'R1 tar emot paketet på Gi0/0 och slår nu upp Destination IP ' + targetIp + ' i sin routingtabell.' });
+
+      const trace = (startNode, kind, pSrc, pDst, initTtl) => {
+        let curr = startNode, ttl = initTtl, visits = {}, fast = false;
+        while (true) {
+          if (curr === 'SERVERB' && pDst === '192.168.30.50') return { outcome: 'arrived', atNode: curr, finalTtl: ttl };
+          if (curr === 'ISP' && pDst === '8.8.8.8') return { outcome: 'arrived', atNode: curr, finalTtl: ttl };
+          if (curr === 'PCA' && pDst === '192.168.10.10') return { outcome: 'arrived', atNode: curr, finalTtl: ttl };
+          if (curr === 'PCA' || curr === 'SERVERB') {
+            push({ phase: 'lookup_drop', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl, currentNode: curr, headline: 'Paket droppat vid slutenhet ' + curr, explanation: 'Slutenheten är inte målet och kan inte routa trafik vidare.' });
+            return { outcome: 'drop', atNode: curr, finalTtl: ttl };
+          }
+          if (curr === 'ISP') {
+            ttl = Math.max(0, ttl - 1);
+            push({ phase: 'transit', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl, currentNode: 'R2', fromNode: 'ISP', toNode: 'R2', activeLinkId: 'LINK_ISP', headline: 'ISP returnerar paketet till R2 (203.0.113.1)', explanation: 'Nu måste R2 hitta en returväg till ' + pDst + '!' });
+            curr = 'R2';
+            continue;
+          }
+          visits[curr] = (visits[curr] || 0) + 1;
+          if (ttl <= 1) {
+            push({ phase: 'ttl_expired', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl: 0, currentNode: curr, inspectedRouter: curr, headline: '💥 TTL=0 vid ' + curr + '! ICMP Time Exceeded!', explanation: curr + ' minskar TTL till 0 och kastar paketet för att bryta routing-loopen!', tipCommand: 'Tips: Ta bort den felaktiga Default Routen på R2 som pekar tillbaka mot R1!' });
+            return { outcome: 'ttl', atNode: curr, finalTtl: 0 };
+          }
+          if (!fast && visits[curr] === 3 && ttl > 3) {
+            const prev = ttl; ttl = 2; fast = true;
+            push({ phase: 'loop_fastforward', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl, currentNode: curr, inspectedRouter: curr, headline: 'Routing-loop! Paketet studsar (TTL ' + prev + ' → ... → 2)', explanation: 'Routrarna skickar paketet fram och tillbaka medan TTL räknar ner mot 0.' });
+          }
+          const matched = lookupLpm(evals[curr].ribEntries, pDst);
+          if (!matched) {
+            push({ phase: 'lookup_drop', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl, currentNode: curr, inspectedRouter: curr, headline: '❌ DROP vid ' + curr + ': No route to host ' + pDst + '!', explanation: curr + ' saknar matchande rutt i sin routingtabell för Destination IP ' + pDst + ' och kastar paketet!', tipCommand: missingTip(curr, pDst, links) });
+            return { outcome: 'drop', atNode: curr, finalTtl: ttl };
+          }
+          const nextTtl = ttl - 1;
+          push({ phase: 'lookup_match', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl: nextTtl, currentNode: curr, inspectedRouter: curr, matchedRibEntryId: matched.id, matchedSourceRouteId: matched.sourceRouteId, headline: curr + ' matchar ' + matched.code + ' ' + matched.prefix + '/' + matched.cidr + ' → ut via ' + matched.exitIface, explanation: curr + ' kontrollerar sin routingtabell efter Destination IP ' + pDst + ': träff! TTL ' + ttl + ' → ' + nextTtl + '.' });
+          ttl = nextTtl;
+          push({ phase: 'transit', packetKind: kind, srcIp: pSrc, dstIp: pDst, ttl, currentNode: matched.nextNode, fromNode: curr, toNode: matched.nextNode, activeLinkId: matched.linkId, headline: 'Paketet färdas från ' + curr + ' till ' + matched.nextNode, explanation: matched.linkId === 'LINK_23_BAK' ? 'Trafiken går nu via reservlänken 10.0.99.0/30 (Floating Static Route)!' : 'Paketet skickas vidare till nästa hopp.' });
+          curr = matched.nextNode;
+        }
+      };
+
+      const fwd = trace('R1', 'echo_request', srcIp, targetIp, 64);
+      if (fwd.outcome !== 'arrived') {
+        push({ phase: 'complete_fail', packetKind: fwd.outcome === 'ttl' ? 'icmp_time_exceeded' : 'icmp_unreachable', srcIp, dstIp: targetIp, ttl: fwd.finalTtl, currentNode: 'PCA', headline: fwd.outcome === 'ttl' ? 'Ping misslyckades: Routing-loop (TTL=0)!' : 'Ping misslyckades på ditvägen vid ' + fwd.atNode + '!', explanation: 'Paketet nådde aldrig fram till ' + tLabel + '.' });
+        return { success: false, steps };
+      }
+
+      const tNode = targetIp === '192.168.30.50' ? 'SERVERB' : 'ISP';
+      push({ phase: 'target_reached', packetKind: 'echo_reply', srcIp: targetIp, dstIp: srcIp, ttl: 64, currentNode: tNode, headline: 'Framme vid ' + tLabel + '! Nu skickas svaret (Echo Reply)', explanation: 'Nu vänder trafiken: Src=' + targetIp + ' → Dst=' + srcIp + '. Alla routrar på hemvägen måste nu ha rutt till 192.168.10.0/24!' });
+      let retStart = tNode;
+      if (tNode === 'SERVERB') {
+        push({ phase: 'transit', packetKind: 'echo_reply', srcIp: targetIp, dstIp: srcIp, ttl: 64, currentNode: 'R3', fromNode: 'SERVERB', toNode: 'R3', activeLinkId: 'LAN_B', headline: 'Server B skickar Echo Reply till sin Default Gateway R3', explanation: 'R3 tar emot svaret på Gi0/1 och slår upp 192.168.10.10.' });
+        retStart = 'R3';
+      }
+      const ret = trace(retStart, 'echo_reply', targetIp, srcIp, 64);
+      if (ret.outcome !== 'arrived') {
+        push({ phase: 'complete_fail', packetKind: 'icmp_unreachable', srcIp: targetIp, dstIp: srcIp, ttl: ret.finalTtl, currentNode: 'PCA', headline: 'Returvägen bruten vid ' + ret.atNode + '! PC A får Request timed out', explanation: 'Echo Request kom fram, men Echo Reply droppades på hemvägen i ' + ret.atNode + '!', tipCommand: missingTip(ret.atNode, srcIp, links) });
+        return { success: false, steps };
+      }
+      push({ phase: 'complete_success', packetKind: 'echo_reply', srcIp: targetIp, dstIp: srcIp, ttl: ret.finalTtl, currentNode: 'PCA', headline: '✅ Ping lyckades tur och retur! (TTL=' + ret.finalTtl + ')', explanation: 'Både ditvägen och returvägen fungerade hela vägen mellan PC A och ' + tLabel + '!' });
+      return { success: true, steps };
+    }
+
+    function stopTimer() {
+      if (playTimer) { clearInterval(playTimer); playTimer = null; }
+      state.isPlaying = false;
+    }
+
+    function startOrTogglePlay() {
+      if (!state.sim) {
+        state.sim = simulatePing(state.pingTarget, state.routesByRouter, state.links);
+        state.stepIdx = 0;
+      } else if (state.stepIdx >= state.sim.steps.length - 1) {
+        state.sim = simulatePing(state.pingTarget, state.routesByRouter, state.links);
+        state.stepIdx = 0;
+      }
+      if (state.isPlaying) {
+        stopTimer();
+        renderAll();
+        return;
+      }
+      state.isPlaying = true;
+      renderAll();
+      playTimer = setInterval(() => {
+        if (!state.sim || state.stepIdx >= state.sim.steps.length - 1) {
+          stopTimer();
+          renderAll();
+          return;
+        }
+        state.stepIdx++;
+        if (state.stepIdx >= state.sim.steps.length - 1) stopTimer();
+        renderAll();
+      }, state.stepMs);
+    }
+
+    window.toggleCutLink = function(linkId) {
+      stopTimer();
+      state.sim = null;
+      state.stepIdx = -1;
+      state.links[linkId] = !state.links[linkId];
+      renderAll();
+    };
+
+    window.selectScenario = function(id) {
+      const sc = SCENARIOS.find(s => s.id === id);
+      if (!sc) return;
+      stopTimer();
+      state.sim = null;
+      state.stepIdx = -1;
+      state.activeScenarioId = sc.id;
+      state.pingTarget = sc.recommendedTarget;
+      state.links = Object.assign({}, sc.links);
+      state.feedbackByRouter = { R1: null, R2: null, R3: null };
+      ['R1', 'R2', 'R3'].forEach(rId => {
+        state.routesByRouter[rId] = sc.routes[rId].map((r, i) => ({ ...r, id: rId + '-' + Date.now() + '-' + i, routerId: rId }));
+      });
+      renderAll();
+    };
+
+    window.removeRoute = function(rId, routeId) {
+      stopTimer();
+      state.sim = null;
+      state.stepIdx = -1;
+      state.routesByRouter[rId] = state.routesByRouter[rId].filter(r => r.id !== routeId);
+      state.feedbackByRouter[rId] = null;
+      renderAll();
+    };
+
+    window.updateFormField = function(rId, field, val) {
+      state.formByRouter[rId][field] = val;
+    };
+
+    window.applyPreset = function(rId, val) {
+      if (!val) return;
+      const [p, m] = val.split('|');
+      state.formByRouter[rId].prefix = p;
+      state.formByRouter[rId].mask = m;
+      renderAll();
+    };
+
+    window.applyNhPreset = function(rId, val) {
+      if (!val) return;
+      state.formByRouter[rId].nextHop = val;
+      renderAll();
+    };
+
+    window.addStaticRoute = function(rId) {
+      const f = state.formByRouter[rId];
+      const prefix = f.prefix.trim(), mask = f.mask.trim(), nh = normalizeIface(f.nextHop), ad = Number(f.ad);
+      const pInt = ipToInt(prefix), mInt = ipToInt(mask), cidr = maskToCidr(mask);
+      if (pInt === null) { state.feedbackByRouter[rId] = { kind: 'error', err: '%Invalid destination prefix', msg: 'Ange en giltig IPv4-adress.' }; renderAll(); return; }
+      if (cidr === null || mInt === null) { state.feedbackByRouter[rId] = { kind: 'error', err: '%Invalid subnet mask', msg: 'Ange en giltig subnätmask.' }; renderAll(); return; }
+      if (((pInt & mInt) >>> 0) !== pInt) {
+        state.feedbackByRouter[rId] = { kind: 'error', err: '%Inconsistent address and mask', msg: 'Med masken ' + mask + ' måste nätadressen vara ' + intToIp((pInt & mInt) >>> 0) + '.' };
+        renderAll(); return;
+      }
+      if (!Number.isInteger(ad) || ad < 1 || ad > 250) { state.feedbackByRouter[rId] = { kind: 'error', err: '%Invalid administrative distance', msg: 'AD måste vara 1–250.' }; renderAll(); return; }
+      const ownIfaces = ROUTER_INTERFACES[rId];
+      if (!ownIfaces.some(i => i.name === nh)) {
+        if (ipToInt(nh) === null) { state.feedbackByRouter[rId] = { kind: 'error', err: '%Invalid next-hop address', msg: 'Ange grannens IP eller giltigt utgående interface.' }; renderAll(); return; }
+        const selfIf = ownIfaces.find(i => i.ip === nh);
+        if (selfIf) {
+          state.feedbackByRouter[rId] = { kind: 'error', err: "%Invalid next hop address (it's this router)", msg: nh + ' är ' + rId + ':s egen IP på ' + selfIf.name + '! Välj grannrouterns IP (' + selfIf.peerIp + ') istället.' };
+          renderAll(); return;
+        }
+      }
+      stopTimer(); state.sim = null; state.stepIdx = -1;
+      const newR = { id: rId + '-' + Date.now(), routerId: rId, prefix, mask, nextHopOrIface: nh, ad };
+      state.routesByRouter[rId].push(newR);
+      const ev = evaluateRouterState(rId, state.routesByRouter[rId], state.links);
+      const addedEv = ev.evaluatedStatic.find(x => x.id === newR.id);
+      if (addedEv && addedEv.status === 'inactive_recursive_fail') {
+        state.feedbackByRouter[rId] = { kind: 'warn', msg: 'Rekursiv uppslagning misslyckades (Recursive Lookup Failure): ' + rId + ' saknar aktiv rutt till Next-Hop ' + nh + ', så rutten kan inte installeras i RIB!' };
+      } else {
+        state.feedbackByRouter[rId] = { kind: 'ok', msg: 'Tillagd: ' + formatCli(newR) };
+      }
+      renderAll();
+    };
+
+    function renderTopology(evals, step) {
+      const coords = { PCA: [90, 270], R1: [320, 270], R2: [620, 270], R3: [920, 270], SERVERB: [1150, 270], ISP: [620, 68] };
+      const floatingActive = ['R2', 'R3'].some(r => evals[r].evaluatedStatic.some(s => s.ad > 1 && s.status === 'active'));
+
+      let pktSvg = '';
+      if (step) {
+        let [px, py] = coords[step.currentNode];
+        if (step.phase === 'transit' && step.fromNode && step.toNode) {
+          if (step.activeLinkId === 'LINK_23_PRI') { px = 770; py = 200; }
+          else if (step.activeLinkId === 'LINK_23_BAK') { px = 770; py = 320; }
+          else { px = (coords[step.fromNode][0] + coords[step.toNode][0]) / 2; py = (coords[step.fromNode][1] + coords[step.toNode][1]) / 2 - 26; }
+        } else if (step.currentNode === 'ISP') { px += 166; }
+        else if (step.currentNode === 'PCA' || step.currentNode === 'SERVERB') { py -= 118; }
+        else { py += 88; }
+        const fillCls = step.packetKind === 'echo_request' ? '#0369a1' : step.packetKind === 'echo_reply' ? '#047857' : '#be123c';
+        const kindTxt = step.packetKind === 'echo_request' ? 'Echo Request' : step.packetKind === 'echo_reply' ? 'Echo Reply' : step.packetKind === 'icmp_time_exceeded' ? 'Time Exceeded' : 'Dest Unreachable';
+        pktSvg = '<g transform="translate(' + px + ',' + py + ')"><rect x="-76" y="-20" width="152" height="38" rx="8" fill="' + fillCls + '" stroke="#ffffff" stroke-width="2"/><text x="0" y="-4" text-anchor="middle" fill="#fff" font-size="11" font-weight="700">' + kindTxt + ' · TTL ' + step.ttl + '</text><text x="0" y="11" text-anchor="middle" fill="#f1f5f9" font-size="9.5" class="font-mono">Dst: ' + step.dstIp + '</text></g>';
+      }
+
+      const routerNodes = ['R1', 'R2', 'R3'].map(rId => {
+        const [x, y] = coords[rId];
+        const dropped = step && step.currentNode === rId && (step.phase === 'lookup_drop' || step.phase === 'ttl_expired');
+        const matched = step && step.currentNode === rId && step.phase === 'lookup_match';
+        const sub = rId === 'R1' ? 'Vänster (Edge)' : rId === 'R2' ? 'Core / Hub' : 'Höger (Edge)';
+        return '<g transform="translate(' + x + ',' + y + ')">' +
+          (dropped || matched ? '<circle r="48" class="' + (dropped ? 'fill-rose-500/20 stroke-rose-600' : 'fill-emerald-500/20 stroke-emerald-600') + '" stroke-width="3"/>' : '') +
+          '<circle r="36" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.6"/>' +
+          '<text x="0" y="6" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="15" font-weight="700">' + rId + '</text>' +
+          '<text x="0" y="54" text-anchor="middle" class="fill-slate-700 dark:fill-slate-300" font-size="11.5" font-weight="600">' + sub + '</text>' +
+          (dropped ? '<g transform="translate(0,-62)"><rect x="-74" y="-15" width="148" height="26" rx="6" fill="#e11d48"/><text x="0" y="2" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" class="font-mono">' + (step.phase === 'ttl_expired' ? 'TTL=0! LOOP DROP' : '✕ DROP: INGEN RUTT') + '</text></g>' : '') +
+          (matched ? '<g transform="translate(0,-62)"><rect x="-66" y="-15" width="132" height="26" rx="6" fill="#047857"/><text x="0" y="2" text-anchor="middle" fill="#fff" font-size="11" font-weight="700" class="font-mono">✓ RUTT MATCHAD</text></g>' : '') +
+        '</g>';
+      }).join('');
+
+      document.getElementById('svg-container').innerHTML =
+        '<svg viewBox="0 0 1240 435" class="w-full min-w-[920px] h-auto select-none">' +
+        '<rect x="8" y="8" width="1224" height="419" rx="12" class="fill-slate-50 dark:fill-slate-950 stroke-slate-200 dark:stroke-slate-800" stroke-width="1"/>' +
+        '<text x="130" y="202" text-anchor="middle" class="fill-sky-800 dark:fill-sky-300 font-mono" font-size="12" font-weight="600">LAN A: 192.168.10.0/24</text>' +
+        '<text x="1110" y="202" text-anchor="middle" class="fill-indigo-800 dark:fill-indigo-300 font-mono" font-size="12" font-weight="600">Server-LAN B: 192.168.30.0/24</text>' +
+        '<line x1="124" y1="270" x2="284" y2="270" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.5"/>' +
+        '<text x="274" y="256" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/0: 192.168.10.1/24</text>' +
+        '<line x1="356" y1="270" x2="584" y2="270" stroke-width="3.5" ' + (state.links.LINK_12 ? 'class="stroke-emerald-700 dark:stroke-emerald-400"' : 'stroke-dasharray="8 6" class="stroke-rose-600 dark:stroke-rose-400"') + '/>' +
+        '<text x="470" y="214" text-anchor="middle" class="fill-slate-800 dark:fill-slate-200 font-mono" font-size="11.5" font-weight="600">Länknät 1: 10.0.12.0/30</text>' +
+        '<text x="366" y="256" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/1: 10.0.12.1</text>' +
+        '<text x="574" y="256" text-anchor="end" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/0: 10.0.12.2</text>' +
+        '<g transform="translate(470,304)" onclick="toggleCutLink(\'LINK_12\')" class="cursor-pointer"><rect x="-58" y="-13" width="116" height="26" rx="6" class="' + (state.links.LINK_12 ? 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-600' : 'fill-rose-600 stroke-rose-700') + '" stroke-width="1.5"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="600" class="' + (state.links.LINK_12 ? 'fill-slate-800 dark:fill-slate-200' : 'fill-white') + '">' + (state.links.LINK_12 ? '✂ Klipp länk' : '↺ Laga länk (DOWN)') + '</text></g>' +
+        '<line x1="620" y1="232" x2="620" y2="104" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.5"/>' +
+        '<text x="608" y="168" text-anchor="end" class="fill-slate-700 dark:fill-slate-300 font-mono" font-size="11">203.0.113.0/30</text>' +
+        '<text x="632" y="124" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">ISP: 203.0.113.2</text>' +
+        '<text x="632" y="214" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/2: 203.0.113.1</text>' +
+        '<polyline points="652,254 695,226 845,226 888,254" fill="none" stroke-width="3.8" ' + (state.links.LINK_23_PRI ? 'class="stroke-emerald-700 dark:stroke-emerald-400"' : 'stroke-dasharray="8 6" class="stroke-rose-600 dark:stroke-rose-400"') + '/>' +
+        '<text x="770" y="174" text-anchor="middle" class="fill-emerald-800 dark:fill-emerald-300 font-mono" font-size="11.5" font-weight="600">Primär Fiber (2A): 10.0.23.0/30</text>' +
+        '<text x="694" y="216" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Gi0/1: 10.0.23.1</text>' +
+        '<text x="848" y="216" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Gi0/0: 10.0.23.2</text>' +
+        '<g transform="translate(770,196)" onclick="toggleCutLink(\'LINK_23_PRI\')" class="cursor-pointer"><rect x="-64" y="-13" width="128" height="25" rx="6" class="' + (state.links.LINK_23_PRI ? 'fill-white dark:fill-slate-900 stroke-slate-400 dark:stroke-slate-600' : 'fill-rose-600 stroke-rose-700') + '" stroke-width="1.5"/><text x="0" y="4" text-anchor="middle" font-size="11" font-weight="600" class="' + (state.links.LINK_23_PRI ? 'fill-slate-800 dark:fill-slate-200' : 'fill-white') + '">' + (state.links.LINK_23_PRI ? '✂ Klipp fiberlänk' : '↺ Laga fiber (DOWN)') + '</text></g>' +
+        '<polyline points="648,288 695,344 845,344 892,288" fill="none" stroke-width="3" ' + (floatingActive ? 'class="stroke-amber-600 dark:stroke-amber-400"' : 'stroke-dasharray="7 5" class="stroke-amber-700/80 dark:stroke-amber-400/80"') + '/>' +
+        '<text x="694" y="362" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Se0/0: 10.0.99.1</text>' +
+        '<text x="848" y="362" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="10.5">Se0/0: 10.0.99.2</text>' +
+        '<text x="770" y="383" text-anchor="middle" class="fill-amber-800 dark:fill-amber-300 font-mono" font-size="11.5" font-weight="600">Backup-länk (2B): 10.0.99.0/30</text>' +
+        '<line x1="956" y1="270" x2="1114" y2="270" class="stroke-slate-700 dark:stroke-slate-300" stroke-width="3.5"/>' +
+        '<text x="966" y="256" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11">Gi0/1: 192.168.30.1/24</text>' +
+        '<g transform="translate(90,270)"><rect x="-32" y="-26" width="64" height="42" rx="6" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="0" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="12" font-weight="700">PC A</text><text x="0" y="42" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11.5" font-weight="600">192.168.10.10</text><text x="0" y="58" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400 font-mono" font-size="10.5">GW: 192.168.10.1</text></g>' +
+        '<g transform="translate(620,68)"><rect x="-74" y="-28" width="148" height="54" rx="27" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="-4" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="12" font-weight="700">ISP / Internet</text><text x="0" y="13" text-anchor="middle" class="fill-sky-700 dark:fill-sky-300 font-mono" font-size="11.5" font-weight="600">8.8.8.8</text></g>' +
+        '<g transform="translate(1150,270)"><rect x="-30" y="-30" width="60" height="56" rx="6" class="fill-white dark:fill-slate-900 stroke-slate-800 dark:stroke-slate-200" stroke-width="2.2"/><text x="0" y="2" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100" font-size="11.5" font-weight="700">Server B</text><text x="0" y="46" text-anchor="middle" class="fill-slate-900 dark:fill-slate-100 font-mono" font-size="11.5" font-weight="600">192.168.30.50</text><text x="0" y="62" text-anchor="middle" class="fill-slate-600 dark:fill-slate-400 font-mono" font-size="10.5">GW: 192.168.30.1</text></g>' +
+        routerNodes + pktSvg + '</svg>';
+    }
+
+    function renderCli(evals) {
+      const rId = state.cliRouter;
+      const ev = evals[rId];
+      const ifaces = ROUTER_INTERFACES[rId];
+      const rLines = [rId + '# show ip route', 'Codes: L - local, C - connected, S - static, * - candidate default', '', ev.gatewayOfLastResort ? ('Gateway of last resort is ' + (ev.gatewayOfLastResort.viaIp || '0.0.0.0') + ' to network 0.0.0.0') : 'Gateway of last resort is not set', ''];
+      for (const e of ev.ribEntries) {
+        const fn = ifaces.find(i => i.name === e.exitIface)?.fullName || e.exitIface;
+        if (e.code === 'C') {
+          const io = ifaces.find(i => i.name === e.exitIface);
+          rLines.push('C        ' + e.prefix + '/' + e.cidr + ' is directly connected, ' + fn);
+          if (io) rLines.push('L        ' + io.ip + '/32 is directly connected, ' + fn);
+        } else {
+          rLines.push((e.code === 'S*' ? 'S*   ' : 'S    ') + ' ' + e.prefix + '/' + e.cidr + ' [' + e.ad + '/0] ' + (e.viaIp ? 'via ' + e.viaIp + (e.isRecursive ? '' : ', ' + fn) : 'is directly connected, ' + fn));
+        }
+      }
+      document.getElementById('cli-route-out').textContent = rLines.join('\n');
+
+      const cLines = [rId + '# show running-config', '!', 'hostname ' + rId, '!'];
+      for (const i of ifaces) {
+        cLines.push('interface ' + i.fullName, ' ip address ' + i.ip + ' ' + i.mask, state.links[i.linkId] ? ' no shutdown' : ' shutdown', '!');
+      }
+      if (!state.routesByRouter[rId].length) cLines.push('! Inga statiska rutter konfigurerade');
+      else state.routesByRouter[rId].forEach(r => cLines.push(formatCli(r)));
+      cLines.push('!', 'end');
+      document.getElementById('cli-run-out').textContent = cLines.join('\n');
+    }
+
+    function renderAll() {
+      const evals = {
+        R1: evaluateRouterState('R1', state.routesByRouter.R1, state.links),
+        R2: evaluateRouterState('R2', state.routesByRouter.R2, state.links),
+        R3: evaluateRouterState('R3', state.routesByRouter.R3, state.links)
+      };
+      const step = state.sim && state.stepIdx >= 0 ? state.sim.steps[state.stepIdx] : null;
+
+      document.getElementById('scenario-buttons').innerHTML = SCENARIOS.map(sc => {
+        const active = sc.id === state.activeScenarioId;
+        return '<button type="button" onclick="selectScenario(\'' + sc.id + '\')" class="text-left p-3 rounded-lg border text-xs transition-colors cursor-pointer ' + (active ? 'bg-sky-50 dark:bg-sky-950/60 border-sky-600 dark:border-sky-400 text-slate-900 dark:text-slate-100' : 'bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-400') + '"><div class="font-bold">' + esc(sc.shortTitle) + '</div><div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">' + esc(sc.badge) + '</div></button>';
+      }).join('');
+
+      const curSc = SCENARIOS.find(s => s.id === state.activeScenarioId) || SCENARIOS[0];
+      document.getElementById('scenario-info').innerHTML = '<div class="font-bold text-slate-900 dark:text-slate-100">' + esc(curSc.title) + '</div><p class="text-slate-600 dark:text-slate-400">' + esc(curSc.description) + '</p><p class="font-medium text-sky-800 dark:text-sky-300">' + esc(curSc.mission) + '</p>';
+
+      document.getElementById('target-buttons').innerHTML = ['192.168.30.50', '8.8.8.8'].map(t => {
+        const active = state.pingTarget === t;
+        const lbl = t === '192.168.30.50' ? 'Server B (192.168.30.50)' : 'Internet (8.8.8.8)';
+        return '<button type="button" onclick="state.pingTarget=\'' + t + '\'; stopTimer(); state.sim=null; state.stepIdx=-1; renderAll();" class="px-3 py-1.5 rounded-md text-xs font-mono font-semibold transition-colors cursor-pointer ' + (active ? 'bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-100 shadow-sm' : 'text-slate-600 dark:text-slate-400') + '">' + lbl + '</button>';
+      }).join('');
+
+      document.getElementById('btn-play').textContent = state.isPlaying ? '⏸ Pausa' : (state.sim && state.stepIdx < state.sim.steps.length - 1 && state.stepIdx >= 0 ? '▶ Fortsätt' : '▶ Spela Ping');
+
+      renderTopology(evals, step);
+
+      if (!step) {
+        document.getElementById('step-inspector').innerHTML = '<div class="rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 p-4 text-xs text-slate-600 dark:text-slate-400">Klicka på <strong>▶ Spela Ping</strong> eller <strong>Nästa steg &rarr;</strong> för att skicka en ICMP Echo Request från PC A och inspektera routingtabellen i varje router längs vägen.</div>';
+      } else {
+        const isErr = step.phase === 'lookup_drop' || step.phase === 'ttl_expired' || step.phase === 'complete_fail';
+        const isOk = step.phase === 'lookup_match' || step.phase === 'complete_success' || step.phase === 'target_reached';
+        const boxCls = isErr ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-300 dark:border-rose-800 text-rose-950 dark:text-rose-100' : isOk ? 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-800 text-emerald-950 dark:text-emerald-100' : 'bg-sky-50 dark:bg-sky-950/40 border-sky-200 dark:border-sky-800 text-slate-900 dark:text-slate-100';
+        document.getElementById('step-inspector').innerHTML =
+          '<div class="rounded-lg border p-4 text-xs space-y-1.5 ' + boxCls + '">' +
+          '<div class="flex items-center justify-between font-mono text-[11px] opacity-80"><span>Steg ' + (step.index + 1) + ' av ' + state.sim.steps.length + ' · Src: ' + step.srcIp + ' → Dst: ' + step.dstIp + '</span><span>TTL: ' + step.ttl + '</span></div>' +
+          '<div class="text-sm font-bold">' + esc(step.headline) + '</div>' +
+          '<p class="leading-relaxed">' + esc(step.explanation) + '</p>' +
+          (step.tipCommand ? '<div class="mt-2 font-mono font-semibold text-xs bg-slate-900 text-amber-300 px-3 py-2 rounded">' + esc(step.tipCommand) + '</div>' : '') +
+          '</div>';
+      }
+
+      const subtitles = { R1: 'Vänster router (LAN A ↔ Core)', R2: 'Core-router (R1 ↔ R3 + ISP)', R3: 'Höger router (Core ↔ Server-LAN B)' };
+      document.getElementById('router-columns').innerHTML = ['R1', 'R2', 'R3'].map(rId => {
+        const ev = evals[rId];
+        const f = state.formByRouter[rId];
+        const fb = state.feedbackByRouter[rId];
+        const connHtml = ev.connectedEntries.map(c => {
+          const m = step && step.matchedRibEntryId === c.id;
+          return '<li class="py-1.5 text-xs font-mono flex justify-between ' + (m ? 'bg-emerald-100 dark:bg-emerald-950 px-2 rounded font-bold' : '') + '"><span>C ' + c.prefix + '/' + c.cidr + '</span><span class="text-slate-500">via ' + c.exitIface + (m ? ' ✓' : '') + '</span></li>';
+        }).join('');
+        const staticHtml = ev.evaluatedStatic.length === 0 ? '<p class="text-xs italic text-slate-500 py-2">Inga statiska rutter konfigurerade.</p>' : ev.evaluatedStatic.map(sr => {
+          const m = step && step.matchedSourceRouteId === sr.id && step.inspectedRouter === rId;
+          const stColor = sr.status === 'active' ? 'text-emerald-700 dark:text-emerald-400' : sr.status === 'floating_standby' ? 'text-amber-700 dark:text-amber-400' : 'text-rose-700 dark:text-rose-400';
+          return '<li class="py-2 border-b border-slate-100 dark:border-slate-800 last:border-0 ' + (m ? 'bg-emerald-50 dark:bg-emerald-950/70 px-2 rounded ring-1 ring-emerald-500' : '') + '">' +
+            '<div class="flex justify-between gap-2"><code class="text-[11.5px] font-mono break-all">' + esc(sr.cliCommand) + '</code><button type="button" onclick="removeRoute(\'' + rId + '\',\'' + sr.id + '\')" class="text-slate-400 hover:text-rose-600 font-bold px-1 cursor-pointer">&times;</button></div>' +
+            '<div class="text-[11px] font-mono font-semibold mt-1 ' + stColor + '">' + esc(sr.statusLabel) + (m ? ' · ✓ Matchad!' : '') + '</div>' +
+            '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + esc(sr.statusReason) + '</div></li>';
+        }).join('');
+
+        return '<div class="rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 overflow-hidden">' +
+          '<div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800"><div class="font-bold font-mono">Router ' + rId + '</div><div class="text-xs text-slate-500">' + subtitles[rId] + '</div></div>' +
+          '<div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800"><div class="text-xs font-semibold mb-1.5">Direktanslutna nät (C)</div><ul class="divide-y divide-slate-100 dark:divide-slate-800">' + connHtml + '</ul></div>' +
+          '<div class="px-5 py-3 border-b border-slate-200 dark:border-slate-800"><div class="text-xs font-semibold mb-1.5">Statiska rutter (S / S*)</div><ul>' + staticHtml + '</ul></div>' +
+          '<div class="p-5 bg-slate-50/70 dark:bg-slate-900/50 space-y-2.5">' +
+            '<div class="text-xs font-semibold">+ Lägg till statisk rutt på ' + rId + '</div>' +
+            '<select onchange="applyPreset(\'' + rId + '\', this.value)" class="w-full rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs"><option value="">-- Välj målnät &amp; mask --</option>' + NETWORK_PRESETS.map(np => '<option value="' + np.prefix + '|' + np.mask + '"' + (np.prefix === f.prefix && np.mask === f.mask ? ' selected' : '') + '>' + esc(np.label) + '</option>').join('') + '</select>' +
+            '<div class="grid grid-cols-2 gap-2"><input value="' + esc(f.prefix) + '" oninput="updateFormField(\'' + rId + '\',\'prefix\',this.value)" class="rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono" placeholder="Målnät"/><input value="' + esc(f.mask) + '" oninput="updateFormField(\'' + rId + '\',\'mask\',this.value)" class="rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono" placeholder="Subnätmask"/></div>' +
+            '<select onchange="applyNhPreset(\'' + rId + '\', this.value)" class="w-full rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs"><option value="">-- Välj Next-Hop eller testa fälla --</option>' + NEXT_HOP_OPTIONS[rId].map(o => '<option value="' + o.value + '"' + (o.value === f.nextHop ? ' selected' : '') + '>' + esc(o.label) + '</option>').join('') + '</select>' +
+            '<div class="grid grid-cols-3 gap-2"><input value="' + esc(f.nextHop) + '" oninput="updateFormField(\'' + rId + '\',\'nextHop\',this.value)" class="col-span-2 rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-2.5 py-1.5 text-xs font-mono" placeholder="Next-Hop"/><input type="number" min="1" max="250" value="' + esc(f.ad) + '" oninput="updateFormField(\'' + rId + '\',\'ad\',this.value)" class="rounded-lg bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 px-2 py-1.5 text-xs font-mono" title="AD (1-250)"/></div>' +
+            (fb ? '<div class="rounded-lg p-2.5 text-xs border ' + (fb.kind === 'error' ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 text-rose-900 dark:text-rose-200' : fb.kind === 'warn' ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 text-amber-900 dark:text-amber-200' : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 text-emerald-900 dark:text-emerald-200') + '">' + (fb.err ? '<div class="font-mono font-bold mb-1">' + esc(fb.err) + '</div>' : '') + esc(fb.msg) + '</div>' : '') +
+            '<button type="button" onclick="addStaticRoute(\'' + rId + '\')" class="w-full py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold cursor-pointer">+ Lägg till rutt på ' + rId + '</button>' +
+          '</div></div>';
+      }).join('');
+
+      document.getElementById('cli-router-tabs').innerHTML = ['R1', 'R2', 'R3'].map(rId =>
+        '<button type="button" onclick="state.cliRouter=\'' + rId + '\'; renderAll();" class="px-3 py-1 rounded-md text-xs font-mono font-semibold cursor-pointer ' + (state.cliRouter === rId ? 'bg-sky-600 text-white' : 'text-slate-400 hover:text-slate-200') + '">' + rId + '</button>'
+      ).join('');
+
+      renderCli(evals);
+    }
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+    document.getElementById('btn-play').addEventListener('click', startOrTogglePlay);
+    document.getElementById('btn-prev').addEventListener('click', () => {
+      stopTimer();
+      if (!state.sim) return;
+      state.stepIdx = Math.max(0, state.stepIdx - 1);
+      renderAll();
+    });
+    document.getElementById('btn-next').addEventListener('click', () => {
+      stopTimer();
+      if (!state.sim) {
+        state.sim = simulatePing(state.pingTarget, state.routesByRouter, state.links);
+        state.stepIdx = 0;
+      } else if (state.stepIdx < state.sim.steps.length - 1) {
+        state.stepIdx++;
+      }
+      renderAll();
+    });
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      stopTimer();
+      state.sim = null;
+      state.stepIdx = -1;
+      renderAll();
+    });
+    document.getElementById('speed-range').addEventListener('input', (e) => {
+      state.stepMs = Number(e.target.value);
+      document.getElementById('speed-label').textContent = (state.stepMs / 1000).toFixed(1) + ' s/hopp';
+      if (state.isPlaying) { stopTimer(); startOrTogglePlay(); }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
